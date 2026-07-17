@@ -1,0 +1,33 @@
+# Database
+server/safe_data.db
+
+# Firebase credentials
+server/firebase-service-account.json
+
+# Firmware credentials
+firmware/include/config.h
+
+# Cloudflare binary
+cloudflared.exe
+*.exe
+
+# Node modules
+node_modules/
+
+# PlatformIO build
+.pio/
+firmware/.pio/
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# Certificate
+isrgrootx1.pem
+*.pem
+
+# Zip files
+*.zip
+
+# Structure
+structure.txt

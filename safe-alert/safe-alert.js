@@ -1,0 +1,301 @@
+// ══════════════════════════════════════════
+//   SAFE Alert PWA — Shared JS
+//   safe-alert.js
+// ══════════════════════════════════════════
+
+// ── Config ──────────────────────────────────────────────────
+const SAFE_CONFIG = {
+API: window.location.hostname === 'localhost'
+  ? 'http://localhost:8080/api'
+  : `https://${window.location.hostname}/api`,
+
+  BUILDING: 'Saint Benedict Hall',
+  NODE_ID:  'SAFE_NODE_01',
+  POLL_MS:  1000,
+
+  FIREBASE: {
+    apiKey:            'AIzaSyDNOkh06HtB7L5ZiOHI-MRZ8bbPdQB0e1g',
+    projectId:         'safe-system-34ac9',
+    messagingSenderId: '996797332649',
+    appId:             '1:996797332649:web:ce3445e2c647deebb7fdb8',
+  },
+  VAPID_KEY: 'BGENyz7ogHz6-oTc_T8yD6TyoQ48CjYnS9eUXdZ9ynWdMeekXFPbTviLG4OyFDSuwh6K_yH7Qg5mDDTxDegzDUg',
+};
+
+// ── Continuous vibrate ───────────────────────────────────────
+let _vibrateInterval = null;
+
+function startContinuousVibrate(pattern) {
+  stopContinuousVibrate();
+  if (!('vibrate' in navigator)) return;
+  navigator.vibrate(pattern);
+  const total = pattern.reduce((a, b) => a + b, 0);
+  _vibrateInterval = setInterval(() => {
+    navigator.vibrate(pattern);
+  }, total + 200);
+}
+
+function stopContinuousVibrate() {
+  if (_vibrateInterval) {
+    clearInterval(_vibrateInterval);
+    _vibrateInterval = null;
+  }
+  if ('vibrate' in navigator) navigator.vibrate(0);
+}
+
+// ── Profile (localStorage) ───────────────────────────────────
+const Profile = {
+  KEY: 'safe_profile',
+  get() {
+    try { return JSON.parse(localStorage.getItem(this.KEY)) || null; }
+    catch { return null; }
+  },
+  set(data) { localStorage.setItem(this.KEY, JSON.stringify(data)); },
+  exists()  { return !!this.get(); },
+  clear()   { localStorage.removeItem(this.KEY); },
+};
+
+// ── FCM Token (localStorage) ─────────────────────────────────
+const FCMStore = {
+  KEY: 'safe_fcm_token',
+  get()    { return localStorage.getItem(this.KEY) || null; },
+  set(tok) { localStorage.setItem(this.KEY, tok); },
+};
+
+// ── Navigation ───────────────────────────────────────────────
+const Nav = {
+  pages: {
+    home:      'home.html',
+    register:  'register.html',
+    alert:     'alert.html',
+    drill:     'drill.html',
+    allclear:  'allclear.html',
+    iamsafe:   'iamsafe.html',
+    emergency: 'emergency.html',
+    history:   'history.html',
+    exit:      'exit.html',
+  },
+
+  go(page) {
+    window.location.href = this.pages[page] || 'home.html';
+  },
+
+  requireProfile() {
+    if (!Profile.exists()) {
+      window.location.href = 'register.html';
+      return false;
+    }
+    return true;
+  },
+
+  setActive(navId) {
+    document.querySelectorAll('.bni').forEach(el => el.classList.remove('on'));
+    const el = document.getElementById('nav-' + navId);
+    if (el) el.classList.add('on');
+  },
+};
+
+// ── API ──────────────────────────────────────────────────────
+const API = {
+  async get(path) {
+    try {
+      const res = await fetch(`${SAFE_CONFIG.API}${path}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    } catch(e) {
+      console.warn('[API] GET', path, e.message);
+      return null;
+    }
+  },
+
+  async post(path, body) {
+    try {
+      const res = await fetch(`${SAFE_CONFIG.API}${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    } catch(e) {
+      console.warn('[API] POST', path, e.message);
+      return null;
+    }
+  },
+};
+
+// ── System status polling ────────────────────────────────────
+const StatusPoller = {
+  _timer:    null,
+_lastMode: sessionStorage.getItem('safe_last_mode') || null,
+
+  start(onUpdate) {
+    this.poll(onUpdate);
+    this._timer = setInterval(() => this.poll(onUpdate), SAFE_CONFIG.POLL_MS);
+  },
+
+  stop() {
+    if (this._timer) clearInterval(this._timer);
+  },
+
+  async poll(onUpdate) {
+    const data = await API.get('/overview');
+    if (!data) return;
+    onUpdate(data);
+    this._checkModeChange(data.sensor?.mode);
+  },
+
+  _checkModeChange(mode) {
+    if (!mode || mode === this._lastMode) return;
+    const prev = this._lastMode;
+    this._lastMode = mode;
+    sessionStorage.setItem('safe_last_mode', mode);
+    if (!prev) {
+      if (mode === 'EARTHQUAKE' && !window.location.href.includes('alert.html')) Nav.go('alert');
+      else if (mode === 'DRILL_MODE' && !window.location.href.includes('drill.html')) Nav.go('drill');
+      return;
+    }
+
+    const href        = window.location.href;
+    const onAlert     = href.includes('alert.html');
+    const onDrill     = href.includes('drill.html');
+    const onAlertDrill = onAlert || onDrill;
+
+    if (mode === 'EARTHQUAKE' && !onAlert) {
+      Nav.go('alert');
+    } else if (mode === 'DRILL_MODE' && !onDrill) {
+      Nav.go('drill');
+    } else if (mode === 'MONITORING' && onAlertDrill) {
+      stopContinuousVibrate();
+      setTimeout(() => Nav.go('home'), 1500);
+    }
+  },
+};
+
+// ── Intensity label ──────────────────────────────────────────
+function intensityLabel(peak) {
+  const p = parseFloat(peak) || 0;
+  if (p < 0.5) return { label: 'Intensity I',   cls: 'badge-slate' };
+  if (p < 1.0) return { label: 'Intensity II',  cls: 'badge-green' };
+  if (p < 1.5) return { label: 'Intensity III', cls: 'badge-amber' };
+  if (p < 2.5) return { label: 'Intensity IV',  cls: 'badge-amber' };
+  if (p < 4.0) return { label: 'Intensity V',   cls: 'badge-red'   };
+  return              { label: 'Intensity VI+', cls: 'badge-red'   };
+}
+
+// ── Time formatting ──────────────────────────────────────────
+function timeAgo(ts) {
+  if (!ts) return '—';
+  const diff = Math.floor((Date.now() - new Date(ts.replace(' ', 'T')).getTime()) / 1000);
+  if (diff < 60)   return `${diff}s ago`;
+  if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+  return `${Math.floor(diff/3600)}h ago`;
+}
+
+function formatTs(ts) {
+  if (!ts) return '—';
+  return ts.replace('T', ' ').slice(0, 19);
+}
+
+// ── Toast ────────────────────────────────────────────────────
+function showToast(msg, duration = 2500) {
+  let t = document.getElementById('safe-toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'safe-toast';
+    t.className = 'toast';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), duration);
+}
+
+// ── Vibrate (single) ─────────────────────────────────────────
+function vibrate(pattern = [200, 100, 200]) {
+  if ('vibrate' in navigator) navigator.vibrate(pattern);
+}
+
+// ── FCM Init ─────────────────────────────────────────────────
+async function initFCM() {
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+    const { getMessaging, getToken, onMessage } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js');
+
+    const app = initializeApp(SAFE_CONFIG.FIREBASE);
+    const msg = getMessaging(app);
+
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return;
+
+    const token = await getToken(msg, { vapidKey: SAFE_CONFIG.VAPID_KEY });
+    if (token && token !== FCMStore.get()) {
+      FCMStore.set(token);
+      await API.post('/fcm/register', { token });
+      console.log('[FCM] Token registered');
+    }
+
+    onMessage(msg, payload => {
+      const mode = payload.data?.mode;
+      if (mode === 'DRILL') {
+        startContinuousVibrate([100, 50, 100, 50, 100]);
+        showToast(payload.notification?.title || 'SAFE Drill', 5000);
+        Nav.go('drill');
+      } else {
+        startContinuousVibrate([300, 100, 300, 100, 300]);
+        showToast(payload.notification?.title || 'SAFE Alert', 5000);
+        Nav.go('alert');
+      }
+    });
+
+  } catch(e) {
+    console.warn('[FCM] Init error:', e.message);
+  }
+}
+
+// ── I Am Safe submit ─────────────────────────────────────────
+async function submitIAmSafe(isDrill = false) {
+  const profile = Profile.get();
+  if (!profile) { Nav.go('register'); return; }
+
+  const res = await API.post('/pwa/safe', {
+    name:       profile.name,
+    student_id: profile.student_id,
+    role:       profile.role,
+    department: profile.department,
+    floor:      profile.floor,
+    building:   SAFE_CONFIG.BUILDING,
+    is_drill:   isDrill,
+    timestamp:  new Date().toISOString(),
+  });
+
+  stopContinuousVibrate();
+  if (res?.success) {
+    vibrate([100, 50, 100]);
+    showToast('✓ Safety confirmed — stay calm');
+  } else {
+    showToast('Could not connect — try again');
+  }
+  return res;
+}
+
+// ── Need Help submit ─────────────────────────────────────────
+async function submitNeedHelp() {
+  const profile = Profile.get();
+  if (!profile) { Nav.go('register'); return; }
+
+  const res = await API.post('/pwa/help', {
+    name:       profile.name,
+    student_id: profile.student_id,
+    floor:      profile.floor,
+    building:   SAFE_CONFIG.BUILDING,
+    timestamp:  new Date().toISOString(),
+  });
+
+  stopContinuousVibrate();
+  vibrate([500, 100, 500]);
+  showToast('Help request sent to admin', 4000);
+  return res;
+}

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SAFE Alert — Drill Mode</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<meta name="theme-color" content="#E8872A"/>
+<link rel="stylesheet" href="safe-alert.css"/>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<style>
+body{background:var(--amber);min-height:100vh;}
+.drill-wrap{display:flex;flex-direction:column;min-height:100vh;color:#fff;}
+</style>
+</head>
+<body>
+
+<div class="drill-wrap">
+  <div style="text-align:center;padding:20px 20px 0;">
+    <div style="background:rgba(0,0,0,0.2);display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px;">
+      <i data-lucide="info" style="width:13px;height:13px;stroke:#fff;"></i>
+      DRILL MODE — NOT A REAL EARTHQUAKE
+    </div>
+  </div>
+
+  <div style="text-align:center;padding:24px 20px 16px;">
+    <div class="ic ic-xl ic-white" style="margin:0 auto 16px;">
+      <i data-lucide="bell" style="width:40px;height:40px;stroke:#fff;"></i>
+    </div>
+    <div style="font-family:var(--font-mono);font-size:30px;font-weight:700;line-height:1.1;margin-bottom:8px;">
+      EARTHQUAKE<br>DRILL
+    </div>
+    <div style="font-size:13px;opacity:.85;line-height:1.6;">
+      This is a scheduled drill.<br>Please follow evacuation procedures.
+    </div>
+  </div>
+
+  <div id="tap-hint" style="text-align:center;padding:8px 20px;">
+    <div style="background:rgba(255,255,255,0.2);border-radius:20px;padding:8px 20px;display:inline-block;font-size:12px;font-weight:600;">
+      Tap anywhere to activate alarm
+    </div>
+  </div>
+
+  <div class="dch-wrap" style="margin:0 16px;">
+    <div class="dch-label">
+      <i data-lucide="zap" style="stroke:#fff;width:13px;height:13px;"></i>Practice These Steps
+    </div>
+    <div class="dch-steps">
+      <div class="dch-step active" id="dch-1">
+        <div class="dch-step-icon">
+          <img src="duck.png" style="width:28px;height:28px;object-fit:contain;"/>
+        </div>
+        <div class="dch-step-num">Step 1</div>
+        <div class="dch-step-label">DUCK</div>
+        <div style="font-size:9px;opacity:.7;margin-top:3px;line-height:1.4;">Drop to hands and knees</div>
+      </div>
+      <div class="dch-step dim" id="dch-2">
+        <div class="dch-step-icon">
+          <img src="cover.png" style="width:28px;height:28px;object-fit:contain;"/>
+        </div>
+        <div class="dch-step-num">Step 2</div>
+        <div class="dch-step-label">COVER</div>
+        <div style="font-size:9px;opacity:.7;margin-top:3px;line-height:1.4;">Protect head and neck</div>
+      </div>
+      <div class="dch-step dim" id="dch-3">
+        <div class="dch-step-icon">
+          <img src="hold.png" style="width:28px;height:28px;object-fit:contain;"/>
+        </div>
+        <div class="dch-step-num">Step 3</div>
+        <div class="dch-step-label">HOLD ON</div>
+        <div style="font-size:9px;opacity:.7;margin-top:3px;line-height:1.4;">Stay until shaking stops</div>
+      </div>
+    </div>
+  </div>
+
+  <div style="flex:1;"></div>
+
+  <div style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+    <button class="btn btn-white" style="color:var(--amber);" onclick="handleIAmSafe()">
+      <i data-lucide="user-check" style="stroke:var(--amber);"></i>I Am Safe (Drill)
+    </button>
+    <button class="btn btn-ghost" onclick="Nav.go('exit')">
+      <i data-lucide="map"></i>View Exit Map
+    </button>
+    <button class="btn btn-ghost" onclick="Nav.go('emergency')" style="font-size:13px;padding:12px;">
+      <i data-lucide="phone-call"></i>Emergency Contacts
+    </button>
+  </div>
+
+</div>
+
+<script src="safe-alert.js"></script>
+<script>
+Nav.requireProfile();
+
+// ── Alarm sound — softer for drill ───────────────────────────
+function startAlarm() {
+  try {
+    const ctx     = new (window.AudioContext || window.webkitAudioContext)();
+    let   running = true;
+
+    function beep() {
+      if (!running) return;
+      const osc  = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, ctx.currentTime);
+      osc.frequency.setValueAtTime(440, ctx.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.5, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.6);
+      setTimeout(beep, 1000);
+    }
+
+    beep();
+    // Stop after 5 minutes max
+    setTimeout(() => { running = false; try { ctx.close(); } catch(e){} }, 300000);
+    return () => { running = false; try { ctx.close(); } catch(e){} };
+  } catch(e) {
+    console.warn('[ALARM] Audio error:', e.message);
+    return null;
+  }
+}
+
+let stopAlarm    = null;
+let alarmStarted = false;
+
+function activateAlarm() {
+  if (alarmStarted) return;
+  alarmStarted = true;
+
+  // Hide tap hint
+  const hint = document.getElementById('tap-hint');
+  if (hint) hint.style.display = 'none';
+
+  // Start continuous vibrate
+  startContinuousVibrate([100, 50, 100, 50, 100]);
+
+  // Start sound
+  stopAlarm = startAlarm();
+}
+
+// Verify mode before activating alarm (Supports DRILL and DRILL_MODE variants)
+async function checkAndActivate() {
+  const data = await API.get('/overview');
+  const mode = data?.sensor?.mode || '';
+  
+  if (mode.includes('DRILL') || !mode) {
+    activateAlarm();
+  } else {
+    Nav.go('home');
+  }
+}
+
+setTimeout(() => checkAndActivate(), 500);
+
+// Fallback on user interaction
+document.addEventListener('touchstart', () => activateAlarm(), { once: true });
+document.addEventListener('click',      () => activateAlarm(), { once: true });
+
+// DCH step animation
+let dchStep = 1;
+setInterval(() => {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById(`dch-${i}`);
+    if (el) el.className = `dch-step ${i === dchStep ? 'active' : 'dim'}`;
+  }
+  dchStep = dchStep >= 3 ? 1 : dchStep + 1;
+}, 2500);
+
+// StatusPoller — handles mode change to home safely matching any drill variant
+StatusPoller.start(data => {
+  const mode = data?.sensor?.mode || '';
+  if (mode && !mode.includes('DRILL')) {
+    if (stopAlarm) { stopAlarm(); stopAlarm = null; }
+    stopContinuousVibrate();
+  }
+});
+
+async function handleIAmSafe() {
+  if (stopAlarm) { stopAlarm(); stopAlarm = null; }
+  stopContinuousVibrate();
+  const btn = document.querySelector('.btn-white');
+  btn.disabled = true;
+  btn.innerHTML = '<i data-lucide="loader" style="stroke:var(--amber);"></i>Sending...';
+  lucide.createIcons();
+  await submitIAmSafe(true);
+  btn.innerHTML = '<i data-lucide="check" style="stroke:var(--amber);"></i>Confirmed Safe';
+  lucide.createIcons();
+  setTimeout(() => Nav.go('iamsafe'), 1200);
+}
+
+lucide.createIcons();
+</script>
+</body>
+</html>
