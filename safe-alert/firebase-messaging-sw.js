@@ -24,7 +24,8 @@ messaging.onBackgroundMessage(payload => {
     icon:             '/safe-alert/icon-192.png',
     badge:            '/safe-alert/icon-192.png',
     vibrate:          [300, 100, 300, 100, 300],
-    tag:              'safe-earthquake-alert',
+    tag:              mode === 'DRILL' ? 'safe-drill-alert' : 'safe-earthquake-alert',
+    renotify:         true,
     requireInteraction: true,
     data: { mode, url: mode === 'DRILL' ? '/safe-alert/drill.html' : '/safe-alert/alert.html' },
     actions: [
