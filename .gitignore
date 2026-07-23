@@ -1,4 +1,6 @@
 # Database
+safe_data.db
+*.db
 server/safe_data.db
 
 # Firebase credentials
@@ -31,3 +33,7 @@ isrgrootx1.pem
 
 # Structure
 structure.txt
+
+# Environment variables
+.env
+server/.env

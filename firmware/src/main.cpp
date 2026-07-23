@@ -53,6 +53,7 @@ void setup() {
     g_state.cmd_drill         = false;
     g_state.cmd_drill_pending = false;
     g_state.alert_duration_ms = ALERT_DURATION_MS;
+    g_state.sustained_shake_ms = SUSTAINED_SHAKE_MS;
 
     Serial.printf("[MAIN] Free heap after state init: %u bytes\n",
                   ESP.getFreeHeap());

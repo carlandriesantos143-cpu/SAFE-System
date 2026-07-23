@@ -39,7 +39,6 @@ struct SharedState {
     int16_t baseline_z;
 
     // ── System mode & alert flags ───────────────────────────────────────────
-// ── System mode & alert flags ───────────────────────────────────────────
     SafeMode mode;
     bool     alert_active;
     bool     drill_active;
@@ -50,6 +49,7 @@ struct SharedState {
     float    threshold_ms2;
     int      confirm_samples;
     uint32_t alert_duration_ms;
+    uint32_t sustained_shake_ms;   // How long shaking must persist before alarm
     float    peak_x;
     float    peak_y;
     float    peak_z;

@@ -222,7 +222,8 @@ void sensor_task(void* pvParameters) {
     // ── Main Monitoring Loop ─────────────────────────────────────────────────
     uint32_t alert_start     = 0;
     uint32_t last_lcd_update = 0;
-    int      confirm_counter = 0;
+    uint32_t shake_start_ms  = 0;   // When sustained shaking began (0 = not shaking)
+    uint32_t last_shake_ms   = 0;   // Last moment shaking was confirmed
 
     while (true) {
         uint32_t now = millis();
@@ -354,31 +355,44 @@ void sensor_task(void* pvParameters) {
                 g_state.dev_y_ms2 = dy_ms2;
                 g_state.dev_z_ms2 = dz_ms2;
 
-                // ── Confirm samples counter ───────────────────────────────
-                int req_samples = g_state.confirm_samples > 0 ? g_state.confirm_samples : 3;
+                // ── Sustained-shaking detection (time-based) ──────────────
+                // Alarm triggers ONLY if shaking persists for the full
+                // sustained_shake_ms window. A single bump that stops
+                // immediately will NOT trigger — the timer resets.
+                uint32_t sustain_req = g_state.sustained_shake_ms > 0
+                                       ? g_state.sustained_shake_ms : SUSTAINED_SHAKE_MS;
 
                 if (g_state.mode == SafeMode::MONITORING) {
                     if (exceeded) {
-                        confirm_counter++;
+                        if (shake_start_ms == 0) {
+                            // Shaking just began — start the sustain timer
+                            shake_start_ms = now;
+                            Serial.println("[SENSOR] Shaking started — timing for sustained event...");
+                        }
+                        last_shake_ms = now;   // Mark last confirmed shake moment
                     } else {
-                        confirm_counter = 0; // Reset if not exceeded
+                        // Below threshold — reset only if the dip exceeds tolerance
+                        if (shake_start_ms != 0 && (now - last_shake_ms) > SHAKE_TOLERANCE_MS) {
+                            shake_start_ms = 0;
+                            Serial.println("[SENSOR] Shaking stopped before threshold — no alarm.");
+                        }
                     }
 
-                    if (confirm_counter >= req_samples) {
-                        confirm_counter = 0;
+                    // Trigger alarm only after sustained shaking for full duration
+                    if (shake_start_ms != 0 && (now - shake_start_ms) >= sustain_req) {
+                        shake_start_ms = 0;
                         g_state.mode               = SafeMode::ALERT_ACTIVE;
                         g_state.alert_active       = true;
                         g_state.alert_timestamp_ms = now;
                         g_state.event_count++;
                         alert_start = now;
-                        // Reset peak tracking at start of alert
                         g_state.peak_x = fabsf(dx_ms2);
                         g_state.peak_y = fabsf(dy_ms2);
                         g_state.peak_z = fabsf(dz_ms2);
 
-                        Serial.printf("[SENSOR] EARTHQUAKE DETECTED — Event #%lu | "
-                                      "dX=%.3f dY=%.3f dZ=%.3f m/s² | Confirmed after %d samples\n",
-                                      g_state.event_count, dx_ms2, dy_ms2, dz_ms2, req_samples);
+                        Serial.printf("[SENSOR] EARTHQUAKE CONFIRMED — Event #%lu | "
+                                      "Sustained %lu ms | dX=%.3f dY=%.3f dZ=%.3f m/s²\n",
+                                      g_state.event_count, sustain_req, dx_ms2, dy_ms2, dz_ms2);
 
                         relay_set(true, true);
                     }
@@ -391,7 +405,7 @@ void sensor_task(void* pvParameters) {
                     if (fabsf(dz_ms2) > g_state.peak_z) g_state.peak_z = fabsf(dz_ms2);
                 }
 
-                // Extend-if-shaking: reset timer while still exceeded
+                // Extend-if-shaking: reset auto-off timer while still exceeded
                 if (g_state.mode == SafeMode::ALERT_ACTIVE && exceeded) {
                     alert_start = now;
                 }

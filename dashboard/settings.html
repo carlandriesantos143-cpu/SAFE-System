@@ -58,6 +58,10 @@
         <label>Alert duration (seconds) — auto-deactivate window</label>
         <input type="number" id="inp-duration" placeholder="Loading..." min="1" max="60"/>
       </div>
+      <div class="field">
+        <label>Sustained shake (seconds) — required shaking before alarm</label>
+        <input type="number" id="inp-sustained" placeholder="Loading..." min="1" max="30"/>
+      </div>
     </div>
 
     <!-- Network settings -->
@@ -242,7 +246,7 @@ async function loadSettings() {
     const s = await fetch(`${API}/settings`).then(r => r.json());
     if (s.threshold)       document.getElementById('inp-threshold').value = s.threshold;
     if (s.confirm_samples) document.getElementById('inp-confirm').value   = s.confirm_samples;
-    if (s.alert_duration)  document.getElementById('inp-duration').value  = s.alert_duration;
+    if (s.sustained_shake) document.getElementById('inp-sustained').value = s.sustained_shake;
     if (s.node_id)         document.getElementById('inp-nodeid').value    = s.node_id;
     if (s.broker_ip)       document.getElementById('inp-brokerip').value  = s.broker_ip;
     if (s.mqtt_port)       document.getElementById('inp-port').value      = s.mqtt_port;
@@ -282,6 +286,7 @@ async function saveSettings() {
       threshold:       document.getElementById('inp-threshold').value,
       confirm_samples: document.getElementById('inp-confirm').value,
       alert_duration:  document.getElementById('inp-duration').value,
+      sustained_shake: document.getElementById('inp-sustained').value,
       node_id:         document.getElementById('inp-nodeid').value,
       broker_ip:       document.getElementById('inp-brokerip').value,
       mqtt_port:       document.getElementById('inp-port').value,

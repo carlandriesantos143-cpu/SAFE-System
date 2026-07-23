@@ -93,13 +93,13 @@ static void mqtt_callback(char* topic, byte* payload, unsigned int length) {
         }
     }
 
-    // ── Alert duration ───────────────────────────────────────────
-    else if (strcmp(topic, "safe/cmd/alert_duration") == 0) {
+    // ── Sustained shake duration ─────────────────────────────────
+    else if (strcmp(topic, "safe/cmd/sustained_shake") == 0) {
         int val = atoi(msg);
-        if (val >= 1 && val <= 60) {
+        if (val >= 1 && val <= 30) {
             StateLock lock(g_state);
-            g_state.alert_duration_ms = val * 1000;
-            Serial.printf("[MQTT] Alert duration updated → %d s\n", val);
+            g_state.sustained_shake_ms = val * 1000;
+            Serial.printf("[MQTT] Sustained-shake duration updated → %d s\n", val);
         }
     }
 
@@ -176,7 +176,7 @@ static void publish_snapshot(const SharedState& snap) {
 
     // Earthquake event record (published only when a new event is detected)
     static uint32_t last_event_count = 0;
-    if (snap.event_count != last_event_count && !snap.alert_active) {
+    if (snap.event_count != last_event_count) {
         last_event_count = snap.event_count;
         char event_json[192];
         snprintf(event_json, sizeof(event_json),

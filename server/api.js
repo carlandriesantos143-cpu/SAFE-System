@@ -7,17 +7,12 @@ const path     = require('path');
 const fs       = require('fs');
 const crypto   = require('crypto');
 const https    = require('https');
-const { exec } = require('child_process');
+const mqttClient = require('./mqtt-client');
 
 const DB_PATH        = path.join(__dirname, '..', 'safe_data.db');
 const PORT           = 8080;
 const DASH_DIR       = path.join(__dirname, '..', 'dashboard');
 const PWA_DIR        = path.join(__dirname, '..', 'safe-alert');
-const MOSQUITTO_PUB  = '"C:\\Program Files\\mosquitto\\mosquitto_pub.exe"';
-const BROKER         = '508c3c27fc4d4a7fa149ab3979e31d49.s1.eu.hivemq.cloud';
-const BROKER_PORT    = 8883;
-const BROKER_USER    = 'carlandriesantos';
-const BROKER_PASS    = 'Cutify@03';
 const DEFAULT_USER   = 'admin';
 const DEFAULT_PASS   = 'safe2026';
 const FCM_PROJECT_ID = 'safe-system-34ac9';
@@ -49,16 +44,8 @@ function dbRun(sql, params=[]) {
   });
 }
 
-// ── MQTT Publish via mosquitto_pub → HiveMQ Cloud ──────────────────────────
-function mqttPublish(topic, message) {
-  const cmd = `${MOSQUITTO_PUB} -h ${BROKER} -p ${BROKER_PORT} -u "${BROKER_USER}" -P "${BROKER_PASS}" --cafile "C:\\SAFE\\isrgrootx1.pem" -t "${topic}" -m "${message}"`;
-  return new Promise((ok, fail) => {
-    exec(cmd, (err) => {
-      if (err) { console.error(`[MQTT] Publish error on ${topic}:`, err.message); fail(err); }
-      else     { console.log(`[MQTT] Published → ${topic}: ${message}`); ok(); }
-    });
-  });
-}
+// ── MQTT Publish via native client (mqtt-client.js) ──
+const mqttPublish = mqttClient.publish;
 
 // ── FCM V1 via Service Account ───────────────────────────────────────────────
 async function getFCMAccessToken() {
@@ -105,8 +92,9 @@ async function getFCMAccessToken() {
 }
 
 async function sendFCMNotification(title, body, data = {}) {
-  const rows = await dbAll("SELECT value FROM settings WHERE key LIKE 'fcm_token_%'");
+  const rows = await dbAll("SELECT key, value FROM settings WHERE key LIKE 'fcm_token_%'");
   if (!rows.length) { console.log('[FCM] No registered devices'); return; }
+  const keyByToken = new Map(rows.map(r => [r.value, r.key]));
 
   let accessToken;
   try { accessToken = await getFCMAccessToken(); }
@@ -140,11 +128,21 @@ async function sendFCMNotification(title, body, data = {}) {
       }, res2 => {
         let d = '';
         res2.on('data', c => d += c);
-        res2.on('end', () => {
-          console.log('[FCM] Sent to:', token.slice(-10), '→', d.slice(0,60));
+        res2.on('end', async () => {
+          // Auto-cleanup: burahin ang patay na token (404 / unregistered)
+          if (res2.statusCode === 404 || /NotRegistered|Unregistered/i.test(d)) {
+            const key = keyByToken.get(token);
+            if (key) {
+              await dbRun('DELETE FROM settings WHERE key = ?', [key]);
+              console.log('[FCM] Pruned dead token:', token.slice(-10));
+            }
+          } else {
+            console.log('[FCM] Sent to:', token.slice(-10), '→', d.slice(0,40));
+          }
           ok();
         });
       });
+      
       req2.on('error', e => { console.error('[FCM] Send error:', e.message); ok(); });
       req2.write(payload);
       req2.end();
@@ -324,6 +322,7 @@ async function api(req, res, route) {
       if (body.threshold)       await mqttPublish('safe/cmd/threshold', body.threshold);
       if (body.confirm_samples) await mqttPublish('safe/cmd/confirm_samples', body.confirm_samples);
       if (body.alert_duration)  await mqttPublish('safe/cmd/alert_duration', body.alert_duration);
+      if (body.sustained_shake) await mqttPublish('safe/cmd/sustained_shake', body.sustained_shake);
     } catch(e) { console.warn('[MQTT] Could not publish:', e.message); }
     return json(res, { success: true });
   }
@@ -672,3 +671,5 @@ http.createServer(async (req, res) => {
 ║  MQTT cmds  → HiveMQ Cloud               ║
 ╚══════════════════════════════════════════╝`);
 });
+
+mqttClient.start({ dbRun });
