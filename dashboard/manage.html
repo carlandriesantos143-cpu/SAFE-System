@@ -532,7 +532,7 @@ function filterOccupants() {
   const filtered = q
     ? allOccupants.filter(o =>
         (o.name||'').toLowerCase().includes(q) ||
-        (o.id||'').toLowerCase().includes(q) ||
+        (o.student_id||o.id||'').toLowerCase().includes(q) ||
         (o.department||'').toLowerCase().includes(q) ||
         (o.role||'').toLowerCase().includes(q)
       )
@@ -559,7 +559,7 @@ function renderOccupants(list) {
   tbody.innerHTML = slice.map((o, i) => `
     <tr style="border-bottom:0.5px solid rgba(199,199,196,0.3);transition:background .15s;" onmouseover="this.style.background='#f9f8f5'" onmouseout="this.style.background=''">
       <td style="padding:8px 10px;color:#6b6b66;">${start + i + 1}</td>
-      <td style="padding:8px 10px;font-family:monospace;font-weight:600;color:#26215c;">${o.id || '—'}</td>
+      <td style="padding:8px 10px;font-family:monospace;font-weight:600;color:#26215c;">${o.student_id || o.id || '—'}</td>
       <td style="padding:8px 10px;font-weight:500;">${o.name || '—'}</td>
       <td style="padding:8px 10px;color:#6b6b66;">${o.role || '—'}</td>
       <td style="padding:8px 10px;color:#6b6b66;">${o.department || '—'}</td>
