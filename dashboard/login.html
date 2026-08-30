@@ -7,108 +7,79 @@
 <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
 <link rel="stylesheet" href="safe.css"/>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;}
-html,body{height:100%;font-family:var(--font-sans,'Inter',sans-serif);}
-body{display:flex;min-height:100vh;background:#f6f5f1;}
-
-/* Left panel */
-.left{width:45%;background:#26215c;display:flex;flex-direction:column;justify-content:space-between;padding:3rem;}
-.left-brand{display:flex;align-items:center;gap:10px;}
-.left-brand-dot{width:32px;height:32px;border-radius:8px;background:rgba(255,255,255,0.15);display:flex;align-items:center;justify-content:center;}
-.left-brand-dot svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;}
-.left-brand-name{font-size:15px;font-weight:500;color:#fff;}
-.left-hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding:2rem 0;}
-.left-hero-title{font-size:28px;font-weight:500;color:#fff;line-height:1.3;margin-bottom:12px;}
-.left-hero-sub{font-size:13px;color:rgba(255,255,255,0.6);line-height:1.7;max-width:280px;}
-.left-stats{display:flex;gap:20px;margin-top:2.5rem;}
-.left-stat{border-left:2px solid rgba(255,255,255,0.2);padding-left:12px;}
-.left-stat-val{font-size:18px;font-weight:500;color:#fff;}
-.left-stat-label{font-size:11px;color:rgba(255,255,255,0.5);margin-top:2px;}
-.left-footer{font-size:11px;color:rgba(255,255,255,0.3);}
-
-/* Right panel */
-.right{flex:1;display:flex;align-items:center;justify-content:center;padding:2rem;}
-.login-card{width:100%;max-width:380px;}
-.login-title{font-size:22px;font-weight:500;color:#1a1a1a;margin-bottom:6px;}
-.login-sub{font-size:13px;color:#6b6b66;margin-bottom:2rem;}
-.login-field{margin-bottom:1rem;}
-.login-field label{display:block;font-size:11px;color:#6b6b66;margin-bottom:6px;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;}
-.login-field input{width:100%;height:42px;padding:0 14px;border:0.5px solid rgba(199,199,196,0.8);border-radius:8px;font-size:13px;font-family:inherit;outline:none;background:#fff;color:#1a1a1a;transition:border-color .2s;}
-.login-field input:focus{border-color:#26215c;box-shadow:0 0 0 3px rgba(38,33,92,0.08);}
-.login-btn{width:100%;height:42px;background:#26215c;color:#fff;border:none;border-radius:8px;font-size:13px;font-family:inherit;cursor:pointer;margin-top:0.5rem;font-weight:500;transition:background .2s;letter-spacing:0.3px;}
-.login-btn:hover{background:#3c3489;}
-.login-btn:disabled{background:#c7c7c4;cursor:not-allowed;}
-.login-error{font-size:12px;color:#e24b4a;margin-top:10px;display:none;background:#fcebeb;padding:10px 14px;border-radius:6px;border-left:3px solid #e24b4a;}
-.login-divider{height:0.5px;background:rgba(199,199,196,0.5);margin:1.5rem 0;}
-.login-node{display:flex;align-items:center;gap:8px;font-size:12px;color:#6b6b66;}
-.login-node-dot{width:7px;height:7px;border-radius:50%;background:#639922;}
-.pw-wrap{position:relative;}
-.pw-wrap input{padding-right:40px;}
-.pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#6b6b66;font-size:16px;padding:0;line-height:1;}
-.logo{width:32px;height:32px;}
-/* Responsive */
-@media(max-width:700px){
-  .left{display:none;}
-  .right{padding:1.5rem;}
-}
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;position:relative;overflow:hidden;}
+  /* faint seismic wave along the bottom */
+  .bg-wave{position:fixed;left:0;right:0;bottom:0;height:38vh;opacity:.5;pointer-events:none;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000);mask-image:linear-gradient(180deg,transparent,#000);}
+  .login-shell{width:100%;max-width:420px;position:relative;z-index:2;}
+  .brand{display:flex;align-items:center;gap:13px;margin-bottom:26px;justify-content:center;}
+  .brand .mark{width:52px;height:52px;border-radius:13px;background:url("safe-logo.png") center/cover no-repeat;box-shadow:0 0 0 1px var(--border),0 8px 24px rgba(0,0,0,.45);flex:none;}
+  .brand .bt{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.2px;}
+  .brand .bs{font-size:11.5px;color:var(--text-mid);margin-top:2px;}
+  .card-login{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:30px 30px 26px;box-shadow:var(--shadow);}
+  .card-login .lead{font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:-.3px;}
+  .card-login .lead-sub{font-size:13px;color:var(--text-mid);margin:6px 0 22px;}
+  .pw-wrap{position:relative;}
+  .pw-wrap input{padding-right:42px;}
+  .pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-low);font-size:15px;padding:8px;line-height:1;border-radius:6px;}
+  .pw-toggle:hover{color:var(--text-mid);}
+  .login-error{font-size:12.5px;color:#ff8b8b;margin-top:14px;display:none;background:var(--crit-bg);padding:11px 14px;border-radius:9px;border:1px solid rgba(255,82,82,.3);}
+  .login-divider{height:1px;background:var(--border);margin:20px 0 14px;}
+  .login-node{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-mid);justify-content:center;font-family:var(--mono);}
+  .login-node .d{width:7px;height:7px;border-radius:50%;background:var(--live);position:relative;}
+  .login-node .d::after{content:'';position:absolute;inset:-4px;border-radius:50%;background:var(--live);opacity:.4;animation:ring 1.9s ease-out infinite;}
+  .foot{text-align:center;font-size:11px;color:var(--text-low);margin-top:20px;}
+  .btn-signin{margin-top:6px;}
 </style>
 </head>
 <body>
+  <svg class="bg-wave" viewBox="0 0 1440 240" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 150 L120 150 160 150 190 90 220 200 250 60 280 150 1440 150" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.55"/>
+  </svg>
 
-<!-- Left decorative panel -->
-<div class="left">
-  <div class="left-brand">
-    <div class="left-brand-dot">
-      <img src="/safe-alert/icon-192.png" alt="" srcset=""class="logo">
-    </div>
-    <span class="left-brand-name">SAFE System</span>
-  </div>
-
-  <div class="left-hero">
-    <div class="left-hero-title">Smart Earthquake<br>Response System</div>
-    <div class="left-hero-sub">Real-time seismic monitoring with automated alerts, IoT integration, and cloud-connected analytics.</div>
-  </div>
-
-  <div class="left-footer">© 2026 SAFE System · Capstone Project</div>
-</div>
-
-<!-- Right login panel -->
-<div class="right">
-  <div class="login-card">
-    <div class="login-title">Welcome back</div>
-    <div class="login-sub">Sign in to access the SAFE dashboard</div>
-
-    <div class="login-field">
-      <label>Username</label>
-      <input type="text" id="inp-user" placeholder="Enter your username" autocomplete="username"/>
-    </div>
-
-    <div class="login-field">
-      <label>Password</label>
-      <div class="pw-wrap">
-        <input type="password" id="inp-pass" placeholder="Enter your password" autocomplete="current-password"/>
-        <button class="pw-toggle" onclick="togglePw()" tabindex="-1" id="pw-btn">👁</button>
+  <div class="login-shell">
+    <div class="brand">
+      <span class="mark"></span>
+      <div>
+        <div class="bt">SAFE System</div>
+        <div class="bs">Smart Earthquake Response System</div>
       </div>
     </div>
 
-    <button class="login-btn" id="login-btn" onclick="doLogin()">Sign in</button>
-    <div class="login-error" id="login-error">Incorrect username or password.</div>
+    <div class="card-login">
+      <div class="lead">Welcome back</div>
+      <div class="lead-sub">Sign in to access the monitoring dashboard</div>
 
-    <div class="login-divider"></div>
+      <div class="field">
+        <label for="inp-user">Username</label>
+        <input type="text" id="inp-user" placeholder="Enter your username" autocomplete="username"/>
+      </div>
 
-    <div class="login-node">
-      <div class="login-node-dot"></div>
-      SAFE_NODE_01 · HiveMQ Cloud · ESP32 WROOM
+      <div class="field" style="margin-bottom:20px">
+        <label for="inp-pass">Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="inp-pass" placeholder="Enter your password" autocomplete="current-password"/>
+          <button class="pw-toggle" onclick="togglePw()" tabindex="-1" id="pw-btn" aria-label="Show password">👁</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-signin" id="login-btn" onclick="doLogin()">Sign in</button>
+      <div class="login-error" id="login-error">Incorrect username or password.</div>
+
+      <div class="login-divider"></div>
+      <div class="login-node">
+        <span class="d"></span>SAFE_NODE_01 · HiveMQ Cloud · ESP32 WROOM
+      </div>
     </div>
+
+    <div class="foot">© 2026 SAFE System · Saint Benedict Hall · Capstone Project</div>
   </div>
-</div>
 
 <script>
 const API = window.location.hostname === 'localhost'
   ? 'http://localhost:8080/api'
   : `https://${window.location.hostname}/api`;
 
-// Redirect if already logged in
 if (sessionStorage.getItem('safe_token')) window.location.href = 'index.html';
 
 document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
@@ -132,7 +103,7 @@ async function doLogin() {
     return;
   }
 
-  btn.textContent = 'Signing in...';
+  btn.textContent = 'Signing in…';
   btn.disabled = true;
 
   try {

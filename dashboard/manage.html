@@ -9,33 +9,33 @@
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-.section-title{font-size:11px;color:#6b6b66;margin-bottom:14px;}
+.section-title{font-size:11px;color:#97a3b8;margin-bottom:14px;}
 .contact-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
 .contact-row:last-child{border:none;}
 .contact-actions{display:flex;gap:6px;margin-left:auto;}
 .icon-select{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
-.icon-opt{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;}
-.icon-opt.on{border-color:#26215c;background:#eeedfe;}
-.icon-opt svg{width:16px;height:16px;stroke:#6b6b66;}
-.icon-opt.on svg{stroke:#26215c;}
+.icon-opt{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:#1e2739;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.icon-opt.on{border-color:#ff8a3d;background:rgba(255,138,61,.14);}
+.icon-opt svg{width:16px;height:16px;stroke:#97a3b8;}
+.icon-opt.on svg{stroke:#ff8a3d;}
 .floor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.floor-card{background:#f6f5f1;border-radius:12px;padding:14px;text-align:center;}
+.floor-card{background:#161d2b;border-radius:12px;padding:14px;text-align:center;}
 .floor-preview{width:100%;height:120px;border-radius:8px;object-fit:cover;margin-bottom:8px;display:none;}
-.floor-placeholder{width:100%;height:120px;border-radius:8px;background:#e8e8e4;display:flex;align-items:center;justify-content:center;margin-bottom:8px;}
-.floor-placeholder svg{width:28px;height:28px;stroke:#c7c7c4;}
+.floor-placeholder{width:100%;height:120px;border-radius:8px;background:#1e2739;display:flex;align-items:center;justify-content:center;margin-bottom:8px;}
+.floor-placeholder svg{width:28px;height:28px;stroke:#5d6b82;}
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:999;display:none;align-items:center;justify-content:center;}
 .modal-overlay.show{display:flex;}
-.modal{background:#fff;border-radius:16px;padding:24px;width:90%;max-width:440px;}
+.modal{background:#1e2739;border-radius:16px;padding:24px;width:90%;max-width:440px;}
 .modal-title{font-size:16px;font-weight:500;margin-bottom:16px;}
 .modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end;}
 .type-row{display:flex;gap:8px;margin-top:6px;}
-.type-btn{padding:6px 14px;border-radius:8px;border:1.5px solid var(--border);background:#fff;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;}
-.type-btn.on{background:#26215c;border-color:#26215c;color:#fff;}
-.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:9999;max-width:300px;color:#fff;}
+.type-btn{padding:6px 14px;border-radius:8px;border:1.5px solid var(--border);background:#1e2739;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;}
+.type-btn.on{background:#ff8a3d;border-color:#ff8a3d;color:#1e2739;}
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:9999;max-width:300px;color:#1e2739;}
 .toast.show{opacity:1;transform:translateY(0);}
-.upload-btn{width:100%;padding:8px;border-radius:8px;background:#26215c;color:#fff;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;}
-.upload-btn svg{width:14px;height:14px;stroke:#fff;}
-.remove-btn{width:100%;padding:6px;border-radius:8px;background:#fee;color:#e24b4a;font-size:11px;font-weight:500;border:none;cursor:pointer;font-family:inherit;margin-top:4px;}
+.upload-btn{width:100%;padding:8px;border-radius:8px;background:#ff8a3d;color:#1e2739;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;}
+.upload-btn svg{width:14px;height:14px;stroke:#1e2739;}
+.remove-btn{width:100%;padding:6px;border-radius:8px;background:rgba(255,82,82,.14);color:#ff6b6b;font-size:11px;font-weight:500;border:none;cursor:pointer;font-family:inherit;margin-top:4px;}
 </style>
 </head>
 <body>
@@ -88,8 +88,8 @@
       <div class="floor-grid" id="floor-grid">
         <!-- Rendered by JS -->
       </div>
-      <div style="font-size:11px;color:#6b6b66;margin-top:10px;display:flex;align-items:center;gap:6px;">
-        <i data-lucide="info" style="width:12px;height:12px;stroke:#6b6b66;"></i>
+      <div style="font-size:11px;color:#97a3b8;margin-top:10px;display:flex;align-items:center;gap:6px;">
+        <i data-lucide="info" style="width:12px;height:12px;stroke:#97a3b8;"></i>
         Upload JPG or PNG. Max 2MB per floor. Displayed in PWA exit map.
       </div>
     </div>
@@ -108,10 +108,10 @@
         </button>
       </div>
 
-      <div style="font-size:11px;color:#6b6b66;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">National Hotlines</div>
+      <div style="font-size:11px;color:#97a3b8;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">National Hotlines</div>
       <div id="national-contacts"></div>
 
-      <div style="font-size:11px;color:#6b6b66;margin:14px 0 10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">Building Contacts</div>
+      <div style="font-size:11px;color:#97a3b8;margin:14px 0 10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">Building Contacts</div>
       <div id="building-contacts"></div>
 
       <button class="btn btn-primary" style="margin-top:14px;" onclick="saveContacts()">
@@ -127,37 +127,37 @@
 <div class="card" style="margin-top:20px;">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
     <div class="section-title" style="margin:0;">Registered Building Occupants</div>
-    <span style="font-size:11px;color:#6b6b66;" id="occ-count"></span>
+    <span style="font-size:11px;color:#97a3b8;" id="occ-count"></span>
   </div>
   <div style="display:flex;gap:8px;margin-bottom:12px;">
     <input type="text" id="occ-search" placeholder="Search by name, ID, department..."
-      style="flex:1;height:36px;padding:0 12px;border:0.5px solid rgba(199,199,196,0.8);border-radius:6px;font-size:12px;outline:none;"
+      style="flex:1;height:36px;padding:0 12px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;"
       oninput="filterOccupants()"/>
     <button class="btn btn-secondary" onclick="loadOccupants()" style="height:36px;font-size:12px;">↻ Refresh</button>
   </div>
   <div style="overflow-x:auto;">
     <table id="occ-table" style="width:100%;border-collapse:collapse;font-size:12px;">
       <thead>
-        <tr style="border-bottom:0.5px solid rgba(199,199,196,0.6);text-align:left;">
-          <th style="padding:8px 10px;color:#6b6b66;">#</th>
-          <th style="padding:8px 10px;color:#6b6b66;">ID</th>
-          <th style="padding:8px 10px;color:#6b6b66;">Full Name</th>
-          <th style="padding:8px 10px;color:#6b6b66;">Role</th>
-          <th style="padding:8px 10px;color:#6b6b66;">Department</th>
-          <th style="padding:8px 10px;color:#6b6b66;">Floor</th>
-          <th style="padding:8px 10px;color:#6b6b66;">Action</th>
+        <tr style="border-bottom:0.5px solid rgba(255,255,255,0.1);text-align:left;">
+          <th style="padding:8px 10px;color:#97a3b8;">#</th>
+          <th style="padding:8px 10px;color:#97a3b8;">ID</th>
+          <th style="padding:8px 10px;color:#97a3b8;">Full Name</th>
+          <th style="padding:8px 10px;color:#97a3b8;">Role</th>
+          <th style="padding:8px 10px;color:#97a3b8;">Department</th>
+          <th style="padding:8px 10px;color:#97a3b8;">Floor</th>
+          <th style="padding:8px 10px;color:#97a3b8;">Action</th>
         </tr>
       </thead>
       <tbody id="occ-tbody">
-        <tr><td colspan="7" style="text-align:center;padding:24px;color:#6b6b66;">Loading...</td></tr>
+        <tr><td colspan="7" style="text-align:center;padding:24px;color:#97a3b8;">Loading...</td></tr>
       </tbody>
     </table>
   </div>
-  <div id="occ-pagination" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;color:#6b6b66;">
+  <div id="occ-pagination" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;color:#97a3b8;">
     <span id="occ-page-info"></span>
     <div style="display:flex;gap:6px;">
-      <button id="occ-prev" class="btn btn-secondary" style="height:30px;font-size:11px;padding:0 10px;" onclick="occChangePage(-1)">← Prev</button>
-      <button id="occ-next" class="btn btn-secondary" style="height:30px;font-size:11px;padding:0 10px;" onclick="occChangePage(1)">Next →</button>
+      <button id="occ-prev" class="btn btn-secondary" style="width:auto;white-space:nowrap;height:30px;font-size:11px;padding:0 12px;" onclick="occChangePage(-1)">← Prev</button>
+      <button id="occ-next" class="btn btn-secondary" style="width:auto;white-space:nowrap;height:30px;font-size:11px;padding:0 12px;" onclick="occChangePage(1)">Next →</button>
     </div>
   </div>
 </div>
@@ -169,21 +169,21 @@
     <button class="btn btn-secondary" onclick="loadHeadcount()" style="height:30px;font-size:11px;padding:0 10px;">↻ Refresh</button>
   </div>
   <div style="display:flex;gap:10px;margin-bottom:14px;">
-    <div style="flex:1;background:#edf5e5;border-radius:8px;padding:12px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#639922;" id="hc-safe">—</div>
-      <div style="font-size:11px;color:#6b6b66;margin-top:2px;">Safe</div>
+    <div style="flex:1;background:rgba(47,208,138,.13);border-radius:8px;padding:12px;text-align:center;">
+      <div style="font-size:22px;font-weight:700;color:#2fd08a;" id="hc-safe">—</div>
+      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Safe</div>
     </div>
-    <div style="flex:1;background:#fcebeb;border-radius:8px;padding:12px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#e24b4a;" id="hc-help">—</div>
-      <div style="font-size:11px;color:#6b6b66;margin-top:2px;">Need Help</div>
+    <div style="flex:1;background:rgba(255,82,82,.14);border-radius:8px;padding:12px;text-align:center;">
+      <div style="font-size:22px;font-weight:700;color:#ff6b6b;" id="hc-help">—</div>
+      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Need Help</div>
     </div>
-    <div style="flex:1;background:#f6f5f1;border-radius:8px;padding:12px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#26215c;" id="hc-total">—</div>
-      <div style="font-size:11px;color:#6b6b66;margin-top:2px;">Total Reported</div>
+    <div style="flex:1;background:#161d2b;border-radius:8px;padding:12px;text-align:center;">
+      <div style="font-size:22px;font-weight:700;color:#ff8a3d;" id="hc-total">—</div>
+      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Total Reported</div>
     </div>
   </div>
   <div id="hc-list">
-    <div style="text-align:center;padding:20px;color:#6b6b66;font-size:12px;">No headcount data yet.</div>
+    <div style="text-align:center;padding:20px;color:#97a3b8;font-size:12px;">No headcount data yet.</div>
   </div>
 </div>
 </main>
@@ -263,7 +263,7 @@ window.fetch = function(url, opts) {
 function showToast(msg, ok=true) {
   const t = document.getElementById('toast');
   t.textContent = msg;
-  t.style.background = ok ? '#26215c' : '#e24b4a';
+  t.style.background = ok ? '#ff8a3d' : '#ff6b6b';
   t.className = 'toast show';
   setTimeout(() => t.className = 'toast', 3000);
 }
@@ -314,8 +314,8 @@ function renderContacts() {
   const national = contacts.filter(c => c.type === 'national');
   const building = contacts.filter(c => c.type === 'building');
 
-  document.getElementById('national-contacts').innerHTML = national.map(c => contactRow(c)).join('') || '<div style="font-size:12px;color:#6b6b66;padding:8px 0;">No national contacts.</div>';
-  document.getElementById('building-contacts').innerHTML = building.map(c => contactRow(c)).join('') || '<div style="font-size:12px;color:#6b6b66;padding:8px 0;">No building contacts.</div>';
+  document.getElementById('national-contacts').innerHTML = national.map(c => contactRow(c)).join('') || '<div style="font-size:12px;color:#97a3b8;padding:8px 0;">No national contacts.</div>';
+  document.getElementById('building-contacts').innerHTML = building.map(c => contactRow(c)).join('') || '<div style="font-size:12px;color:#97a3b8;padding:8px 0;">No building contacts.</div>';
   lucide.createIcons();
 }
 
@@ -323,18 +323,18 @@ function contactRow(c) {
   return `
     <div class="contact-row">
       <div class="ic ic-sm ic-navy" style="flex-shrink:0;">
-        <i data-lucide="${c.icon || 'phone'}" style="width:16px;height:16px;stroke:#26215c;"></i>
+        <i data-lucide="${c.icon || 'phone'}" style="width:16px;height:16px;stroke:#ff8a3d;"></i>
       </div>
       <div style="flex:1;">
         <div style="font-size:13px;font-weight:500;">${c.name}</div>
-        <div style="font-size:12px;color:#6b6b66;font-family:'Courier New',monospace;">${c.number}</div>
+        <div style="font-size:12px;color:#97a3b8;font-family:'Courier New',monospace;">${c.number}</div>
       </div>
       <div class="contact-actions">
         <button onclick="editContact(${c.id})" style="background:none;border:none;cursor:pointer;padding:4px;">
-          <i data-lucide="edit-3" style="width:15px;height:15px;stroke:#6b6b66;"></i>
+          <i data-lucide="edit-3" style="width:15px;height:15px;stroke:#97a3b8;"></i>
         </button>
         <button onclick="deleteContact(${c.id})" style="background:none;border:none;cursor:pointer;padding:4px;">
-          <i data-lucide="trash-2" style="width:15px;height:15px;stroke:#e24b4a;"></i>
+          <i data-lucide="trash-2" style="width:15px;height:15px;stroke:#ff6b6b;"></i>
         </button>
       </div>
     </div>`;
@@ -429,10 +429,10 @@ async function saveContacts() {
 function renderFloorGrid() {
   document.getElementById('floor-grid').innerHTML = FLOORS.map(f => `
     <div class="floor-card">
-      <div style="font-size:11px;font-weight:600;color:#6b6b66;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">${FLOOR_LABELS[f]}</div>
+      <div style="font-size:11px;font-weight:600;color:#97a3b8;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">${FLOOR_LABELS[f]}</div>
       <img id="fp-img-${f}" class="floor-preview" src="" alt="Floor plan"/>
       <div class="floor-placeholder" id="fp-placeholder-${f}">
-        <i data-lucide="map" style="width:28px;height:28px;stroke:#c7c7c4;"></i>
+        <i data-lucide="map" style="width:28px;height:28px;stroke:#5d6b82;"></i>
       </div>
       <button class="upload-btn" onclick="triggerUpload('${f}')">
         <i data-lucide="upload"></i>Upload
@@ -549,7 +549,7 @@ function renderOccupants(list) {
 
   const tbody = document.getElementById('occ-tbody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#6b6b66;">No occupants found.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#97a3b8;">No occupants found.</td></tr>';
     document.getElementById('occ-page-info').textContent = '';
     document.getElementById('occ-prev').disabled = true;
     document.getElementById('occ-next').disabled = true;
@@ -557,15 +557,15 @@ function renderOccupants(list) {
   }
 
   tbody.innerHTML = slice.map((o, i) => `
-    <tr style="border-bottom:0.5px solid rgba(199,199,196,0.3);transition:background .15s;" onmouseover="this.style.background='#f9f8f5'" onmouseout="this.style.background=''">
-      <td style="padding:8px 10px;color:#6b6b66;">${start + i + 1}</td>
-      <td style="padding:8px 10px;font-family:monospace;font-weight:600;color:#26215c;">${o.student_id || o.id || '—'}</td>
+    <tr style="border-bottom:0.5px solid rgba(255,255,255,0.08);transition:background .15s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background=''">
+      <td style="padding:8px 10px;color:#97a3b8;">${start + i + 1}</td>
+      <td style="padding:8px 10px;font-family:monospace;font-weight:600;color:#ff8a3d;">${o.student_id || o.id || '—'}</td>
       <td style="padding:8px 10px;font-weight:500;">${o.name || '—'}</td>
-      <td style="padding:8px 10px;color:#6b6b66;">${o.role || '—'}</td>
-      <td style="padding:8px 10px;color:#6b6b66;">${o.department || '—'}</td>
-      <td style="padding:8px 10px;color:#6b6b66;">${o.floor ? 'Floor ' + o.floor : '—'}</td>
+      <td style="padding:8px 10px;color:#97a3b8;">${o.role || '—'}</td>
+      <td style="padding:8px 10px;color:#97a3b8;">${o.department || '—'}</td>
+      <td style="padding:8px 10px;color:#97a3b8;">${o.floor ? 'Floor ' + o.floor : '—'}</td>
       <td style="padding:8px 10px;">
-        <button onclick="deleteOccupant('${o.student_id || o.id}')" style="border:none;background:#fcebeb;color:#e24b4a;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>
+        <button onclick="deleteOccupant('${o.student_id || o.id}')" style="border:none;background:rgba(255,82,82,.14);color:#ff6b6b;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>
       </td>
     </tr>
   `).join('');
@@ -615,7 +615,7 @@ async function loadHeadcount() {
   const list = data.list || [];
   if (!list.length) {
     document.getElementById('hc-list').innerHTML =
-      '<div style="text-align:center;padding:20px;color:#6b6b66;font-size:12px;">No headcount data yet.</div>';
+      '<div style="text-align:center;padding:20px;color:#97a3b8;font-size:12px;">No headcount data yet.</div>';
     return;
   }
 
@@ -635,17 +635,17 @@ function renderHeadcount() {
   let html = slice.map(p => {
     const isHelp = p.status === 'help';
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;margin-bottom:6px;border-radius:6px;background:${isHelp ? '#fcebeb' : '#f6f5f1'};">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;margin-bottom:6px;border-radius:6px;background:${isHelp ? 'rgba(255,82,82,.14)' : '#161d2b'};">
         <div>
-          <div style="font-size:13px;font-weight:600;color:${isHelp ? '#e24b4a' : '#1a1a1a'};">
+          <div style="font-size:13px;font-weight:600;color:${isHelp ? '#ff6b6b' : '#e9eef7'};">
             ${isHelp ? '🆘 ' : '✅ '}${p.name || '—'}
           </div>
-          <div style="font-size:11px;color:#6b6b66;margin-top:2px;">
+          <div style="font-size:11px;color:#97a3b8;margin-top:2px;">
             ID: ${p.student_id || '—'} · ${p.role||'—'} · Floor ${p.floor||'?'} · ${p.building||'—'}
           </div>
         </div>
-        <div style="font-size:11px;color:#6b6b66;text-align:right;">
-          <div style="font-weight:600;color:${isHelp ? '#e24b4a' : '#639922'};">${isHelp ? 'NEEDS HELP' : 'SAFE'}</div>
+        <div style="font-size:11px;color:#97a3b8;text-align:right;">
+          <div style="font-weight:600;color:${isHelp ? '#ff6b6b' : '#2fd08a'};">${isHelp ? 'NEEDS HELP' : 'SAFE'}</div>
           <div>${p.timestamp ? new Date(p.timestamp).toLocaleTimeString() : ''}</div>
         </div>
       </div>
@@ -654,14 +654,14 @@ function renderHeadcount() {
 
   if (list.length > HC_ADMIN_PER_PAGE) {
     html += `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#6b6b66;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#97a3b8;">
         <span>Page ${hcAdminPage}/${totalPages} · ${list.length} total</span>
         <div style="display:flex;gap:6px;">
           <button onclick="hcAdminPage=Math.max(1,hcAdminPage-1);renderHeadcount();"
-            style="height:28px;padding:0 10px;border:0.5px solid rgba(199,199,196,0.6);border-radius:4px;font-size:11px;cursor:pointer;background:#fff;"
+            style="height:28px;padding:0 10px;border:0.5px solid rgba(255,255,255,0.1);border-radius:4px;white-space:nowrap;font-size:11px;cursor:pointer;background:#1e2739;"
             ${hcAdminPage <= 1 ? 'disabled' : ''}>← Prev</button>
           <button onclick="hcAdminPage=Math.min(${totalPages},hcAdminPage+1);renderHeadcount();"
-            style="height:28px;padding:0 10px;border:0.5px solid rgba(199,199,196,0.6);border-radius:4px;font-size:11px;cursor:pointer;background:#fff;"
+            style="height:28px;padding:0 10px;border:0.5px solid rgba(255,255,255,0.1);border-radius:4px;white-space:nowrap;font-size:11px;cursor:pointer;background:#1e2739;"
             ${hcAdminPage >= totalPages ? 'disabled' : ''}>Next →</button>
         </div>
       </div>

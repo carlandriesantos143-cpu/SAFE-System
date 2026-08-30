@@ -15,8 +15,11 @@
       }
       .stat-big {
         font-size: 31px;
-        font-weight: 500;
-        color: #1a1a1a;
+        font-weight: 600;
+        font-family: var(--mono);
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -.5px;
+        color: var(--text-hi);
         margin-bottom: 4px;
       }
       .filter-bar {
@@ -28,16 +31,16 @@
       }
       .filter-bar input {
         height: 34px;
-        border: 0.5px solid rgba(199, 199, 196, 0.6);
+        border: 0.5px solid rgba(255,255,255, 0.6);
         border-radius: 6px;
         padding: 0 12px;
         font-family: inherit;
         font-size: 12px;
-        background: #fff;
+        background: #1e2739;
         outline: none;
       }
       .filter-bar input:focus {
-        border-color: #3c3489;
+        border-color: #6c7bff;
       }
       .search-input {
         width: 200px;
@@ -47,14 +50,14 @@
       }
       .sep {
         font-size: 12px;
-        color: #6b6b66;
+        color: #97a3b8;
       }
       .export-btn {
         margin-left: auto;
         height: 34px;
         padding: 0 16px;
-        background: #26215c;
-        color: #fff;
+        background: #ff8a3d;
+        color: #1e2739;
         border: none;
         border-radius: 6px;
         font-family: inherit;
@@ -69,15 +72,15 @@
         padding: 2px 8px;
         border-radius: 4px;
         font-size: 11px;
-        background: #eeedfe;
-        color: #3c3489;
+        background: rgba(255,138,61,.14);
+        color: #6c7bff;
       }
       .footer-row {
         display: flex;
         justify-content: flex-end;
         margin-top: 10px;
         font-size: 11px;
-        color: #6b6b66;
+        color: #97a3b8;
       }
     </style>
     <style></style>
@@ -216,6 +219,15 @@
         return "Intensity VII+";
       }
 
+      function intv(p){
+        if(p<0.5)  return {rn:"I",  nm:"Micro",    cls:"sev-micro"};
+        if(p<1.0)  return {rn:"II", nm:"Micro",    cls:"sev-micro"};
+        if(p<1.5)  return {rn:"III",nm:"Minor",    cls:"sev-minor"};
+        if(p<2.5)  return {rn:"IV", nm:"Light",    cls:"sev-light"};
+        if(p<4.0)  return {rn:"V",  nm:"Moderate", cls:"sev-moderate"};
+        return         {rn:"VI+",nm:"Strong",   cls:"sev-strong"};
+      }
+
       function renderTable(events) {
         const placeholder = document.getElementById("events-placeholder");
         const table = document.getElementById("events-table");
@@ -240,6 +252,7 @@
         document.getElementById("events-tbody").innerHTML = slice
           .map((e) => {
             const peak = Math.max(e.peak_x || 0, e.peak_y || 0, e.peak_z || 0);
+            const it = intv(peak);
             return `<tr>
             <td>#${e.event_num || e.id}</td>
             <td>${e.timestamp}</td>
@@ -247,7 +260,7 @@
             <td class="py">${(e.peak_y || 0).toFixed(2)}</td>
             <td class="pz">${(e.peak_z || 0).toFixed(2)}</td>
             <td>${(e.duration_s || 0).toFixed(1)}s</td>
-            <td><span class="peis-badge">${peis(peak)}</span></td>
+            <td><span class="intensity ${it.cls}"><span class="rn">${it.rn}</span>${it.nm}</span></td>
           </tr>`;
           })
           .join("");
@@ -255,8 +268,8 @@
         document.getElementById("footer-count").innerHTML =
           `Showing ${start + 1}–${Math.min(start + EVT_PER_PAGE, events.length)} of ${events.length} &nbsp;|&nbsp;
           Page ${evtPage}/${totalPages} &nbsp;
-          <button onclick="evtChangePage(-1, currentFiltered)" style="margin-left:8px;border:0.5px solid rgba(199,199,196,0.6);border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;background:#fff;" ${evtPage <= 1 ? "disabled" : ""}>← Prev</button>
-          <button onclick="evtChangePage(1, currentFiltered)"  style="margin-left:4px;border:0.5px solid rgba(199,199,196,0.6);border-radius:4px;padding:2px 8px;font-size:11px;cursor:pointer;background:#fff;" ${evtPage >= totalPages ? "disabled" : ""}>Next →</button>`;
+          <button onclick="evtChangePage(-1, currentFiltered)" style="margin-left:8px;border:0.5px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 10px;font-size:11px;white-space:nowrap;cursor:pointer;background:#1e2739;" ${evtPage <= 1 ? "disabled" : ""}>← Prev</button>
+          <button onclick="evtChangePage(1, currentFiltered)"  style="margin-left:4px;border:0.5px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 10px;font-size:11px;white-space:nowrap;cursor:pointer;background:#1e2739;" ${evtPage >= totalPages ? "disabled" : ""}>Next →</button>`;
       }
 
       let currentFiltered = [];

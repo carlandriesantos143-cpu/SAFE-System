@@ -18,7 +18,7 @@
       }
       .section-title {
         font-size: 11px;
-        color: #6b6b66;
+        color: #97a3b8;
         margin-bottom: 14px;
       }
       .radio-row {
@@ -30,16 +30,16 @@
         height: 34px;
         padding: 0 16px;
         border-radius: 6px;
-        border: 0.5px solid rgba(199, 199, 196, 0.6);
-        background: #fff;
+        border: 0.5px solid rgba(255,255,255, 0.6);
+        background: #1e2739;
         font-family: inherit;
         font-size: 12px;
         cursor: pointer;
       }
       .radio-btn.active {
-        background: #eeedfe;
-        border-color: #3c3489;
-        color: #3c3489;
+        background: rgba(255,138,61,.14);
+        border-color: var(--accent-line);
+        color: var(--accent);
       }
       .check-row {
         margin-bottom: 10px;
@@ -49,12 +49,12 @@
         font-size: 13px;
       }
       .check-row input[type="checkbox"] {
-        accent-color: #3c3489;
+        accent-color: #6c7bff;
         width: 14px;
         height: 14px;
       }
       .preview-box {
-        background: #f6f5f1;
+        background: #161d2b;
         border-radius: 8px;
         padding: 16px;
         margin-top: 12px;
@@ -66,7 +66,7 @@
       }
       .preview-sub {
         font-size: 12px;
-        color: #6b6b66;
+        color: #97a3b8;
         margin-bottom: 4px;
       }
       .dl-btn {
@@ -74,7 +74,7 @@
         border: none;
         font-size: 14px;
         cursor: pointer;
-        color: #3c3489;
+        color: #6c7bff;
       }
     </style>
   <style>
@@ -106,14 +106,14 @@
               <label>To</label><input type="date" id="rpt-to" />
             </div>
             <div style="margin-bottom: 16px">
-              <label style="display:block;font-size:11px;color:#6b6b66;margin-bottom:8px">Format</label>
+              <label style="display:block;font-size:11px;color:#97a3b8;margin-bottom:8px">Format</label>
               <div class="radio-row">
                 <button class="radio-btn active" id="fmt-pdf" onclick="setFmt('pdf')">● PDF report</button>
                 <button class="radio-btn" id="fmt-csv" onclick="setFmt('csv')">○ CSV data</button>
               </div>
             </div>
             <div style="margin-bottom: 16px">
-              <div style="font-size:11px;color:#6b6b66;margin-bottom:8px">Include sections</div>
+              <div style="font-size:11px;color:#97a3b8;margin-bottom:8px">Include sections</div>
               <div class="check-row">
                 <input type="checkbox" checked id="chk-events" /><label for="chk-events">Event summary table</label>
               </div>
@@ -224,14 +224,14 @@ function doLogout(){
           type: 'bar',
           data: {
             labels: months,
-            datasets: [{ data: counts, backgroundColor: '#3c3489', borderRadius: 4, borderSkipped: false }],
+            datasets: [{ data: counts, backgroundColor: "#ff8a3d", borderRadius: 4, borderSkipped: false }],
           },
           options: {
             responsive: true, maintainAspectRatio: true,
             plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.parsed.y} events` } } },
             scales: {
-              x: { grid: { display: false }, ticks: { color: '#6b6b66', font: { size: 11 } } },
-              y: { grid: { color: 'rgba(199,199,196,0.3)' }, ticks: { color: '#6b6b66', font: { size: 11 }, stepSize: 1 }, min: 0 },
+              x: { grid: { display: false }, ticks: { color: '#97a3b8', font: { size: 11 } } },
+              y: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#97a3b8', font: { size: 11 }, stepSize: 1 }, min: 0 },
             },
           },
         });

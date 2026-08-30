@@ -20,33 +20,33 @@
         height: 32px;
         padding: 0 16px;
         border-radius: 6px;
-        border: 0.5px solid rgba(199, 199, 196, 0.6);
-        background: #fff;
+        border: 0.5px solid rgba(255,255,255, 0.6);
+        background: #1e2739;
         font-family: inherit;
         font-size: 12px;
         cursor: pointer;
         transition: all 0.2s;
       }
       .axis-btn.ax {
-        background: #eeedfe;
-        border-color: #3c3489;
-        color: #3c3489;
+        background: rgba(255,138,61,.14);
+        border-color: #6c7bff;
+        color: #6c7bff;
       }
       .axis-btn.ay {
-        background: #eaf3de;
-        border-color: #1d9e75;
-        color: #1d9e75;
+        background: rgba(47,208,138,.13);
+        border-color: #2fd08a;
+        color: #2fd08a;
       }
       .axis-btn.az {
-        background: #fef5e4;
-        border-color: #ef9f27;
-        color: #ef9f27;
+        background: rgba(244,196,48,.13);
+        border-color: #f4c430;
+        color: #f4c430;
       }
       .time-btn.active,
       .time-btn:hover {
-        background: #26215c;
-        color: #fff;
-        border-color: #26215c;
+        background: #ff8a3d;
+        color: #1e2739;
+        border-color: #ff8a3d;
       }
       .spacer {
         flex: 1;
@@ -65,7 +65,7 @@
       .info-bar {
         padding: 14px;
         font-size: 12px;
-        color: #6b6b66;
+        color: #97a3b8;
         line-height: 1.8;
       }
       .legend {
@@ -79,7 +79,7 @@
         align-items: center;
         gap: 8px;
         font-size: 11px;
-        color: #6b6b66;
+        color: #97a3b8;
       }
       .legend-line {
         width: 14px;
@@ -153,21 +153,21 @@
         <canvas id="live-chart" style="display:none;max-height:260px;"></canvas>
         <div class="legend">
           <div class="legend-item">
-            <div class="legend-line" style="background: #3c3489"></div>
+            <div class="legend-line" style="background: #6c7bff"></div>
             X axis
           </div>
           <div class="legend-item">
-            <div class="legend-line" style="background: #1d9e75"></div>
+            <div class="legend-line" style="background: #2fd08a"></div>
             Y axis
           </div>
           <div class="legend-item">
-            <div class="legend-line" style="background: #ef9f27"></div>
+            <div class="legend-line" style="background: #f4c430"></div>
             Z axis
           </div>
           <div class="legend-item">
             <div
               class="legend-line"
-              style="background: #e24b4a; opacity: 0.6"
+              style="background: #ff6b6b; opacity: 0.6"
             ></div>
             Threshold ±1.5 m/s²
           </div>
@@ -269,7 +269,7 @@ function doLogout(){
                 {
                   label: "X",
                   data: [],
-                  borderColor: "#3c3489",
+                  borderColor: "#6c7bff",
                   borderWidth: 2,
                   pointRadius: 0,
                   tension: 0.3,
@@ -277,7 +277,7 @@ function doLogout(){
                 {
                   label: "Y",
                   data: [],
-                  borderColor: "#1d9e75",
+                  borderColor: "#2fd08a",
                   borderWidth: 2,
                   pointRadius: 0,
                   tension: 0.3,
@@ -285,7 +285,7 @@ function doLogout(){
                 {
                   label: "Z",
                   data: [],
-                  borderColor: "#ef9f27",
+                  borderColor: "#f4c430",
                   borderWidth: 2,
                   pointRadius: 0,
                   tension: 0.3,
@@ -311,17 +311,17 @@ function doLogout(){
                   display: true,
                   ticks: {
                     maxTicksLimit: 8,
-                    color: "#6b6b66",
+                    color: "#97a3b8",
                     font: { size: 10 },
                   },
-                  grid: { color: "rgba(199,199,196,0.2)" },
+                  grid: { color: "rgba(255,255,255,0.07)" },
                 },
                 y: {
                   min: -(Math.max(currentThreshold, 2) + 0.5),
                   max: (Math.max(currentThreshold, 2) + 0.5),
-                  grid: { color: "rgba(199,199,196,0.25)" },
+                  grid: { color: "rgba(255,255,255,0.07)" },
                   ticks: {
-                    color: "#6b6b66",
+                    color: "#97a3b8",
                     font: { size: 10 },
                     callback: (v) => v.toFixed(1),
                   },

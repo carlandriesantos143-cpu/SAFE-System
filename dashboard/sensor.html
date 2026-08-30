@@ -7,23 +7,23 @@
 <link rel="stylesheet" href="safe.css"/>
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;}
-.section-title{font-size:11px;color:#6b6b66;margin-bottom:14px;}
+.section-title{font-size:11px;color:#97a3b8;margin-bottom:14px;}
 .diag-table{width:100%;font-size:13px;}
-.diag-table tr{border-bottom:1px solid rgba(199,199,196,0.25);}
+.diag-table tr{border-bottom:1px solid rgba(255,255,255,0.07);}
 .diag-table tr:last-child{border:none;}
 .diag-table td{padding:12px 0;}
-.diag-table td:first-child{color:#6b6b66;width:55%;}
-.diag-table td:last-child{text-align:right;color:#1a1a1a;}
-.wifi-progress{height:4px;background:#c7c7c4;border-radius:2px;margin-top:8px;}
-.wifi-fill{height:4px;background:#1d9e75;border-radius:2px;transition:width .5s;}
-.log-entry{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:0.5px solid rgba(199,199,196,0.2);}
-.log-time{color:#6b6b66;font-size:11px;white-space:nowrap;font-family:'Courier New',monospace;min-width:60px;}
+.diag-table td:first-child{color:#97a3b8;width:55%;}
+.diag-table td:last-child{text-align:right;color:#e9eef7;}
+.wifi-progress{height:4px;background:#5d6b82;border-radius:2px;margin-top:8px;}
+.wifi-fill{height:4px;background:#2fd08a;border-radius:2px;transition:width .5s;}
+.log-entry{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-bottom:0.5px solid rgba(255,255,255,0.07);}
+.log-time{color:#97a3b8;font-size:11px;white-space:nowrap;font-family:'Courier New',monospace;min-width:60px;}
 .log-level{padding:2px 6px;border-radius:4px;font-size:10px;font-weight:500;white-space:nowrap;}
-.log-level.info{background:#eeedfe;color:#3c3489;}
-.log-level.ready{background:#eaf3de;color:#639922;}
-.log-level.warn{background:#fef5e4;color:#b97d12;}
-.log-level.error{background:#fde8e8;color:#e24b4a;}
-.log-msg{color:#1a1a1a;font-size:12px;flex:1;}
+.log-level.info{background:rgba(255,138,61,.14);color:#6c7bff;}
+.log-level.ready{background:rgba(47,208,138,.13);color:#2fd08a;}
+.log-level.warn{background:rgba(244,196,48,.13);color:#f4c430;}
+.log-level.error{background:rgba(255,82,82,.14);color:#ff6b6b;}
+.log-msg{color:#e9eef7;font-size:12px;flex:1;}
 </style>
 <style>
 </style>
@@ -44,7 +44,7 @@
 </nav>
 <main>
 
-<div id="offline-banner" style="background:#fde8e8;border:0.5px solid rgba(226,75,74,0.3);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:12px;color:#e24b4a;display:none;">
+<div id="offline-banner" style="background:rgba(255,82,82,.14);border:0.5px solid rgba(226,75,74,0.3);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:12px;color:#ff6b6b;display:none;">
   ESP32 is not connected. Fields will populate automatically once the device is online.
 </div>
 
@@ -90,7 +90,7 @@
         <tr><td>MQTT broker</td><td><span class="badge grey" id="mqtt-badge"><span class="dot"></span><span id="mqtt-text">—</span></span></td></tr>
         <tr><td>Broker address</td><td id="broker-addr">—</td></tr>
       </table>
-      <div style="font-size:10px;color:#6b6b66;margin-top:10px;">Signal strength: Weak ←→ Excellent</div>
+      <div style="font-size:10px;color:#97a3b8;margin-top:10px;">Signal strength: Weak ←→ Excellent</div>
       <div class="wifi-progress"><div class="wifi-fill" id="wifi-fill" style="width:0%"></div></div>
     </div>
     <!-- Firmware info -->

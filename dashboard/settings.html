@@ -7,19 +7,19 @@
 <link rel="stylesheet" href="safe.css"/>
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-.section-title{font-size:11px;color:#6b6b66;margin-bottom:14px;}
-.config-snapshot{background:#f6f5f1;border-radius:8px;padding:16px;font-size:12px;line-height:2.2;color:#1a1a1a;font-family:'Courier New',monospace;}
-.config-row{display:flex;justify-content:space-between;border-bottom:0.5px solid rgba(199,199,196,0.2);padding:2px 0;}
+.section-title{font-size:11px;color:#97a3b8;margin-bottom:14px;}
+.config-snapshot{background:#161d2b;border-radius:8px;padding:16px;font-size:12px;line-height:2.2;color:#e9eef7;font-family:'Courier New',monospace;}
+.config-row{display:flex;justify-content:space-between;border-bottom:0.5px solid rgba(255,255,255,0.07);padding:2px 0;}
 .config-row:last-child{border:none;}
-.config-key{color:#6b6b66;}
-.config-val{color:#3c3489;font-weight:500;}
-.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:999;max-width:300px;color:#fff;}
+.config-key{color:#97a3b8;}
+.config-val{color:#6c7bff;font-weight:500;}
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:999;max-width:300px;color:#1e2739;}
 .toast.show{opacity:1;transform:translateY(0);}
 .btn-group{display:flex;gap:8px;margin-bottom:8px;}
 .btn-half{flex:1;}
 .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
-.status-online{background:#639922;}
-.status-offline{background:#c7c7c4;}
+.status-online{background:#2fd08a;}
+.status-offline{background:#5d6b82;}
 </style>
 <style>
 </style>
@@ -82,7 +82,7 @@
     </div>
 
     <button class="btn btn-primary" onclick="saveSettings()">Save all settings</button>
-    <div style="font-size:11px;color:#6b6b66;margin-top:8px;text-align:center;">
+    <div style="font-size:11px;color:#97a3b8;margin-top:8px;text-align:center;">
       Saving will update SQLite and send threshold/confirm_samples to ESP32 via MQTT
     </div>
   </div>
@@ -91,8 +91,8 @@
     <!-- Admin account -->
     <div class="card" style="margin-bottom:14px;">
       <div class="section-title">Admin Account</div>
-      <div style="font-size:11px;color:#6b6b66;margin-bottom:12px;">
-        Currently logged in as: <strong id="current-admin-user" style="color:#26215c;">—</strong>
+      <div style="font-size:11px;color:#97a3b8;margin-bottom:12px;">
+        Currently logged in as: <strong id="current-admin-user" style="color:#ff8a3d;">—</strong>
       </div>
       <div class="field">
         <label>New Username</label>
@@ -102,21 +102,21 @@
         <label>Current Password (required to change)</label>
         <div style="position:relative;">
           <input type="password" id="inp-cur-pass" placeholder="Enter current password" autocomplete="current-password" style="width:100%;padding-right:40px;"/>
-          <span onclick="togglePass('inp-cur-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#6b6b66;">Show</span>
+          <span onclick="togglePass('inp-cur-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
         </div>
       </div>
       <div class="field">
         <label>New Password</label>
         <div style="position:relative;">
           <input type="password" id="inp-new-pass" placeholder="Enter current password" autocomplete="current-password" style="width:100%;padding-right:40px;"/>
-          <span onclick="togglePass('inp-new-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#6b6b66;">Show</span>
+          <span onclick="togglePass('inp-new-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
         </div>
       </div>
       <div class="field">
         <label>Confirm New Password</label>
         <div style="position:relative;">
           <input type="password" id="inp-confirm-pass" placeholder="Enter current password" autocomplete="current-password" style="width:100%;padding-right:40px;"/>
-          <span onclick="togglePass('inp-confirm-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#6b6b66;">Show</span>
+          <span onclick="togglePass('inp-confirm-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
         </div>
       </div>
       <button class="btn btn-primary" onclick="changeAdmin()">Update Credentials</button>
@@ -133,7 +133,7 @@
           <span id="status-text">Checking...</span>
         </span>
       </div>
-      <div style="font-size:11px;color:#6b6b66;margin-bottom:14px;">
+      <div style="font-size:11px;color:#97a3b8;margin-bottom:14px;">
         Sends commands to ESP32 via MQTT — safe/cmd/* topics
       </div>
 
@@ -220,7 +220,7 @@ let espOnline = false;
 function showToast(msg, ok=true) {
   const t = document.getElementById('toast');
   t.textContent = msg;
-  t.style.background = ok ? '#26215c' : '#e24b4a';
+  t.style.background = ok ? '#ff8a3d' : '#ff6b6b';
   t.className = 'toast show';
   setTimeout(() => t.className = 'toast', 3000);
 }
