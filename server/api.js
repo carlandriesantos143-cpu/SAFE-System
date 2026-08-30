@@ -17,6 +17,8 @@ const DEFAULT_USER   = 'admin';
 const DEFAULT_PASS   = 'safe2026';
 const FCM_PROJECT_ID = 'safe-system-34ac9';
 const FCM_SA_PATH    = path.join(__dirname, 'firebase-service-account.json');
+const BROKER         = process.env.MQTT_HOST || '508c3c27fc4d4a7fa149ab3979e31d49.s1.eu.hivemq.cloud';
+const BROKER_PORT    = process.env.MQTT_PORT || 8883;
 
 // ── SQLite ──────────────────────────────────────────────────────────────────
 let db;
