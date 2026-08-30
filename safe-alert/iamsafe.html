@@ -143,7 +143,7 @@ async function loadHeadcount() {
     const contactMap = {};
     if (occData && Array.isArray(occData)) {
       occData.forEach(o => {
-        if (o.id) contactMap[o.id] = o.contact_number;
+        const k = o.student_id || o.id; if (k) contactMap[k] = o.contact_number;
       });
     }
     const total  = hcData.total  || 0;
