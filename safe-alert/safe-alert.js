@@ -239,7 +239,12 @@ async function initFCM() {
 
     onMessage(msg, payload => {
       const mode = payload.data?.mode;
-      if (mode === 'DRILL') {
+      if (mode === 'ALLCLEAR') {
+        stopContinuousVibrate();
+        vibrate([100]);
+        showToast(payload.notification?.title || 'All Clear', 5000);
+        Nav.go('allclear');
+      } else if (mode === 'DRILL') {
         startContinuousVibrate([100, 50, 100, 50, 100]);
         showToast(payload.notification?.title || 'SAFE Drill', 5000);
         Nav.go('drill');
