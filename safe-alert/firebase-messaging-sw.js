@@ -21,20 +21,23 @@ const messaging = firebase.messaging();
 messaging.onBackgroundMessage(payload => {
   const { title, body } = payload.notification || {};
   const mode = payload.data?.mode;
+  const isAllClear = mode === 'ALLCLEAR';
+  const isDrill    = mode === 'DRILL';
+  const url = isAllClear ? '/safe-alert/allclear.html' : isDrill ? '/safe-alert/drill.html' : '/safe-alert/alert.html';
+  const tag = isAllClear ? 'safe-allclear' : isDrill ? 'safe-drill-alert' : 'safe-earthquake-alert';
 
   self.registration.showNotification(title || 'SAFE Alert', {
     body:             body || 'Earthquake detected at Saint Benedict Hall',
     icon:             '/safe-alert/icon-192.png',
     badge:            '/safe-alert/icon-192.png',
-    vibrate:          [300, 100, 300, 100, 300],
-    tag:              mode === 'DRILL' ? 'safe-drill-alert' : 'safe-earthquake-alert',
+    vibrate:          isAllClear ? [200] : [300, 100, 300, 100, 300],
+    tag:              tag,
     renotify:         true,
-    requireInteraction: true,
-    data: { mode, url: mode === 'DRILL' ? '/safe-alert/drill.html' : '/safe-alert/alert.html' },
-    actions: [
-      { action: 'open',   title: 'View Alert' },
-      { action: 'safe',   title: 'I Am Safe'  },
-    ],
+    requireInteraction: !isAllClear,
+    data: { mode, url },
+    actions: isAllClear
+      ? [ { action: 'open', title: 'View' } ]
+      : [ { action: 'open', title: 'View Alert' }, { action: 'safe', title: 'I Am Safe' } ],
   });
 });
 
