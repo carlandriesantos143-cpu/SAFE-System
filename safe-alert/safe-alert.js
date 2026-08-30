@@ -242,15 +242,15 @@ async function initFCM() {
       if (mode === 'ALLCLEAR') {
         stopContinuousVibrate();
         vibrate([100]);
-        showToast(payload.notification?.title || 'All Clear', 5000);
+        showToast(payload.data?.title || 'All Clear', 5000);
         Nav.go('allclear');
       } else if (mode === 'DRILL') {
         startContinuousVibrate([100, 50, 100, 50, 100]);
-        showToast(payload.notification?.title || 'SAFE Drill', 5000);
+        showToast(payload.data?.title || 'SAFE Drill', 5000);
         Nav.go('drill');
       } else {
         startContinuousVibrate([300, 100, 300, 100, 300]);
-        showToast(payload.notification?.title || 'SAFE Alert', 5000);
+        showToast(payload.data?.title || 'SAFE Alert', 5000);
         Nav.go('alert');
       }
     });

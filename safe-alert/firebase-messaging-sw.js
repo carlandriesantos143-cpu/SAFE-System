@@ -19,7 +19,7 @@ firebase.initializeApp({
 const messaging = firebase.messaging();
 
 messaging.onBackgroundMessage(payload => {
-  const { title, body } = payload.notification || {};
+  const { title, body } = payload.data || {};
   const mode = payload.data?.mode;
   const isAllClear = mode === 'ALLCLEAR';
   const isDrill    = mode === 'DRILL';

@@ -107,13 +107,10 @@ async function sendFCMNotification(title, body, data = {}) {
     const payload = JSON.stringify({
       message: {
         token,
-        notification: { title, body },
-        data,
+        data: { ...data, title, body },
         android: { priority: 'high' },
-        apns:    { payload: { aps: { sound: 'default' } } },
         webpush: {
-          notification: { requireInteraction: true },
-          fcm_options:  { link: '/safe-alert/alert.html' },
+          headers: { Urgency: 'high' },
         },
       },
     });
