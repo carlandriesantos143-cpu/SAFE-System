@@ -125,6 +125,24 @@ const FCMStore = {
   set(tok) { localStorage.setItem(this.KEY, tok); },
 };
 
+// ── Device token (occupant auth for /pwa/safe|help) ──────────
+// Generated once per device, registered with the server at /pwa/register,
+// and sent on every safe/help so the server rejects unregistered spoofers.
+const DeviceToken = {
+  KEY: 'safe_device_token',
+  get() {
+    let t = localStorage.getItem(this.KEY);
+    if (!t) {
+      t = (self.crypto && crypto.randomUUID)
+        ? crypto.randomUUID().replace(/-/g, '')
+        : (Math.random().toString(16).slice(2) + Date.now().toString(16));
+      localStorage.setItem(this.KEY, t);
+    }
+    return t;
+  },
+  set(tok) { if (tok) localStorage.setItem(this.KEY, tok); },
+};
+
 // ── Navigation ───────────────────────────────────────────────
 const Nav = {
   pages: {
@@ -342,8 +360,12 @@ window.addEventListener('load', () => {
     // Retry a registration that was saved offline (see register.html)
     if (localStorage.getItem('safe_pending_register') === '1' && typeof Profile !== 'undefined') {
       const p = Profile.get();
-      if (p) API.post('/pwa/register', p).then(r => {
-        if (r && r.success) { localStorage.removeItem('safe_pending_register'); console.log('[SYNC] offline profile registered'); }
+      if (p) API.post('/pwa/register', { ...p, device_token: DeviceToken.get() }).then(r => {
+        if (r && r.success) {
+          if (r.device_token) DeviceToken.set(r.device_token);
+          localStorage.removeItem('safe_pending_register');
+          console.log('[SYNC] offline profile registered');
+        }
       });
     }
   } catch (e) {}
@@ -354,16 +376,25 @@ async function submitIAmSafe(isDrill = false) {
   const profile = Profile.get();
   if (!profile) { Nav.go('register'); return; }
 
-  const res = await API.post('/pwa/safe', {
+  const body = {
     name:       profile.name,
     student_id: profile.student_id,
     role:       profile.role,
     department: profile.department,
     floor:      profile.floor,
     building:   SAFE_CONFIG.BUILDING,
+    device_token: DeviceToken.get(),
     is_drill:   isDrill,
     timestamp:  new Date().toISOString(),
-  });
+  };
+
+  let res = await API.post('/pwa/safe', body);
+  if (!res || !res.success) {
+    // Device may not be registered on the server yet — sync registration, then retry once.
+    const reg = await API.post('/pwa/register', { ...profile, device_token: DeviceToken.get() });
+    if (reg && reg.device_token) DeviceToken.set(reg.device_token);
+    res = await API.post('/pwa/safe', body);
+  }
 
   stopContinuousVibrate();
   if (res?.success) {
@@ -380,17 +411,27 @@ async function submitNeedHelp() {
   const profile = Profile.get();
   if (!profile) { Nav.go('register'); return; }
 
-  const res = await API.post('/pwa/help', {
+  const body = {
     name:       profile.name,
     student_id: profile.student_id,
+    role:       profile.role,
+    department: profile.department,
     floor:      profile.floor,
     building:   SAFE_CONFIG.BUILDING,
+    device_token: DeviceToken.get(),
     timestamp:  new Date().toISOString(),
-  });
+  };
+
+  let res = await API.post('/pwa/help', body);
+  if (!res || !res.success) {
+    const reg = await API.post('/pwa/register', { ...profile, device_token: DeviceToken.get() });
+    if (reg && reg.device_token) DeviceToken.set(reg.device_token);
+    res = await API.post('/pwa/help', body);
+  }
 
   stopContinuousVibrate();
   vibrate([500, 100, 500]);
-  showToast('Help request sent to admin', 4000);
+  showToast(res?.success ? 'Help request sent to admin' : 'Could not connect — try again', 4000);
   return res;
 }
 

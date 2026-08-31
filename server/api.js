@@ -159,7 +159,7 @@ function json(res, data, status=200) {
     'Content-Type':'application/json',
     'Access-Control-Allow-Origin':'*',
     'Access-Control-Allow-Methods':'GET,POST,OPTIONS',
-    'Access-Control-Allow-Headers':'Content-Type,x-safe-token',
+    'Access-Control-Allow-Headers':'Content-Type,x-safe-token,x-device-token',
   });
   res.end(JSON.stringify(data));
 }
@@ -203,6 +203,31 @@ async function isAuthorized(req) {
   if (!token) return false;
   const rows = await dbAll("SELECT value FROM settings WHERE key='auth_token'");
   return rows[0]?.value === token;
+}
+
+// ── PWA occupant security: rate limiting + per-device token ──────────────────
+// Rate limit PER DEVICE TOKEN (not per IP): a whole building shares one public
+// IP over Wi-Fi during a quake, so per-IP limiting would block everyone.
+const _rl = new Map();
+function rateLimit(bucket, max, windowMs) {
+  const now = Date.now();
+  const arr = (_rl.get(bucket) || []).filter(t => now - t < windowMs);
+  arr.push(now);
+  _rl.set(bucket, arr);
+  if (_rl.size > 5000) { for (const [k, v] of _rl) if (!v.some(t => now - t < windowMs)) _rl.delete(k); } // prune
+  return arr.length <= max;
+}
+function clientIp(req) {
+  return (req.headers['x-forwarded-for'] || '').split(',')[0].trim()
+      || req.socket?.remoteAddress || 'unknown';
+}
+function deviceToken(req, body) {
+  return req.headers['x-device-token'] || (body && body.device_token) || '';
+}
+async function isRegisteredDevice(token) {
+  if (!token || !/^[a-z0-9-]{8,64}$/i.test(token)) return false;
+  const rows = await dbAll("SELECT value FROM settings WHERE key = ?", [`devtoken_${token}`]);
+  return rows.length > 0;
 }
 
 // ── API handlers ────────────────────────────────────────────────────────────
@@ -416,6 +441,9 @@ async function api(req, res, route) {
 
   // POST /api/pwa/register
   if (route === '/api/pwa/register' && req.method === 'POST') {
+    if (!rateLimit('reg:' + clientIp(req), 40, 60000)) {
+      return json(res, { success: false, message: 'Too many requests, please slow down' }, 429);
+    }
     const body = JSON.parse(await readBody(req));
     const occupantId = body.id || body.student_id;
     if (!occupantId) {
@@ -425,8 +453,17 @@ async function api(req, res, route) {
       `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
       [`occupant_${occupantId}`, JSON.stringify(body)]
     );
+    // Issue / refresh this device's token so it can post safe/help. The client sends its own
+    // token; if valid we register it, otherwise we mint one and return it.
+    let token = (typeof body.device_token === 'string' && /^[a-z0-9-]{8,64}$/i.test(body.device_token))
+      ? body.device_token
+      : require('crypto').randomBytes(16).toString('hex');
+    await dbRun(
+      `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
+      [`devtoken_${token}`, String(occupantId)]
+    );
     console.log(`[PWA] Registered occupant: ${body.name} (${occupantId})`);
-    return json(res, { success: true });
+    return json(res, { success: true, device_token: token });
   }
 
   // GET /api/pwa/occupants
@@ -441,6 +478,13 @@ async function api(req, res, route) {
   // POST /api/pwa/safe
   if (route === '/api/pwa/safe' && req.method === 'POST') {
     const body = JSON.parse(await readBody(req));
+    const tok = deviceToken(req, body);
+    if (!(await isRegisteredDevice(tok))) {
+      return json(res, { success: false, code: 'unregistered', message: 'Unregistered device' }, 401);
+    }
+    if (!rateLimit('safe:' + tok, 15, 60000)) {
+      return json(res, { success: false, message: 'Too many requests' }, 429);
+    }
     await dbRun(
       `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
       [`headcount_${body.student_id}`, JSON.stringify({
@@ -462,6 +506,13 @@ async function api(req, res, route) {
   // POST /api/pwa/help
   if (route === '/api/pwa/help' && req.method === 'POST') {
     const body = JSON.parse(await readBody(req));
+    const tok = deviceToken(req, body);
+    if (!(await isRegisteredDevice(tok))) {
+      return json(res, { success: false, code: 'unregistered', message: 'Unregistered device' }, 401);
+    }
+    if (!rateLimit('help:' + tok, 15, 60000)) {
+      return json(res, { success: false, message: 'Too many requests' }, 429);
+    }
     await dbRun(
       `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
       [`headcount_${body.student_id}`, JSON.stringify({
@@ -672,7 +723,7 @@ http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
       'Access-Control-Allow-Origin':'*',
-      'Access-Control-Allow-Headers':'Content-Type,x-safe-token',
+      'Access-Control-Allow-Headers':'Content-Type,x-safe-token,x-device-token',
       'Access-Control-Allow-Methods':'GET,POST,OPTIONS',
     });
     return res.end();

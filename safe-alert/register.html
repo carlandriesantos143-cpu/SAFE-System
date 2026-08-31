@@ -170,8 +170,8 @@ async function saveProfile() {
     building: 'Saint Benedict Hall'
   };
 
-  // Try to sync with the server…
-  const response = await API.post('/pwa/register', profilePayload);
+  // Try to sync with the server (include this device's token so it can post safe/help later)…
+  const response = await API.post('/pwa/register', { ...profilePayload, device_token: DeviceToken.get() });
 
   // …but ALWAYS save the profile on the device, so the user can still mark themselves
   // safe even if the network/server is down during an emergency.
@@ -180,6 +180,7 @@ async function saveProfile() {
   btn.disabled = true;
 
   if (response && response.success) {
+    if (response.device_token) DeviceToken.set(response.device_token);
     localStorage.removeItem('safe_pending_register');
     btn.textContent = 'Profile Registered Successfully!';
   } else {
