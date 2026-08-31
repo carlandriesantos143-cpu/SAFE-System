@@ -10,7 +10,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-com
 //   Offline app-shell cache — so SAFE Alert still opens when the
 //   network is down during an earthquake. Bump CACHE to invalidate.
 // ══════════════════════════════════════════
-const CACHE = 'safe-alert-v4';
+const CACHE = 'safe-alert-v5';
 const SHELL = [
   '/safe-alert/index.html', '/safe-alert/home.html', '/safe-alert/register.html',
   '/safe-alert/iamsafe.html', '/safe-alert/emergency.html', '/safe-alert/history.html',
@@ -23,7 +23,7 @@ const SHELL = [
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => Promise.allSettled(SHELL.map(u => c.add(u))))   // don't fail install if one asset is missing
+      .then(c => Promise.allSettled(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })))))  // fetch fresh from network
       .then(() => self.skipWaiting())
   );
 });
@@ -36,32 +36,38 @@ self.addEventListener('activate', e => {
   );
 });
 
+// network-first: always try the network (so code updates take effect immediately),
+// fall back to cache only when offline. Keeps the app usable with no network.
+function networkFirst(request) {
+  return fetch(request)
+    .then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(request, cp)); return r; })
+    .catch(() => caches.match(request).then(c =>
+      c || (request.mode === 'navigate' ? caches.match('/safe-alert/home.html') : Response.error())
+    ));
+}
+
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   const sameOrigin = url.origin === self.location.origin;
 
-  // GET /api/* → network-first, fall back to last cached response (keeps building info,
-  // contacts, events, floor plans available offline).
-  if (sameOrigin && url.pathname.startsWith('/api/')) {
-    e.respondWith(
-      fetch(e.request)
-        .then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return r; })
-        .catch(() => caches.match(e.request))
-    );
+  // NEVER intercept the service worker script itself — let the browser update it normally.
+  if (sameOrigin && url.pathname === '/firebase-messaging-sw.js') return;
+
+  // PWA pages/assets (/safe-alert/*) and API GETs → network-first (fresh online, cached offline).
+  if (sameOrigin && (url.pathname.startsWith('/safe-alert/') || url.pathname.startsWith('/api/'))) {
+    e.respondWith(networkFirst(e.request));
     return;
   }
 
-  // PWA shell (/safe-alert/*, the SW) + the CDN libs it needs → cache-first, then network.
-  const isPwa = sameOrigin && (url.pathname.startsWith('/safe-alert/') || url.pathname === '/firebase-messaging-sw.js');
+  // CDN libs (lucide, fonts) rarely change → cache-first for speed/offline.
   const isCdn = !sameOrigin && /(^|\.)unpkg\.com$|gstatic\.com$|googleapis\.com$/.test(url.hostname);
-  if (isPwa || isCdn) {
+  if (isCdn) {
     e.respondWith(
       caches.match(e.request).then(cached =>
         cached ||
-        fetch(e.request)
-          .then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return r; })
-          .catch(() => cached || (isPwa && url.pathname.endsWith('.html') ? caches.match('/safe-alert/home.html') : undefined))
+        fetch(e.request).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return r; })
+                        .catch(() => cached)
       )
     );
     return;

@@ -306,7 +306,7 @@ async function initFCM(opts = {}) {
   if (!('serviceWorker' in navigator)) return;
   _fcmStarted = true;
   try {
-    await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+    await navigator.serviceWorker.register('/firebase-messaging-sw.js', { updateViaCache: 'none' });
     if (!('Notification' in window)) return;
     // Silent mode (non-Home pages): only proceed if permission is already granted — never prompt here.
     if (opts.silent && Notification.permission !== 'granted') return;
@@ -357,7 +357,7 @@ async function initFCM(opts = {}) {
 window.addEventListener('load', () => {
   try {
     if ('serviceWorker' in navigator)
-      navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(() => {});
+      navigator.serviceWorker.register('/firebase-messaging-sw.js', { updateViaCache: 'none' }).catch(() => {});
     if (typeof Profile !== 'undefined' && Profile.exists()) initFCM({ silent: true });
     // Retry a registration that was saved offline (see register.html)
     if (localStorage.getItem('safe_pending_register') === '1' && typeof Profile !== 'undefined') {

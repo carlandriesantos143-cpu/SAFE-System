@@ -165,16 +165,23 @@ function json(res, data, status=200) {
 }
 
 function serveFile(res, fp) {
+  const ext = path.extname(fp);
   const mime = {
     '.html':'text/html',
     '.css':'text/css',
     '.js':'application/javascript',
     '.png':'image/png',
     '.json':'application/json',
-  }[path.extname(fp)] || 'text/plain';
+  }[ext] || 'text/plain';
+  // Cache policy: never let Cloudflare or the browser pin a stale service worker,
+  // HTML, JS or CSS — always revalidate so code updates take effect immediately.
+  // Images can be cached for a day.
+  let cache = 'no-cache';
+  if (fp.endsWith('firebase-messaging-sw.js')) cache = 'no-cache, no-store, must-revalidate';
+  else if (ext === '.png' || ext === '.ico') cache = 'public, max-age=86400';
   fs.readFile(fp, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
-    res.writeHead(200, {'Content-Type':mime});
+    res.writeHead(200, {'Content-Type':mime, 'Cache-Control':cache});
     res.end(data);
   });
 }
