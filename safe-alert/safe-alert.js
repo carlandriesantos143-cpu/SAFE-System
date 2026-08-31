@@ -64,8 +64,12 @@ const Theme = {
     btn.onclick = () => this.toggle();
     const nodeBadge = document.getElementById('node-badge');
     if (nodeBadge && nodeBadge.parentElement) {
-      btn.style.marginRight = '8px';
-      nodeBadge.parentElement.insertBefore(btn, nodeBadge);
+      // group the toggle next to the node badge on the right (don't let space-between spread it)
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;align-items:center;gap:8px;';
+      nodeBadge.parentElement.insertBefore(wrap, nodeBadge);
+      wrap.appendChild(nodeBadge);
+      wrap.appendChild(btn);
     } else {
       const hdr = document.querySelector('.page-header');
       if (!hdr) return;
