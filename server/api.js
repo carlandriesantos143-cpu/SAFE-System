@@ -485,6 +485,22 @@ async function api(req, res, route) {
     const list = rows.map(r => {
       try { return JSON.parse(r.value); } catch { return null; }
     }).filter(Boolean);
+    // Feature D: enrich each record with contact_number from the occupant registry (join by student_id)
+    const occRows = await dbAll(`SELECT value FROM settings WHERE key LIKE 'occupant_%'`);
+    const contactById = {};
+    for (const o of occRows) {
+      try {
+        const occ = JSON.parse(o.value);
+        const id  = String(occ.student_id || occ.id || '').trim();
+        if (id) contactById[id] = occ.contact_number || occ.contact || '';
+      } catch {}
+    }
+    for (const p of list) {
+      if (!p.contact_number) {
+        const c = contactById[String(p.student_id || '').trim()];
+        if (c) p.contact_number = c;
+      }
+    }
     const safe  = list.filter(p => p.status === 'safe').length;
     const help  = list.filter(p => p.status === 'help').length;
     const total = list.length;
