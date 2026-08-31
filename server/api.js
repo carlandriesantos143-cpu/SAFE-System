@@ -28,6 +28,10 @@ try {
     if (err) console.error('[DB] Cannot open:', err.message);
     else     console.log('[DB] Connected →', DB_PATH);
   });
+  // Concurrency + latency tuning (5Hz MQTT writes vs 1Hz dashboard reads)
+  db.run('PRAGMA journal_mode=WAL');    // readers don't block the writer
+  db.run('PRAGMA synchronous=NORMAL');  // safe w/ WAL, less fsync stall
+  db.run('PRAGMA busy_timeout=3000');   // wait on a lock instead of throwing SQLITE_BUSY
 } catch(e) {
   console.warn('[DB] sqlite3 not found — run: npm install sqlite3');
 }
@@ -187,7 +191,7 @@ async function getSettings() {
 }
 
 async function isOnline() {
-  const rows = await dbAll('SELECT timestamp FROM sensor_readings ORDER BY timestamp DESC LIMIT 1');
+  const rows = await dbAll('SELECT timestamp FROM sensor_readings ORDER BY id DESC LIMIT 1');
   if (!rows.length) return false;
   const last = new Date(rows[0].timestamp.replace(' ','T'));
   return (Date.now() - last.getTime()) < 15000;
@@ -264,7 +268,7 @@ async function api(req, res, route) {
 
   // GET /api/overview
   if (route === '/api/overview') {
-    const latest   = (await dbAll('SELECT * FROM sensor_readings ORDER BY timestamp DESC LIMIT 1'))[0] || null;
+    const latest   = (await dbAll('SELECT * FROM sensor_readings ORDER BY id DESC LIMIT 1'))[0] || null;
     const evtRow   = (await dbAll('SELECT COUNT(*) as total, MAX(timestamp) as last_ts FROM earthquake_events'))[0] || null;
     const lastEv   = (await dbAll('SELECT * FROM earthquake_events ORDER BY timestamp DESC LIMIT 1'))[0] || null;
     const online   = await isOnline();
@@ -283,7 +287,7 @@ async function api(req, res, route) {
 
   // GET /api/sensor/latest
   if (route === '/api/sensor/latest') {
-    const rows = await dbAll('SELECT * FROM sensor_readings ORDER BY timestamp DESC LIMIT 1');
+    const rows = await dbAll('SELECT * FROM sensor_readings ORDER BY id DESC LIMIT 1');
     return json(res, rows[0]||null);
   }
 
@@ -291,7 +295,7 @@ async function api(req, res, route) {
   if (route.startsWith('/api/sensor/history')) {
     const u     = new URL('http://x'+req.url);
     const limit = parseInt(u.searchParams.get('limit')||'60');
-    const rows  = await dbAll('SELECT * FROM sensor_readings ORDER BY timestamp DESC LIMIT ?', [limit]);
+    const rows  = await dbAll('SELECT * FROM sensor_readings ORDER BY id DESC LIMIT ?', [limit]);
     return json(res, rows.reverse());
   }
 
