@@ -103,6 +103,26 @@ static void mqtt_callback(char* topic, byte* payload, unsigned int length) {
         }
     }
 
+    // -- Confirm samples (consecutive frames to confirm an alert) --
+    else if (strcmp(topic, "safe/cmd/confirm_samples") == 0) {
+        int val = atoi(msg);
+        if (val >= 1 && val <= 20) {
+            StateLock lock(g_state);
+            g_state.confirm_samples = val;
+            Serial.printf("[MQTT] Confirm samples updated → %d\n", val);
+        }
+    }
+
+    // -- Alert duration (dashboard sends SECONDS -> store as ms) --
+    else if (strcmp(topic, "safe/cmd/alert_duration") == 0) {
+        int val = atoi(msg);
+        if (val >= 1 && val <= 60) {
+            StateLock lock(g_state);
+            g_state.alert_duration_ms = (uint32_t)val * 1000;
+            Serial.printf("[MQTT] Alert duration updated → %d s\n", val);
+        }
+    }
+
     // ── Restart ──────────────────────────────────────────────────
     else if (strcmp(topic, "safe/cmd/restart") == 0) {
         Serial.println("[MQTT] Restart command received — rebooting in 1s...");
