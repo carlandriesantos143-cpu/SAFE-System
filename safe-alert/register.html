@@ -97,10 +97,31 @@
 
 <script src="safe-alert.js"></script>
 <script>
-if (Profile.exists()) window.location.href = 'home.html';
+// Edit mode = came from Home's "Edit profile" (pre-fill instead of redirecting away)
+const EDIT_MODE = sessionStorage.getItem('safe_edit') === '1';
+if (Profile.exists() && !EDIT_MODE) window.location.href = 'home.html';
+if (EDIT_MODE) {
+  const h = document.querySelector('.page-header h1'); if (h) h.textContent = 'Edit Profile';
+  const sub = document.querySelector('.page-header p'); if (sub) sub.textContent = 'Update your details for emergency headcount.';
+}
 
 let selectedRoleValue = null;
 let selectedFloorValue = null;
+
+function prefillFromProfile() {
+  const p = Profile.get(); if (!p) return;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+  set('inp-name', p.name); set('inp-id', p.student_id); set('inp-contact', p.contact_number);
+  document.querySelectorAll('.role-pill').forEach(pill => {
+    if (pill.dataset.val === p.role) { pill.classList.add('on'); selectedRoleValue = p.role; }
+  });
+  const dsel = document.getElementById('inp-dept'); if (dsel && p.department) dsel.value = p.department;
+  document.querySelectorAll('#floor-pills .pill').forEach(pill => {
+    if (pill.dataset.val === p.floor) { pill.classList.add('on'); selectedFloorValue = p.floor; }
+  });
+  const btn = document.getElementById('btn-save');
+  if (btn) btn.innerHTML = '<i data-lucide="save"></i>Update Profile';
+}
 
 // Dynamic fetching engine for selectors initialization
 async function setupDynamicSelectors() {
@@ -129,6 +150,7 @@ async function setupDynamicSelectors() {
       dSelect.innerHTML = '<option value="">Select department...</option>' + depts.map(d => `<option value="${d}">${d}</option>`).join('');
     } else { dSelect.innerHTML = '<option value="">No departments available</option>'; }
 
+    if (EDIT_MODE) prefillFromProfile();
     lucide.createIcons();
   } catch(e) { console.error(e); }
 }
@@ -156,6 +178,9 @@ async function saveProfile() {
   if (!name) return showError('Please enter your full name.');
   if (!id) return showError('Please enter your Student / Employee ID.');
   if (!contact) return showError('Please enter your Contact Number.');
+  const phone = contact.replace(/[\s()-]/g, '');
+  if (!/^(09\d{9}|\+639\d{9})$/.test(phone))
+    return showError('Enter a valid PH mobile number (e.g. 0917-123-4567).');
   if (!selectedRoleValue) return showError('Please select your role.');
   if (!dept) return showError('Please select your department.');
   if (!selectedFloorValue) return showError('Please select your floor.');
@@ -176,6 +201,7 @@ async function saveProfile() {
   // …but ALWAYS save the profile on the device, so the user can still mark themselves
   // safe even if the network/server is down during an emergency.
   Profile.set(profilePayload);
+  sessionStorage.removeItem('safe_edit');
   const btn = document.getElementById('btn-save');
   btn.disabled = true;
 

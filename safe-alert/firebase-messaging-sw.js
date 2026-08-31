@@ -10,7 +10,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-com
 //   Offline app-shell cache — so SAFE Alert still opens when the
 //   network is down during an earthquake. Bump CACHE to invalidate.
 // ══════════════════════════════════════════
-const CACHE = 'safe-alert-v2';
+const CACHE = 'safe-alert-v3';
 const SHELL = [
   '/safe-alert/index.html', '/safe-alert/home.html', '/safe-alert/register.html',
   '/safe-alert/iamsafe.html', '/safe-alert/emergency.html', '/safe-alert/history.html',

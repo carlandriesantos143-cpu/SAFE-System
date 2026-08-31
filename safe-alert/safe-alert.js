@@ -255,13 +255,15 @@ _lastMode: sessionStorage.getItem('safe_last_mode') || null,
 
 // ── Intensity label ──────────────────────────────────────────
 function intensityLabel(peak) {
+  // Colors aligned with the admin severity scale:
+  // micro=green, minor=blue, light=yellow, moderate=orange, strong=red
   const p = parseFloat(peak) || 0;
-  if (p < 0.5) return { label: 'Intensity I',   cls: 'badge-slate' };
-  if (p < 1.0) return { label: 'Intensity II',  cls: 'badge-green' };
-  if (p < 1.5) return { label: 'Intensity III', cls: 'badge-amber' };
-  if (p < 2.5) return { label: 'Intensity IV',  cls: 'badge-amber' };
-  if (p < 4.0) return { label: 'Intensity V',   cls: 'badge-red'   };
-  return              { label: 'Intensity VI+', cls: 'badge-red'   };
+  if (p < 0.5) return { label: 'Intensity I',   cls: 'badge-green'  };
+  if (p < 1.0) return { label: 'Intensity II',  cls: 'badge-green'  };
+  if (p < 1.5) return { label: 'Intensity III', cls: 'badge-blue'   };
+  if (p < 2.5) return { label: 'Intensity IV',  cls: 'badge-yellow' };
+  if (p < 4.0) return { label: 'Intensity V',   cls: 'badge-orange' };
+  return              { label: 'Intensity VI+', cls: 'badge-red'    };
 }
 
 // ── Time formatting ──────────────────────────────────────────
@@ -441,7 +443,7 @@ async function submitNeedHelp() {
   if (p.endsWith('/index.html') || p.endsWith('/safe-alert/')) return;   // splash — nagre-redirect
   if (window.matchMedia('(display-mode: standalone)').matches
       || window.navigator.standalone === true) return;                   // naka-install na
-  if (sessionStorage.getItem('safeInstallDismissed')) return;
+  if (localStorage.getItem('safeInstallDismissed')) return;
 
   const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
   let deferred = null;
@@ -477,7 +479,7 @@ async function submitNeedHelp() {
     document.body.appendChild(el);
 
     el.querySelector('.sib-x').onclick = () => {
-      sessionStorage.setItem('safeInstallDismissed', '1');
+      localStorage.setItem('safeInstallDismissed', '1');
       el.remove();
     };
     const b = el.querySelector('.sib-b');

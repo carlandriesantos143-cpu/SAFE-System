@@ -175,7 +175,7 @@ function renderEvents(list) {
       <div class="card">
         <div class="flex-between" style="margin-bottom:8px;">
           <div class="flex gap-8">
-            <div class="ic ic-sm ${cls === 'badge-red' ? 'ic-red' : cls === 'badge-amber' ? 'ic-amber' : 'ic-green'}">
+            <div class="ic ic-sm ${cls === 'badge-red' ? 'ic-red' : (cls === 'badge-orange' || cls === 'badge-yellow') ? 'ic-amber' : cls === 'badge-blue' ? 'ic-navy' : 'ic-green'}">
               <i data-lucide="activity" style="width:16px;height:16px;"></i>
             </div>
             <span style="font-size:12px;font-weight:700;font-family:var(--font-mono);color:var(--slate);">

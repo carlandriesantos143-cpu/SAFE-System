@@ -143,10 +143,9 @@ if (profile) {
 }
 
 function editProfile() {
-  if (confirm('Edit your profile? You will need to re-enter your information.')) {
-    Profile.clear();
-    Nav.go('register');
-  }
+  // Keep the existing data and pre-fill the form (see register.html EDIT_MODE)
+  sessionStorage.setItem('safe_edit', '1');
+  Nav.go('register');
 }
 
 // Load building info from API

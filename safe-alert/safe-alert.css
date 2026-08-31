@@ -162,6 +162,10 @@ input[type=date],input[type=time]{color-scheme:dark;}
 .badge-amber svg{stroke:var(--amber);}
 .badge-green{background:var(--green-light);color:var(--green);}
 .badge-green svg{stroke:var(--green);}
+/* severity badges aligned with the admin scale (minor=blue, light=yellow, moderate=orange) */
+.badge-blue{background:rgba(59,157,255,.15);color:#3b9dff;} .badge-blue svg{stroke:#3b9dff;}
+.badge-yellow{background:rgba(234,179,8,.16);color:#eab308;} .badge-yellow svg{stroke:#eab308;}
+.badge-orange{background:rgba(255,140,66,.16);color:#ff8c42;} .badge-orange svg{stroke:#ff8c42;}
 .badge-slate{background:var(--surface-2);color:var(--text-mid);}
 
 /* ── Alert overlay ──────────────────────── */
