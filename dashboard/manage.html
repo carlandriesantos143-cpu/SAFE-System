@@ -129,12 +129,17 @@
 <div class="card" style="margin-top:20px;">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
     <div class="section-title" style="margin:0;">Registered Building Occupants</div>
-    <span style="font-size:11px;color:#97a3b8;" id="occ-count"></span>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span style="font-size:11px;color:#97a3b8;" id="occ-count"></span>
+      <button class="btn btn-secondary" onclick="openAddOccupant()" style="width:auto;height:30px;font-size:11px;padding:0 12px;white-space:nowrap;">+ Add Occupant</button>
+    </div>
   </div>
   <div style="display:flex;gap:8px;margin-bottom:12px;">
     <input type="text" id="occ-search" placeholder="Search by name, ID, department..."
       style="flex:1;height:36px;padding:0 12px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;"
       oninput="filterOccupants()"/>
+    <select id="occ-filter-role" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All roles</option></select>
+    <select id="occ-filter-dept" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All departments</option></select>
     <button class="btn btn-secondary" onclick="loadOccupants()" style="height:36px;font-size:12px;">↻ Refresh</button>
     <button class="btn btn-secondary" onclick="exportOccupantsCSV()" style="height:36px;font-size:12px;white-space:nowrap;">↓ CSV</button>
   </div>
@@ -255,6 +260,48 @@
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
       <button class="btn btn-primary" onclick="saveContact()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Occupant Modal -->
+<div class="modal-overlay" id="add-occupant-modal">
+  <div class="modal">
+    <div class="modal-title">Add Occupant</div>
+    <div class="field">
+      <label>Full Name *</label>
+      <input type="text" id="add-name" placeholder="e.g. Juan Dela Cruz"/>
+    </div>
+    <div class="field">
+      <label>Student / Employee ID *</label>
+      <input type="text" id="add-id" placeholder="e.g. 2021-00123"/>
+    </div>
+    <div class="field">
+      <label>Contact Number</label>
+      <input type="tel" id="add-contact" placeholder="e.g. 09XX-XXX-XXXX"/>
+    </div>
+    <div class="field">
+      <label>Role</label>
+      <select id="add-role" style="width:100%;height:38px;padding:0 10px;background:#161d2b;color:#e9eef7;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;"><option value="">Select role...</option></select>
+    </div>
+    <div class="field">
+      <label>Department</label>
+      <select id="add-dept" style="width:100%;height:38px;padding:0 10px;background:#161d2b;color:#e9eef7;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;"><option value="">Select department...</option></select>
+    </div>
+    <div class="field">
+      <label>Floor</label>
+      <select id="add-floor" style="width:100%;height:38px;padding:0 10px;background:#161d2b;color:#e9eef7;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;">
+        <option value="">Select floor...</option>
+        <option value="Ground Floor">Ground Floor</option>
+        <option value="2nd Floor">2nd Floor</option>
+        <option value="3rd Floor">3rd Floor</option>
+        <option value="4th Floor">4th Floor</option>
+        <option value="5th Floor">5th Floor</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeAddOccupant()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveOccupant()">Add Occupant</button>
     </div>
   </div>
 </div>
@@ -567,15 +614,17 @@ async function loadOccupants() {
 }
 
 function filterOccupants() {
-  const q = document.getElementById('occ-search').value.trim().toLowerCase();
-  const filtered = q
-    ? allOccupants.filter(o =>
-        (o.name||'').toLowerCase().includes(q) ||
-        (o.student_id||o.id||'').toLowerCase().includes(q) ||
-        (o.department||'').toLowerCase().includes(q) ||
-        (o.role||'').toLowerCase().includes(q)
-      )
-    : allOccupants;
+  const q  = document.getElementById('occ-search').value.trim().toLowerCase();
+  const rf = document.getElementById('occ-filter-role')?.value || '';
+  const df = document.getElementById('occ-filter-dept')?.value || '';
+  let filtered = allOccupants;
+  if (q) filtered = filtered.filter(o =>
+    (o.name||'').toLowerCase().includes(q) ||
+    (o.student_id||o.id||'').toLowerCase().includes(q) ||
+    (o.department||'').toLowerCase().includes(q) ||
+    (o.role||'').toLowerCase().includes(q));
+  if (rf) filtered = filtered.filter(o => (o.role||'') === rf);
+  if (df) filtered = filtered.filter(o => (o.department||'') === df);
   occPage = 1;
   renderOccupants(filtered);
 }
@@ -808,8 +857,46 @@ function exportHeadcountCSV(){
   showToast(`✓ Exported ${list.length} records`);
 }
 
+// ── Roles/Departments + Manual Add Occupant (Feature G) ──
+let ROLES = [], DEPTS = [];
+async function loadRolesDepts() {
+  [ROLES, DEPTS] = await Promise.all([
+    fetch(`${API}/pwa/roles`).then(r => r.json()).catch(() => []),
+    fetch(`${API}/pwa/departments`).then(r => r.json()).catch(() => [])
+  ]);
+  const rOpts = (ROLES||[]).map(r => `<option value="${r}">${r}</option>`).join('');
+  const dOpts = (DEPTS||[]).map(d => `<option value="${d}">${d}</option>`).join('');
+  document.getElementById('occ-filter-role').innerHTML = '<option value="">All roles</option>' + rOpts;
+  document.getElementById('occ-filter-dept').innerHTML = '<option value="">All departments</option>' + dOpts;
+  document.getElementById('add-role').innerHTML = '<option value="">Select role...</option>' + rOpts;
+  document.getElementById('add-dept').innerHTML = '<option value="">Select department...</option>' + dOpts;
+}
+function openAddOccupant() {
+  ['add-name','add-id','add-contact'].forEach(id => document.getElementById(id).value = '');
+  ['add-role','add-dept','add-floor'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('add-occupant-modal').classList.add('show');
+}
+function closeAddOccupant() { document.getElementById('add-occupant-modal').classList.remove('show'); }
+async function saveOccupant() {
+  const name    = document.getElementById('add-name').value.trim();
+  const id      = document.getElementById('add-id').value.trim();
+  const contact = document.getElementById('add-contact').value.trim();
+  const role    = document.getElementById('add-role').value;
+  const dept    = document.getElementById('add-dept').value;
+  const floor   = document.getElementById('add-floor').value;
+  if (!name || !id) { showToast('Full Name and ID are required', false); return; }
+  const res = await fetch(`${API}/pwa/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, student_id: id, contact_number: contact, role, department: dept, floor, building: 'Saint Benedict Hall' })
+  }).then(r => r.json()).catch(() => null);
+  if (res?.success) { showToast(`✓ Added ${name}`); closeAddOccupant(); loadOccupants(); }
+  else showToast('✗ Could not add occupant', false);
+}
+
 // Init
 loadOccupants();
+loadRolesDepts();
 loadHeadcount();
 setInterval(loadHeadcount, 15000); // auto-refresh headcount every 15s
 
