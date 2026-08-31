@@ -134,6 +134,7 @@
       style="flex:1;height:36px;padding:0 12px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;"
       oninput="filterOccupants()"/>
     <button class="btn btn-secondary" onclick="loadOccupants()" style="height:36px;font-size:12px;">↻ Refresh</button>
+    <button class="btn btn-secondary" onclick="exportOccupantsCSV()" style="height:36px;font-size:12px;white-space:nowrap;">↓ CSV</button>
   </div>
   <div style="overflow-x:auto;">
     <table id="occ-table" style="width:100%;border-collapse:collapse;font-size:12px;">
@@ -190,6 +191,7 @@
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
     <div class="section-title" style="margin:0;">Headcount &amp; Help Requests</div>
     <div style="display:flex;gap:6px;">
+      <button class="btn btn-secondary" onclick="exportHeadcountCSV()" style="width:auto;height:30px;font-size:11px;padding:0 10px;white-space:nowrap;">↓ CSV</button>
       <button class="btn btn-secondary" onclick="loadHeadcount()" style="width:auto;height:30px;font-size:11px;padding:0 10px;">↻ Refresh</button>
       <button class="btn btn-danger" onclick="clearHeadcount()" style="width:auto;height:30px;font-size:11px;padding:0 10px;">Clear all</button>
     </div>
@@ -759,6 +761,34 @@ async function clearHeadcount(){
   const res = await fetch(`${API}/pwa/headcount/clear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
   if(res?.success){ showToast(`\u2713 Cleared ${res.cleared||0} records`); loadHeadcount(); }
   else showToast('\u2717 Could not clear headcount', false);
+}
+
+// ── CSV export (client-side, for reports/defense) ──
+function csvCell(v){ v=(v==null?'':String(v)); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function csvStamp(){ const d=new Date(),p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
+function downloadCSV(filename, rows){
+  const csv = rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob(['\uFEFF'+csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+function exportOccupantsCSV(){
+  const list = allOccupants||[];
+  if(!list.length){ showToast('No occupants to export', false); return; }
+  const rows = [['#','ID','Full Name','Role','Department','Floor','Contact Number','Building']];
+  list.forEach((o,i)=> rows.push([i+1, o.student_id||o.id||'', o.name||'', o.role||'', o.department||'', o.floor||'', o.contact_number||o.contact||'', o.building||'']));
+  downloadCSV(`occupants_${csvStamp()}.csv`, rows);
+  showToast(`✓ Exported ${list.length} occupants`);
+}
+function exportHeadcountCSV(){
+  const list = respondedList||[];
+  if(!list.length){ showToast('No headcount to export', false); return; }
+  const rows = [['ID','Full Name','Status','Role','Department','Floor','Contact Number','Timestamp']];
+  list.forEach(p=> rows.push([p.student_id||'', p.name||'', p.status==='help'?'NEEDS HELP':'SAFE', p.role||'', p.department||'', p.floor||'', p.contact_number||'', p.timestamp||'']));
+  downloadCSV(`headcount_${csvStamp()}.csv`, rows);
+  showToast(`✓ Exported ${list.length} records`);
 }
 
 // Init
