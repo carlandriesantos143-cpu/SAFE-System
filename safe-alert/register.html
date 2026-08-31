@@ -178,9 +178,10 @@ async function saveProfile() {
   if (!name) return showError('Please enter your full name.');
   if (!id) return showError('Please enter your Student / Employee ID.');
   if (!contact) return showError('Please enter your Contact Number.');
-  const phone = contact.replace(/[\s()-]/g, '');
-  if (!/^(09\d{9}|\+639\d{9})$/.test(phone))
-    return showError('Enter a valid PH mobile number (e.g. 0917-123-4567).');
+  // Lenient PH mobile check: accepts 0917…, 917…(no leading 0), +63917…, and spaces/dashes.
+  const digits = contact.replace(/\D/g, '');
+  if (!/^(0?9\d{9}|639\d{9})$/.test(digits))
+    return showError('Please enter a valid PH mobile number (e.g. 0917 123 4567).');
   if (!selectedRoleValue) return showError('Please select your role.');
   if (!dept) return showError('Please select your department.');
   if (!selectedFloorValue) return showError('Please select your floor.');
