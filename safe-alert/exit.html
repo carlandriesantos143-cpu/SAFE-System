@@ -7,13 +7,14 @@
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
-.floor-btn{padding:7px 14px;border-radius:8px;background:#fff;border:1.5px solid var(--border);font-size:12px;font-weight:500;color:var(--slate);cursor:pointer;font-family:var(--font-body);transition:all .15s;}
-.floor-btn.on{background:var(--navy);border-color:var(--navy);color:#fff;}
+.floor-btn{padding:7px 14px;border-radius:8px;background:var(--surface-2);border:1.5px solid var(--border);font-size:12px;font-weight:500;color:var(--slate);cursor:pointer;font-family:var(--font-body);transition:all .15s;}
+.floor-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
 .floor-image{width:100%;border-radius:12px;object-fit:contain;max-height:300px;display:block;}
-.floor-placeholder{width:100%;height:200px;border-radius:12px;background:#EEF2FF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;}
-.floor-placeholder svg{width:36px;height:36px;stroke:#C7D2FE;}
+.floor-placeholder{width:100%;height:200px;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;}
+.floor-placeholder svg{width:36px;height:36px;stroke:var(--text-low);}
 .floor-placeholder p{font-size:12px;color:var(--slate);text-align:center;line-height:1.5;}
 </style>
 </head>
@@ -46,7 +47,7 @@
     </div>
     <div id="floor-map-wrap">
       <div class="floor-placeholder">
-        <i data-lucide="loader" style="width:36px;height:36px;stroke:#C7D2FE;"></i>
+        <i data-lucide="loader" style="width:36px;height:36px;stroke:var(--text-low);"></i>
         <p>Loading floor plan...</p>
       </div>
     </div>
@@ -131,7 +132,7 @@ async function loadFloorPlan(floor) {
 
   document.getElementById('floor-map-wrap').innerHTML = `
     <div class="floor-placeholder">
-      <i data-lucide="loader" style="width:36px;height:36px;stroke:#C7D2FE;"></i>
+      <i data-lucide="loader" style="width:36px;height:36px;stroke:var(--text-low);"></i>
       <p>Loading floor plan...</p>
     </div>`;
   lucide.createIcons();
@@ -155,7 +156,7 @@ function renderFloor(floor, image) {
   } else {
     wrap.innerHTML = `
       <div class="floor-placeholder">
-        <i data-lucide="map" style="width:36px;height:36px;stroke:#C7D2FE;"></i>
+        <i data-lucide="map" style="width:36px;height:36px;stroke:var(--text-low);"></i>
         <p>No floor plan uploaded yet.<br>Contact building admin.</p>
       </div>`;
     lucide.createIcons();

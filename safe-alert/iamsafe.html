@@ -7,6 +7,7 @@
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
 .contact-meta {
@@ -192,14 +193,14 @@ async function loadHeadcount() {
     // Pagination controls
     if (list.length > HC_PER_PAGE) {
       document.getElementById('headcount-list').innerHTML += `
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid rgba(0,0,0,0.06);">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
           <span style="font-size:11px;color:var(--slate);">Page ${hcPage}/${totalPages} · ${list.length} total</span>
           <div style="display:flex;gap:6px;">
             <button onclick="hcPage=Math.max(1,hcPage-1);loadHeadcount();" 
-              style="height:30px;padding:0 10px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;font-size:11px;background:#fff;cursor:pointer;font-family:inherit;"
+              style="height:30px;padding:0 10px;border:1px solid var(--border);border-radius:8px;font-size:11px;background:var(--surface-2);cursor:pointer;font-family:inherit;"
               ${hcPage <= 1 ? 'disabled' : ''}>← Prev</button>
             <button onclick="hcPage=Math.min(${totalPages},hcPage+1);loadHeadcount();"
-              style="height:30px;padding:0 10px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;font-size:11px;background:#fff;cursor:pointer;font-family:inherit;"
+              style="height:30px;padding:0 10px;border:1px solid var(--border);border-radius:8px;font-size:11px;background:var(--surface-2);cursor:pointer;font-family:inherit;"
               ${hcPage >= totalPages ? 'disabled' : ''}>Next →</button>
           </div>
         </div>

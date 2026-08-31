@@ -5,8 +5,8 @@
   "start_url": "/safe-alert/index.html",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#1A1D3B",
-  "theme_color": "#1A1D3B",
+  "background_color": "#0d1220",
+  "theme_color": "#0d1220",
   "icons": [
     {
       "src": "icon-192.png",

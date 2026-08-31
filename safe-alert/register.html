@@ -7,12 +7,13 @@
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
 /* Scoped custom selection styles for pills rendering */
 .pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.pill { padding: 7px 13px; border-radius: 8px; background: #fff; border: 1.5px solid var(--border); font-size: 11px; color: var(--slate); cursor: pointer; font-weight: 500; transition: all .15s; }
-.pill.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.pill { padding: 7px 13px; border-radius: 8px; background:var(--surface-2); border: 1.5px solid var(--border); font-size: 11px; color: var(--slate); cursor: pointer; font-weight: 500; transition: all .15s; }
+.pill.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 </style>
 </head>
 <body>

@@ -22,6 +22,65 @@ API: window.location.hostname === 'localhost'
   VAPID_KEY: 'BGENyz7ogHz6-oTc_T8yD6TyoQ48CjYnS9eUXdZ9ynWdMeekXFPbTviLG4OyFDSuwh6K_yH7Qg5mDDTxDegzDUg',
 };
 
+// ── Theme (dark / light) ─────────────────────────────────────
+const Theme = {
+  KEY: 'safe_theme',
+  ICON: {
+    // sun (shown in dark mode → tap to go light) / moon (shown in light mode)
+    dark:  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+    light: '<svg viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></svg>',
+  },
+  get()  { try { return localStorage.getItem(this.KEY) || 'dark'; } catch { return 'dark'; } },
+  apply(t) {
+    const theme = t || this.get();
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      const meta = document.querySelector('meta[name="theme-color"]');
+      // only recolor the neutral (navy) chrome bars, never the red/amber/green alarm bars
+      if (meta && (meta.content === '#1A1D3B' || meta.content === '#0d1220' || meta.content === '#eef1f7'))
+        meta.content = theme === 'light' ? '#eef1f7' : '#0d1220';
+    } catch(e) {}
+    this._syncButtons(theme);
+  },
+  toggle() {
+    const next = this.get() === 'light' ? 'dark' : 'light';
+    try { localStorage.setItem(this.KEY, next); } catch(e) {}
+    this.apply(next);
+  },
+  _syncButtons(theme) {
+    document.querySelectorAll('.theme-toggle').forEach(b => {
+      b.innerHTML = this.ICON[theme] || this.ICON.dark;
+      b.setAttribute('aria-label', theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
+    });
+  },
+  injectToggle() {
+    // skip full-screen safety overlays + splash
+    const p = location.pathname;
+    if (/alert\.html|drill\.html|allclear\.html|index\.html$|safe-alert\/$/.test(p)) return;
+    if (document.querySelector('.theme-toggle')) return;
+    const btn = document.createElement('button');
+    btn.className = 'theme-toggle';
+    btn.type = 'button';
+    btn.onclick = () => this.toggle();
+    const nodeBadge = document.getElementById('node-badge');
+    if (nodeBadge && nodeBadge.parentElement) {
+      btn.style.marginRight = '8px';
+      nodeBadge.parentElement.insertBefore(btn, nodeBadge);
+    } else {
+      const hdr = document.querySelector('.page-header');
+      if (!hdr) return;
+      btn.classList.add('abs');
+      hdr.appendChild(btn);
+    }
+    this._syncButtons(this.get());
+  },
+};
+Theme.apply();
+if (document.readyState === 'loading')
+  document.addEventListener('DOMContentLoaded', () => Theme.injectToggle());
+else
+  Theme.injectToggle();
+
 // ── Continuous vibrate ───────────────────────────────────────
 let _vibrateInterval = null;
 
@@ -329,7 +388,7 @@ async function submitNeedHelp() {
 #safe-install-banner .sib-t strong{font-size:14px;color:var(--navy,#1A1D3B)}
 #safe-install-banner .sib-t span{font-size:12px;color:var(--slate,#6B7280);line-height:1.3}
 #safe-install-banner .sib-b{flex:none;padding:9px 16px;border:0;border-radius:var(--radius-sm,10px);
- background:var(--navy,#1A1D3B);color:#fff;font-size:13px;font-weight:600;cursor:pointer}
+ background:var(--accent,#ff8a3d);color:var(--accent-ink,#17120a);font-size:13px;font-weight:700;cursor:pointer}
 #safe-install-banner .sib-x{flex:none;border:0;background:none;color:var(--slate,#6B7280);
  font-size:22px;line-height:1;cursor:pointer;padding:0 4px}`;
   document.head.appendChild(st);
