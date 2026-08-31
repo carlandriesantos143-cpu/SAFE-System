@@ -10,6 +10,8 @@
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
 .section-title{font-size:11px;color:#97a3b8;margin-bottom:14px;}
+.hc-chip{padding:5px 12px;border-radius:99px;background:#1e2739;border:0.5px solid rgba(255,255,255,.1);color:#97a3b8;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;}
+.hc-chip.on{background:rgba(255,138,61,.16);border-color:#ff8a3d;color:#ff8a3d;}
 .contact-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
 .contact-row:last-child{border:none;}
 .contact-actions{display:flex;gap:6px;margin-left:auto;}
@@ -209,6 +211,14 @@
       <div style="font-size:22px;font-weight:700;color:#ff8a3d;" id="hc-total">—</div>
       <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Total Reported</div>
     </div>
+  </div>
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+    <div style="display:flex;gap:6px;" id="hc-filters">
+      <button class="hc-chip on" data-f="all" onclick="setHcFilter('all',this)">All</button>
+      <button class="hc-chip" data-f="safe" onclick="setHcFilter('safe',this)">Safe</button>
+      <button class="hc-chip" data-f="help" onclick="setHcFilter('help',this)">Needs Help</button>
+    </div>
+    <span id="hc-updated" style="font-size:11px;color:#5d6b82;"></span>
   </div>
   <div id="hc-list">
     <div style="text-align:center;padding:20px;color:#97a3b8;font-size:12px;">No headcount data yet.</div>
@@ -676,6 +686,14 @@ function renderUnaccounted() {
 let hcAdminPage = 1;
 const HC_ADMIN_PER_PAGE = 8;
 let hcAdminList = [];
+let hcFilter = 'all';
+function setHcFilter(f, btn){
+  hcFilter = f;
+  document.querySelectorAll('#hc-filters .hc-chip').forEach(b => b.classList.remove('on'));
+  if (btn) btn.classList.add('on');
+  hcAdminPage = 1;
+  renderHeadcount();
+}
 let respondedList = [];
 
 async function loadHeadcount() {
@@ -688,21 +706,20 @@ async function loadHeadcount() {
   document.getElementById('hc-help').textContent  = data.help  ?? 0;
   document.getElementById('hc-total').textContent = data.total ?? 0;
 
-  const list = data.list || [];
-  if (!list.length) {
-    document.getElementById('hc-list').innerHTML =
-      '<div style="text-align:center;padding:20px;color:#97a3b8;font-size:12px;">No headcount data yet.</div>';
-    return;
-  }
+  document.getElementById('hc-updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
 
-  list.sort((a, b) => (a.status === 'help' ? -1 : 1));
-  hcAdminList = list;
+  hcAdminList = (data.list || []).slice().sort((a, b) => (a.status === 'help' ? -1 : 1));
   hcAdminPage = 1;
   renderHeadcount();
 }
 
 function renderHeadcount() {
-  const list = hcAdminList;
+  const list = hcFilter === 'all' ? hcAdminList : hcAdminList.filter(p => p.status === hcFilter);
+  if (!list.length) {
+    document.getElementById('hc-list').innerHTML =
+      `<div style="text-align:center;padding:20px;color:#97a3b8;font-size:12px;">${hcAdminList.length ? 'No records match this filter.' : 'No headcount data yet.'}</div>`;
+    return;
+  }
   const totalPages = Math.max(1, Math.ceil(list.length / HC_ADMIN_PER_PAGE));
   if (hcAdminPage > totalPages) hcAdminPage = totalPages;
   const start = (hcAdminPage - 1) * HC_ADMIN_PER_PAGE;
