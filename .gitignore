@@ -37,3 +37,7 @@ structure.txt
 # Environment variables
 .env
 server/.env
+
+# SQLite WAL runtime sidecars (perf fix journal_mode=WAL) — never commit
+*.db-wal
+*.db-shm
