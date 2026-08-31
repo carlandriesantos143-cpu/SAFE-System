@@ -170,17 +170,24 @@ async function saveProfile() {
     building: 'Saint Benedict Hall'
   };
 
-  // Trigger real-time POST server registration request immediately
+  // Try to sync with the server…
   const response = await API.post('/pwa/register', profilePayload);
 
+  // …but ALWAYS save the profile on the device, so the user can still mark themselves
+  // safe even if the network/server is down during an emergency.
+  Profile.set(profilePayload);
+  const btn = document.getElementById('btn-save');
+  btn.disabled = true;
+
   if (response && response.success) {
-    Profile.set(profilePayload);
-    const btn = document.getElementById('btn-save');
-    btn.textContent = 'Profile Registered Successfully!'; btn.disabled = true;
-    setTimeout(() => window.location.href = 'home.html', 1000);
+    localStorage.removeItem('safe_pending_register');
+    btn.textContent = 'Profile Registered Successfully!';
   } else {
-    showError('Could not sync profile registration configuration with backend API database server.');
+    // Saved locally — queue a background sync (handled in safe-alert.js on next online load)
+    localStorage.setItem('safe_pending_register', '1');
+    btn.textContent = 'Saved on your device — will sync when online';
   }
+  setTimeout(() => window.location.href = 'home.html', 1000);
 }
 
 setupDynamicSelectors();

@@ -117,7 +117,7 @@ loadContacts();
 StatusPoller.start(data => {
   const mode = data?.sensor?.mode;
   if (mode === 'EARTHQUAKE') Nav.go('alert');
-  if (mode === 'DRILL_MODE')  Nav.go('drill');
+  if (mode === 'DRILL')  Nav.go('drill');
 });
 
 lucide.createIcons();

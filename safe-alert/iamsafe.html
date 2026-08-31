@@ -82,28 +82,52 @@ Nav.requireProfile();
 
 const profile = Profile.get();
 
-// Check if already confirmed
-const alreadySafe = localStorage.getItem('safe_confirmed_' + new Date().toDateString());
-if (alreadySafe) {
-  document.getElementById('btn-safe').innerHTML = '<i data-lucide="check-circle" style="stroke:#fff;"></i>Already Confirmed Safe';
-  document.getElementById('btn-safe').disabled = true;
-  document.getElementById('confirm-sub').textContent = 'You have already confirmed your safety.';
+// Confirmation is tied to the CURRENT event (not the calendar day), so a new earthquake
+// lets you re-confirm, and we reflect the server's record of your status.
+let currentEventKey = 'noevt';
+
+function markConfirmedUI(sub) {
+  const b = document.getElementById('btn-safe');
+  b.innerHTML = '<i data-lucide="check-circle" style="stroke:#fff;"></i>Confirmed Safe';
+  b.disabled = true;
+  document.getElementById('confirm-sub').textContent = sub || 'You have confirmed your safety for this event.';
+  if (window.lucide) lucide.createIcons();
+}
+function resetConfirmUI() {
+  const b = document.getElementById('btn-safe');
+  if (b.dataset.sending === '1') return;           // don't stomp a send in progress
+  b.innerHTML = '<i data-lucide="check" style="stroke:#fff;"></i>I Am Safe';
+  b.disabled = false;
+  document.getElementById('confirm-sub').textContent = 'Tap to confirm your safety status';
+  if (window.lucide) lucide.createIcons();
+}
+function refreshConfirmState(data) {
+  const le  = data?.alert?.last_event;
+  currentEventKey = le ? ('evt_' + (le.event_num || le.id)) : 'noevt';
+  if (localStorage.getItem('safe_confirmed_event') === currentEventKey) markConfirmedUI();
+  else resetConfirmUI();
 }
 
 async function handleSafe() {
   stopContinuousVibrate();
   if (window._stopAlarm) { window._stopAlarm(); window._stopAlarm = null; }
   const btn = document.getElementById('btn-safe');
+  btn.dataset.sending = '1';
   btn.disabled = true;
   btn.innerHTML = '<i data-lucide="loader" style="stroke:#fff;"></i>Sending...';
   lucide.createIcons();
 
-  await submitIAmSafe(false);
+  const res = await submitIAmSafe(false);
 
-  localStorage.setItem('safe_confirmed_' + new Date().toDateString(), '1');
-  btn.innerHTML = '<i data-lucide="check-circle" style="stroke:#fff;"></i>Confirmed Safe';
-  document.getElementById('confirm-sub').textContent = 'You have confirmed your safety.';
-  lucide.createIcons();
+  btn.dataset.sending = '0';
+  if (res && res.success) {
+    localStorage.setItem('safe_confirmed_event', currentEventKey);
+    markConfirmedUI();
+  } else {
+    // couldn't reach the server — let them retry
+    resetConfirmUI();
+    document.getElementById('confirm-sub').textContent = 'Could not reach the server — please try again.';
+  }
 
   loadHeadcount();
 }
@@ -155,6 +179,15 @@ async function loadHeadcount() {
     document.getElementById('count-label').textContent = `${safe} / ${total}`;
     document.getElementById('prog-fill').style.width   = `${pct}%`;
     document.getElementById('prog-label').textContent  = `${safe} of ${total} confirmed safe`;
+
+    // Reflect the server's record of MY status for the current event
+    if (currentEventKey !== 'noevt' && profile) {
+      const mine = list.find(p => (p.student_id || '') === (profile.student_id || ''));
+      if (mine && mine.status === 'safe') {
+        localStorage.setItem('safe_confirmed_event', currentEventKey);
+        markConfirmedUI('Your safety is recorded for this event.');
+      }
+    }
 
     if (!list.length) {
       document.getElementById('headcount-list').innerHTML =
@@ -216,6 +249,7 @@ async function loadHeadcount() {
 // System navigation redirect guard rules via overview state transitions
 StatusPoller.start(data => {
   const mode = data?.sensor?.mode;
+  refreshConfirmState(data);   // update the confirm button against the current event
   if (mode === 'EARTHQUAKE') Nav.go('alert');
   if (mode === 'DRILL')  Nav.go('drill');
 });

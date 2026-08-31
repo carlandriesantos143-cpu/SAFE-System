@@ -280,17 +280,26 @@ function vibrate(pattern = [200, 100, 200]) {
 }
 
 // ── FCM Init ─────────────────────────────────────────────────
-async function initFCM() {
+let _fcmStarted = false;
+async function initFCM(opts = {}) {
+  if (_fcmStarted) return;
   if (!('serviceWorker' in navigator)) return;
+  _fcmStarted = true;
   try {
     await navigator.serviceWorker.register('/firebase-messaging-sw.js');
+    if (!('Notification' in window)) return;
+    // Silent mode (non-Home pages): only proceed if permission is already granted — never prompt here.
+    if (opts.silent && Notification.permission !== 'granted') return;
+
     const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
     const { getMessaging, getToken, onMessage } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js');
 
     const app = initializeApp(SAFE_CONFIG.FIREBASE);
     const msg = getMessaging(app);
 
-    const perm = await Notification.requestPermission();
+    const perm = Notification.permission === 'granted'
+      ? 'granted'
+      : await Notification.requestPermission();
     if (perm !== 'granted') return;
 
     const token = await getToken(msg, { vapidKey: SAFE_CONFIG.VAPID_KEY });
@@ -322,6 +331,23 @@ async function initFCM() {
     console.warn('[FCM] Init error:', e.message);
   }
 }
+
+// ── App-wide init: caching SW on every page + silent push once a profile exists ──
+// (Home/register still prompt for permission explicitly via initFCM().)
+window.addEventListener('load', () => {
+  try {
+    if ('serviceWorker' in navigator)
+      navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(() => {});
+    if (typeof Profile !== 'undefined' && Profile.exists()) initFCM({ silent: true });
+    // Retry a registration that was saved offline (see register.html)
+    if (localStorage.getItem('safe_pending_register') === '1' && typeof Profile !== 'undefined') {
+      const p = Profile.get();
+      if (p) API.post('/pwa/register', p).then(r => {
+        if (r && r.success) { localStorage.removeItem('safe_pending_register'); console.log('[SYNC] offline profile registered'); }
+      });
+    }
+  } catch (e) {}
+});
 
 // ── I Am Safe submit ─────────────────────────────────────────
 async function submitIAmSafe(isDrill = false) {

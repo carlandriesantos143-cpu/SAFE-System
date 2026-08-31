@@ -173,9 +173,12 @@ function updateStatus(data) {
   const txt    = document.getElementById('status-text');
 
   if (online) {
-    dot.style.background = mode === 'EARTHQUAKE' ? 'var(--red)' : 'var(--green)';
+    dot.style.animation  = '';   // restore the pulse if we were offline before
+    dot.style.background = mode === 'EARTHQUAKE' ? 'var(--red)'
+                         : mode === 'DRILL'       ? 'var(--amber)'
+                         : 'var(--green)';
     txt.textContent = mode === 'EARTHQUAKE' ? 'EARTHQUAKE DETECTED'
-                    : mode === 'DRILL_MODE'  ? 'Drill Mode Active'
+                    : mode === 'DRILL'       ? 'Drill Mode Active'
                     : mode === 'CALIBRATING' ? 'Calibrating...'
                     : 'Monitoring Active';
   } else {
