@@ -635,7 +635,8 @@ async function api(req, res, route) {
       'Non-Teaching Staff',
       'Dean',
       'Security Guard',
-      'Maintenance Staff'
+      'Maintenance Staff',
+      'Visitor'
     ]);
   }
 
