@@ -456,21 +456,45 @@ async function api(req, res, route) {
     if (!occupantId) {
       return json(res, { success: false, message: 'Student/Employee ID is required' }, 400);
     }
+
+    // This device's token (client sends its own; mint one if missing/invalid).
+    let token = (typeof body.device_token === 'string' && /^[a-z0-9-]{8,64}$/i.test(body.device_token))
+      ? body.device_token
+      : require('crypto').randomBytes(16).toString('hex');
+
+    // De-dup #1 — one device owns one occupant: if this device was previously tied to a
+    // DIFFERENT occupant (user re-registered under a new ID), drop that stale record so we
+    // never leave a duplicate/orphan behind.
+    const prevRows = await dbAll('SELECT value FROM settings WHERE key = ?', [`devtoken_${token}`]);
+    const prevId = prevRows[0] && prevRows[0].value;
+    if (prevId && String(prevId) !== String(occupantId)) {
+      await dbRun('DELETE FROM settings WHERE key = ?', [`occupant_${prevId}`]);
+      await dbRun('DELETE FROM settings WHERE key = ?', [`headcount_${prevId}`]);
+      console.log(`[PWA] Re-register: replaced old occupant ${prevId} -> ${occupantId}`);
+    }
+
+    // Upsert the occupant (keyed by ID → a repeat register updates in place, never duplicates).
     await dbRun(
       `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
       [`occupant_${occupantId}`, JSON.stringify(body)]
     );
-    // Issue / refresh this device's token so it can post safe/help. The client sends its own
-    // token; if valid we register it, otherwise we mint one and return it.
-    let token = (typeof body.device_token === 'string' && /^[a-z0-9-]{8,64}$/i.test(body.device_token))
-      ? body.device_token
-      : require('crypto').randomBytes(16).toString('hex');
+
+    // De-dup #2 — one token per occupant: clear any other tokens pointing at this ID, then
+    // bind this device's token. Stops a person accumulating multiple valid device tokens.
+    await dbRun('DELETE FROM settings WHERE key LIKE ? AND value = ?', ['devtoken_%', String(occupantId)]);
     await dbRun(
       `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
       [`devtoken_${token}`, String(occupantId)]
     );
     console.log(`[PWA] Registered occupant: ${body.name} (${occupantId})`);
     return json(res, { success: true, device_token: token });
+  }
+
+  // GET /api/pwa/status?token=... → is this device still registered? (occupant not removed)
+  if (route === '/api/pwa/status' && req.method === 'GET') {
+    const u = new URL('http://x' + req.url);
+    const tok = u.searchParams.get('token') || deviceToken(req, {});
+    return json(res, { registered: await isRegisteredDevice(tok) });
   }
 
   // GET /api/pwa/occupants
@@ -674,6 +698,14 @@ async function api(req, res, route) {
     return json(res, { success: true });
   }
 
+  // DELETE /api/manage/floorplan/:floor  (persist floor-plan removal)
+  if (route.startsWith('/api/manage/floorplan/') && req.method === 'DELETE') {
+    const floor = route.replace('/api/manage/floorplan/', '');
+    await dbRun('DELETE FROM settings WHERE key = ?', [`floorplan_${floor}`]);
+    console.log(`[MANAGE] Floor plan removed: ${floor}`);
+    return json(res, { success: true });
+  }
+
 
   // DELETE /api/pwa/occupant/:id
   if (route.startsWith('/api/pwa/occupant/') && req.method === 'DELETE') {
@@ -682,7 +714,11 @@ async function api(req, res, route) {
     const rows = await dbAll('SELECT key FROM settings WHERE key = ?', [key]);
     if (!rows.length) return json(res, { success: false, message: 'Occupant not found' }, 404);
     await dbRun('DELETE FROM settings WHERE key = ?', [key]);
-    console.log(`[MANAGE] Occupant removed: ${id}`);
+    // Revoke this occupant's device token(s) so a removed user can no longer post safe/help
+    // (their PWA will detect it and force re-registration), and drop their headcount record.
+    await dbRun('DELETE FROM settings WHERE key LIKE ? AND value = ?', ['devtoken_%', String(id)]);
+    await dbRun('DELETE FROM settings WHERE key = ?', [`headcount_${id}`]);
+    console.log(`[MANAGE] Occupant removed + token revoked: ${id}`);
     return json(res, { success: true });
   }
     // GET /api/pwa/roles

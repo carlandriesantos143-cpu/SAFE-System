@@ -105,6 +105,16 @@ if (EDIT_MODE) {
   const sub = document.querySelector('.page-header p'); if (sub) sub.textContent = 'Update your details for emergency headcount.';
 }
 
+// Removed by an admin → show a clear notice and prompt to register again.
+if (new URLSearchParams(location.search).get('removed') === '1') {
+  const h = document.querySelector('.page-header h1'); if (h) h.textContent = 'Register Again';
+  const banner = document.createElement('div');
+  banner.style.cssText = 'background:rgba(255,82,82,.14);color:#ff8f8f;border-left:3px solid #ff5252;border-radius:8px;padding:11px 14px;font-size:12.5px;line-height:1.5;margin-bottom:14px;';
+  banner.textContent = 'Your registration was removed by an administrator. Please set up your profile again to keep receiving earthquake alerts and to appear in the emergency headcount.';
+  const content = document.querySelector('.content');
+  if (content) content.insertBefore(banner, content.firstChild);
+}
+
 let selectedRoleValue = null;
 let selectedFloorValue = null;
 

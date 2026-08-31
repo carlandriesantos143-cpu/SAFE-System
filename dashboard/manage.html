@@ -42,18 +42,19 @@
 </head>
 <body>
 <nav>
-  <span class="nav-brand">SAFE System</span>
-  <div class="nav-links">
-    <a href="index.html" class="nav-link">Overview</a>
-    <a href="live.html" class="nav-link">Live Graph</a>
-    <a href="events.html" class="nav-link">Events</a>
-    <a href="reports.html" class="nav-link">Reports</a>
-    <a href="settings.html" class="nav-link">Settings</a>
-    <a href="sensor.html" class="nav-link">Sensor</a>
-    <a href="manage.html" class="nav-link active">Manage</a>
-  </div>
-  <button class="btn-logout" onclick="doLogout()">Logout</button>
-</nav>
+      <span class="nav-brand">SAFE System</span>
+      <button class="nav-hamburger" aria-label="Menu" onclick="document.getElementById('nav-links').classList.toggle('open')"><span></span><span></span><span></span></button>
+      <div class="nav-links" id="nav-links">
+        <a href="index.html" class="nav-link">Overview</a>
+        <a href="live.html" class="nav-link">Live Graph</a>
+        <a href="events.html" class="nav-link">Events</a>
+        <a href="reports.html" class="nav-link">Reports</a>
+        <a href="settings.html" class="nav-link">Settings</a>
+        <a href="sensor.html" class="nav-link">Sensor</a>
+        <a href="manage.html" class="nav-link active">Manage</a>
+        <button class="btn-logout" onclick="doLogout()">Logout</button>
+      </div>
+    </nav>
 <main>
 <div class="two-col">
 
@@ -134,9 +135,9 @@
       <button class="btn btn-secondary" onclick="openAddOccupant()" style="width:auto;height:30px;font-size:11px;padding:0 12px;white-space:nowrap;">+ Add Occupant</button>
     </div>
   </div>
-  <div style="display:flex;gap:8px;margin-bottom:12px;">
+  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
     <input type="text" id="occ-search" placeholder="Search by name, ID, department..."
-      style="flex:1;height:36px;padding:0 12px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;"
+      style="flex:1 1 180px;min-width:140px;height:36px;padding:0 12px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;"
       oninput="filterOccupants()"/>
     <select id="occ-filter-role" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All roles</option></select>
     <select id="occ-filter-dept" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All departments</option></select>
@@ -580,15 +581,16 @@ function uploadFloorPlan(floor, input) {
 
 async function removeFloorPlan(floor) {
   if (!confirm(`Remove ${FLOOR_LABELS[floor]} floor plan?`)) return;
-  await fetch(`${API}/manage/floorplan/${floor}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ image: null }),
-  }).catch(() => null);
+  const res = await fetch(`${API}/manage/floorplan/${floor}`, {
+    method: 'DELETE',
+  }).then(r => r.json()).catch(() => null);
+
+  if (!res || !res.success) { showToast('✗ Could not remove floor plan', false); return; }
 
   const img         = document.getElementById(`fp-img-${floor}`);
   const placeholder = document.getElementById(`fp-placeholder-${floor}`);
   const removeBtn   = document.getElementById(`fp-remove-${floor}`);
+  img.src = '';
   img.style.display         = 'none';
   placeholder.style.display = 'flex';
   removeBtn.style.display   = 'none';

@@ -253,6 +253,40 @@ _lastMode: sessionStorage.getItem('safe_last_mode') || null,
   },
 };
 
+// ── Registration guard (detect admin removal → force re-register) ──
+const RegistrationGuard = {
+  _timer: null,
+  INTERVAL: 20000,
+  async check() {
+    if (!Profile.exists()) return;                             // nothing registered locally
+    if (localStorage.getItem('safe_pending_register')) return; // offline reg not synced yet
+    const tok = localStorage.getItem(DeviceToken.KEY);
+    if (!tok) return;
+    const res = await API.get('/pwa/status?token=' + encodeURIComponent(tok));
+    // Only act on an explicit "not registered" from the server (null = offline → ignore).
+    if (res && res.registered === false) this.handleRemoved();
+  },
+  handleRemoved() {
+    this.stop();
+    try {
+      Profile.clear();
+      localStorage.removeItem(DeviceToken.KEY);
+      localStorage.removeItem('safe_confirmed_event');
+      localStorage.removeItem('safe_pending_register');
+      localStorage.removeItem('safe_fcm_token');
+      sessionStorage.clear();
+    } catch (e) {}
+    if (!/register\.html$/.test(location.pathname)) {
+      window.location.href = 'register.html?removed=1';
+    }
+  },
+  start() {
+    this.check();
+    this._timer = setInterval(() => this.check(), this.INTERVAL);
+  },
+  stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
+};
+
 // ── Intensity label ──────────────────────────────────────────
 function intensityLabel(peak) {
   // Colors aligned with the admin severity scale:
@@ -392,10 +426,16 @@ async function submitIAmSafe(isDrill = false) {
 
   let res = await API.post('/pwa/safe', body);
   if (!res || !res.success) {
-    // Device may not be registered on the server yet — sync registration, then retry once.
-    const reg = await API.post('/pwa/register', { ...profile, device_token: DeviceToken.get() });
-    if (reg && reg.device_token) DeviceToken.set(reg.device_token);
-    res = await API.post('/pwa/safe', body);
+    if (localStorage.getItem('safe_pending_register')) {
+      // Offline registration not yet synced — sync it, then retry once.
+      const reg = await API.post('/pwa/register', { ...profile, device_token: DeviceToken.get() });
+      if (reg && reg.device_token) { DeviceToken.set(reg.device_token); localStorage.removeItem('safe_pending_register'); }
+      res = await API.post('/pwa/safe', body);
+    } else {
+      // Not pending: an admin may have removed this device. Verify before silently re-adding.
+      const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
+      if (st && st.registered === false) { RegistrationGuard.handleRemoved(); return res; }
+    }
   }
 
   stopContinuousVibrate();
@@ -426,9 +466,14 @@ async function submitNeedHelp() {
 
   let res = await API.post('/pwa/help', body);
   if (!res || !res.success) {
-    const reg = await API.post('/pwa/register', { ...profile, device_token: DeviceToken.get() });
-    if (reg && reg.device_token) DeviceToken.set(reg.device_token);
-    res = await API.post('/pwa/help', body);
+    if (localStorage.getItem('safe_pending_register')) {
+      const reg = await API.post('/pwa/register', { ...profile, device_token: DeviceToken.get() });
+      if (reg && reg.device_token) { DeviceToken.set(reg.device_token); localStorage.removeItem('safe_pending_register'); }
+      res = await API.post('/pwa/help', body);
+    } else {
+      const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
+      if (st && st.registered === false) { RegistrationGuard.handleRemoved(); return res; }
+    }
   }
 
   stopContinuousVibrate();
@@ -505,3 +550,8 @@ async function submitNeedHelp() {
 
   if (isIOS) setTimeout(() => showBanner(true), 600);
 })();
+
+// Run the removal guard on any PWA page except the register form itself.
+if (typeof location !== 'undefined' && !/register\.html$/.test(location.pathname)) {
+  try { RegistrationGuard.start(); } catch (e) {}
+}
