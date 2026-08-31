@@ -145,11 +145,12 @@
           <th style="padding:8px 10px;color:#97a3b8;">Role</th>
           <th style="padding:8px 10px;color:#97a3b8;">Department</th>
           <th style="padding:8px 10px;color:#97a3b8;">Floor</th>
+          <th style="padding:8px 10px;color:#97a3b8;">Contact</th>
           <th style="padding:8px 10px;color:#97a3b8;">Action</th>
         </tr>
       </thead>
       <tbody id="occ-tbody">
-        <tr><td colspan="7" style="text-align:center;padding:24px;color:#97a3b8;">Loading...</td></tr>
+        <tr><td colspan="8" style="text-align:center;padding:24px;color:#97a3b8;">Loading...</td></tr>
       </tbody>
     </table>
   </div>
@@ -575,7 +576,7 @@ function renderOccupants(list) {
 
   const tbody = document.getElementById('occ-tbody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:24px;color:#97a3b8;">No occupants found.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#97a3b8;">No occupants found.</td></tr>';
     document.getElementById('occ-page-info').textContent = '';
     document.getElementById('occ-prev').disabled = true;
     document.getElementById('occ-next').disabled = true;
@@ -590,6 +591,7 @@ function renderOccupants(list) {
       <td style="padding:8px 10px;color:#97a3b8;">${o.role || '—'}</td>
       <td style="padding:8px 10px;color:#97a3b8;">${o.department || '—'}</td>
       <td style="padding:8px 10px;color:#97a3b8;">${o.floor ? 'Floor ' + o.floor : '—'}</td>
+      <td style="padding:8px 10px;">${o.contact_number ? '<a href="tel:'+o.contact_number+'" style="color:#ff8a3d;text-decoration:none;font-family:monospace;">'+o.contact_number+'</a>' : '<span style="color:#5a6577;">—</span>'}</td>
       <td style="padding:8px 10px;">
         <button onclick="deleteOccupant('${o.student_id || o.id}')" style="border:none;background:rgba(255,82,82,.14);color:#ff6b6b;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>
       </td>
@@ -713,7 +715,7 @@ function renderHeadcount() {
             ${isHelp ? '🆘 ' : '✅ '}${p.name || '—'}
           </div>
           <div style="font-size:11px;color:#97a3b8;margin-top:2px;">
-            ID: ${p.student_id || '—'} · ${p.role||'—'} · Floor ${p.floor||'?'} · ${p.building||'—'}
+            ID: ${p.student_id || '—'} · ${p.role||'—'} · Floor ${p.floor||'?'}${p.contact_number ? ' · <a href="tel:'+p.contact_number+'" style="color:#ff8a3d;text-decoration:none;">☎ '+p.contact_number+'</a>' : ''}
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
