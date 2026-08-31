@@ -166,7 +166,10 @@
 <div class="card" style="margin-top:14px;">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
     <div class="section-title" style="margin:0;">Headcount &amp; Help Requests</div>
-    <button class="btn btn-secondary" onclick="loadHeadcount()" style="height:30px;font-size:11px;padding:0 10px;">↻ Refresh</button>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-secondary" onclick="loadHeadcount()" style="width:auto;height:30px;font-size:11px;padding:0 10px;">↻ Refresh</button>
+      <button class="btn btn-danger" onclick="clearHeadcount()" style="width:auto;height:30px;font-size:11px;padding:0 10px;">Clear all</button>
+    </div>
   </div>
   <div style="display:flex;gap:10px;margin-bottom:14px;">
     <div style="flex:1;background:rgba(47,208,138,.13);border-radius:8px;padding:12px;text-align:center;">
@@ -644,9 +647,12 @@ function renderHeadcount() {
             ID: ${p.student_id || '—'} · ${p.role||'—'} · Floor ${p.floor||'?'} · ${p.building||'—'}
           </div>
         </div>
-        <div style="font-size:11px;color:#97a3b8;text-align:right;">
-          <div style="font-weight:600;color:${isHelp ? '#ff6b6b' : '#2fd08a'};">${isHelp ? 'NEEDS HELP' : 'SAFE'}</div>
-          <div>${p.timestamp ? new Date(p.timestamp).toLocaleTimeString() : ''}</div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="font-size:11px;color:#97a3b8;text-align:right;">
+            <div style="font-weight:600;color:${isHelp ? '#ff6b6b' : '#2fd08a'};">${isHelp ? 'NEEDS HELP' : 'SAFE'}</div>
+            <div>${p.timestamp ? new Date(p.timestamp).toLocaleTimeString() : ''}</div>
+          </div>
+          <button onclick="deleteHeadcountRecord('${p.student_id}')" title="Remove record" style="border:none;background:rgba(255,255,255,.06);color:#97a3b8;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:15px;line-height:1;flex:none;">&times;</button>
         </div>
       </div>
     `;
@@ -669,6 +675,19 @@ function renderHeadcount() {
   }
 
   document.getElementById('hc-list').innerHTML = html;
+}
+
+async function deleteHeadcountRecord(id){
+  if(!confirm(`Remove headcount record for ${id}?`)) return;
+  const res = await fetch(`${API}/pwa/headcount/${encodeURIComponent(id)}`,{method:'DELETE'}).then(r=>r.json()).catch(()=>null);
+  if(res?.success){ showToast('\u2713 Record removed'); loadHeadcount(); }
+  else showToast('\u2717 Could not remove record', false);
+}
+async function clearHeadcount(){
+  if(!confirm('Clear ALL headcount records?\n\nThis wipes the current safe/help list for cleanup. NO notification is sent to occupants. (Use the All Clear action if you want to notify everyone.)')) return;
+  const res = await fetch(`${API}/pwa/headcount/clear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
+  if(res?.success){ showToast(`\u2713 Cleared ${res.cleared||0} records`); loadHeadcount(); }
+  else showToast('\u2717 Could not clear headcount', false);
 }
 
 // Init

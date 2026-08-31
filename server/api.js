@@ -512,6 +512,27 @@ async function api(req, res, route) {
     return json(res, { allclear: rows.length > 0, timestamp: rows[0]?.value || null });
   }
 
+  // DELETE /api/pwa/headcount/:id — remove ONE headcount record (admin only)
+  if (route.startsWith('/api/pwa/headcount/') && route !== '/api/pwa/headcount/clear' && req.method === 'DELETE') {
+    if (!(await isAuthorized(req))) return json(res, { error: 'Unauthorized' }, 401);
+    const id  = decodeURIComponent(route.replace('/api/pwa/headcount/', ''));
+    const key = `headcount_${id}`;
+    const rows = await dbAll('SELECT key FROM settings WHERE key = ?', [key]);
+    if (!rows.length) return json(res, { success: false, message: 'Record not found' }, 404);
+    await dbRun('DELETE FROM settings WHERE key = ?', [key]);
+    console.log(`[MANAGE] Headcount record removed: ${id}`);
+    return json(res, { success: true });
+  }
+
+  // POST /api/pwa/headcount/clear — wipe ALL headcount, NO FCM (admin cleanup only)
+  if (route === '/api/pwa/headcount/clear' && req.method === 'POST') {
+    if (!(await isAuthorized(req))) return json(res, { error: 'Unauthorized' }, 401);
+    const rows = await dbAll(`SELECT key FROM settings WHERE key LIKE 'headcount_%'`);
+    for (const r of rows) await dbRun('DELETE FROM settings WHERE key = ?', [r.key]);
+    console.log(`[MANAGE] Headcount cleared (${rows.length} records, no FCM)`);
+    return json(res, { success: true, cleared: rows.length });
+  }
+
 
 
   // ── Manage Endpoints ────────────────────────────────────────
