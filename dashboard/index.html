@@ -14,6 +14,11 @@
       .wf-wrap{position:relative;height:230px;}
       .wf-wrap canvas{position:absolute;inset:0;}
       .donut-wrap{position:relative;width:190px;height:190px;margin:4px auto 6px;}
+      .donut-wrap{max-width:100%;}
+      .donut-wrap canvas,#donut-chart{max-width:100%!important;height:auto!important;}
+      .donut-legend .row{gap:8px;}
+      .donut-legend .row .ct{margin-left:auto;}
+      .donut-legend .row .pc{width:34px;}
       .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;}
       .donut-center .n{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--text-hi);line-height:1;}
       .donut-center .l{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:var(--text-low);font-weight:600;margin-top:4px;}
@@ -177,12 +182,14 @@
             <a href="events.html" class="meta" style="color:var(--accent)">View all →</a>
           </div>
           <div id="events-placeholder" class="no-data"><div class="no-data-icon">🔍</div>No earthquake events recorded yet</div>
-          <table id="events-table" style="display:none">
+                    <div class="table-wrap">
+<table id="events-table" style="display:none">
             <thead>
               <tr><th>Event</th><th>Date &amp; time</th><th>Peak</th><th>Intensity</th><th>Duration</th></tr>
             </thead>
             <tbody id="events-tbody"></tbody>
           </table>
+          </div>
         </div>
       </div>
     </main>

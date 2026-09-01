@@ -146,6 +146,13 @@ td{padding:12px 14px 12px 0;border-top:1px solid var(--border-soft);color:var(--
 tbody tr:hover{background:rgba(255,255,255,.025);}
 td.px,.x-color{color:var(--x);} td.py,.y-color{color:var(--y);} td.pz,.z-color{color:var(--z);} td.dim{color:var(--text-low);}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;}
+/* horizontal-scroll wrapper for wide data tables — keeps the page from
+   overflowing on small screens even when JS sets table display inline */
+.table-wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
+.table-wrap>table{display:table;width:100%;white-space:nowrap;}
+.table-wrap::-webkit-scrollbar{height:6px;}
+.table-wrap::-webkit-scrollbar-thumb{background:var(--border-hi);border-radius:3px;}
+.table-wrap::-webkit-scrollbar-track{background:transparent;}
 
 /* ── Fields ──────────────────────────────────────────────── */
 .field{margin-bottom:16px;}
@@ -325,11 +332,16 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,.n
   .nav-links .nav-link.active{background:var(--accent-weak);}
   .nav-links .btn-logout{margin:10px 16px 2px;width:auto;padding:11px;font-size:13px;text-align:center;order:0;background:var(--crit-bg);color:#ffb0b0;border-color:rgba(255,82,82,.4);}
   main{padding:14px;}
+  .hero .state{min-width:0;}
   table{display:block;overflow-x:auto;white-space:nowrap;}
   .head-right{flex-wrap:wrap;}
 }
 @media (max-width:480px){
   .stats-row,.stat-row,.kpis{grid-template-columns:1fr !important;}
+  .filter-bar{gap:8px;}
+  .filter-bar .search-input{width:100%;flex:1 1 100%;}
+  .filter-bar .date-input{flex:1 1 40%;width:auto;}
+  .filter-bar .export-btn{margin-left:0;flex:1 1 100%;}
   .card-value,.kpi .val{font-size:24px;}
   .evt-hero .eh-num{font-size:44px;}
 }

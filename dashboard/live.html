@@ -71,6 +71,19 @@
         gap: 14px;
         margin-bottom: 14px;
       }
+      @media (max-width: 480px) {
+        .reading-row {
+          grid-template-columns: none;
+          grid-auto-flow: column;
+          grid-auto-columns: minmax(140px, 1fr);
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior-x: contain;
+          padding-bottom: 4px;
+          scroll-snap-type: x proximity;
+        }
+        .reading-row > .card { scroll-snap-align: start; }
+      }
       .big {
         font-size: 27px;
         font-weight: 500;

@@ -141,11 +141,11 @@
       oninput="filterOccupants()"/>
     <select id="occ-filter-role" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All roles</option></select>
     <select id="occ-filter-dept" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All departments</option></select>
-    <button class="btn btn-secondary" onclick="loadOccupants()" style="height:36px;font-size:12px;">↻ Refresh</button>
-    <button class="btn btn-secondary" onclick="exportOccupantsCSV()" style="height:36px;font-size:12px;white-space:nowrap;">↓ CSV</button>
+    <button class="btn btn-secondary" onclick="loadOccupants()" style="width:auto;height:36px;font-size:12px;padding:0 14px;">↻ Refresh</button>
+    <button class="btn btn-secondary" onclick="exportOccupantsCSV()" style="width:auto;height:36px;font-size:12px;padding:0 14px;white-space:nowrap;">↓ CSV</button>
   </div>
   <div style="overflow-x:auto;">
-    <table id="occ-table" style="width:100%;border-collapse:collapse;font-size:12px;">
+<table id="occ-table" style="width:100%;border-collapse:collapse;font-size:12px;">
       <thead>
         <tr style="border-bottom:0.5px solid rgba(255,255,255,0.1);text-align:left;">
           <th style="padding:8px 10px;color:#97a3b8;">#</th>
