@@ -23,6 +23,7 @@
       .donut-center .n{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--text-hi);line-height:1;}
       .donut-center .l{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:var(--text-low);font-weight:600;margin-top:4px;}
       @media (max-width:1080px){.ov-mid,.ov-bot{grid-template-columns:1fr;}}
+      .ov-mid>.card,.ov-bot>.card{min-width:0;}  /* let 1fr tracks shrink below content so donut card + recent-events table never overflow; table scrolls inside .table-wrap */
     </style>
   </head>
   <body>
