@@ -117,6 +117,7 @@ async function doLogin() {
     if (data.success) {
       sessionStorage.setItem('safe_token', data.token);
       sessionStorage.setItem('safe_user', user);
+      sessionStorage.setItem('safe_role', data.role || 'superadmin');
       window.location.href = 'index.html';
     } else {
       err.textContent = 'Incorrect username or password.';

@@ -297,7 +297,18 @@ async function api(req, res, route) {
     '/api/fcm/register',    // device push registration
   ];
 
-  const isPublic = PUBLIC.includes(route);   // EXACT match — no prefix leakage
+  // Non-PII data the occupant PWA legitimately READS (GET only). All writes stay admin-gated.
+  const PUBLIC_GET = [
+    '/api/overview',        // system status / mode (seismic telemetry, no PII)
+    '/api/events',          // earthquake event history (no PII)
+    '/api/events/stats',    // event summary counts (no PII)
+    '/api/manage/building', // building name / assembly area (public safety info)
+    '/api/manage/contacts', // emergency hotlines / building contacts (public safety info)
+  ];
+  const isPublic =
+    PUBLIC.includes(route) ||                                   // exact-match public routes
+    (req.method === 'GET' && (PUBLIC_GET.includes(route) ||     // non-PII reads for the PWA
+                              route.startsWith('/api/manage/floorplan/'))); // exit-map images (read)
   if (!isPublic) {
     const sess = await getSession(req);
     if (!sess) return json(res, { error: 'Unauthorized' }, 401);

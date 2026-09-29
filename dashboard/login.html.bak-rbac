@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SAFE System — Login</title>
+<link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
+<link rel="stylesheet" href="safe.css"/>
+<style>
+  body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;position:relative;overflow:hidden;}
+  /* faint seismic wave along the bottom */
+  .bg-wave{position:fixed;left:0;right:0;bottom:0;height:38vh;opacity:.5;pointer-events:none;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000);mask-image:linear-gradient(180deg,transparent,#000);}
+  .login-shell{width:100%;max-width:420px;position:relative;z-index:2;}
+  .brand{display:flex;align-items:center;gap:13px;margin-bottom:26px;justify-content:center;}
+  .brand .mark{width:52px;height:52px;border-radius:13px;background:url("safe-logo.png") center/cover no-repeat;box-shadow:0 0 0 1px var(--border),0 8px 24px rgba(0,0,0,.45);flex:none;}
+  .brand .bt{font-family:var(--display);font-weight:700;font-size:19px;letter-spacing:.2px;}
+  .brand .bs{font-size:11.5px;color:var(--text-mid);margin-top:2px;}
+  .card-login{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:30px 30px 26px;box-shadow:var(--shadow);}
+  .card-login .lead{font-family:var(--display);font-size:22px;font-weight:700;letter-spacing:-.3px;}
+  .card-login .lead-sub{font-size:13px;color:var(--text-mid);margin:6px 0 22px;}
+  .pw-wrap{position:relative;}
+  .pw-wrap input{padding-right:42px;}
+  .pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-low);font-size:15px;padding:8px;line-height:1;border-radius:6px;}
+  .pw-toggle:hover{color:var(--text-mid);}
+  .login-error{font-size:12.5px;color:#ff8b8b;margin-top:14px;display:none;background:var(--crit-bg);padding:11px 14px;border-radius:9px;border:1px solid rgba(255,82,82,.3);}
+  .login-divider{height:1px;background:var(--border);margin:20px 0 14px;}
+  .login-node{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-mid);justify-content:center;font-family:var(--mono);}
+  .login-node .d{width:7px;height:7px;border-radius:50%;background:var(--live);position:relative;}
+  .login-node .d::after{content:'';position:absolute;inset:-4px;border-radius:50%;background:var(--live);opacity:.4;animation:ring 1.9s ease-out infinite;}
+  .foot{text-align:center;font-size:11px;color:var(--text-low);margin-top:20px;}
+  .btn-signin{margin-top:6px;}
+</style>
+</head>
+<body>
+  <svg class="bg-wave" viewBox="0 0 1440 240" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M0 150 L120 150 160 150 190 90 220 200 250 60 280 150 1440 150" stroke="#ff8a3d" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.55"/>
+  </svg>
+
+  <div class="login-shell">
+    <div class="brand">
+      <span class="mark"></span>
+      <div>
+        <div class="bt">SAFE System</div>
+        <div class="bs">Smart Earthquake Response System</div>
+      </div>
+    </div>
+
+    <div class="card-login">
+      <div class="lead">Welcome back</div>
+      <div class="lead-sub">Sign in to access the monitoring dashboard</div>
+
+      <div class="field">
+        <label for="inp-user">Username</label>
+        <input type="text" id="inp-user" placeholder="Enter your username" autocomplete="username"/>
+      </div>
+
+      <div class="field" style="margin-bottom:20px">
+        <label for="inp-pass">Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="inp-pass" placeholder="Enter your password" autocomplete="current-password"/>
+          <button class="pw-toggle" onclick="togglePw()" tabindex="-1" id="pw-btn" aria-label="Show password">👁</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-signin" id="login-btn" onclick="doLogin()">Sign in</button>
+      <div class="login-error" id="login-error">Incorrect username or password.</div>
+
+      <div class="login-divider"></div>
+      <div class="login-node">
+        <span class="d"></span>SAFE_NODE_01 · HiveMQ Cloud · ESP32 WROOM
+      </div>
+    </div>
+
+    <div class="foot">© 2026 SAFE System · Saint Benedict Hall · Capstone Project</div>
+  </div>
+
+<script>
+const API = window.location.hostname === 'localhost'
+  ? 'http://localhost:8080/api'
+  : `https://${window.location.hostname}/api`;
+
+if (sessionStorage.getItem('safe_token')) window.location.href = 'index.html';
+
+document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+function togglePw() {
+  const inp = document.getElementById('inp-pass');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+async function doLogin() {
+  const user = document.getElementById('inp-user').value.trim();
+  const pass = document.getElementById('inp-pass').value;
+  const err  = document.getElementById('login-error');
+  const btn  = document.getElementById('login-btn');
+
+  err.style.display = 'none';
+
+  if (!user || !pass) {
+    err.textContent = 'Please enter username and password.';
+    err.style.display = 'block';
+    return;
+  }
+
+  btn.textContent = 'Signing in…';
+  btn.disabled = true;
+
+  try {
+    const res  = await fetch(`${API}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass }),
+    });
+    const data = await res.json();
+
+    if (data.success) {
+      sessionStorage.setItem('safe_token', data.token);
+      sessionStorage.setItem('safe_user', user);
+      window.location.href = 'index.html';
+    } else {
+      err.textContent = 'Incorrect username or password.';
+      err.style.display = 'block';
+      document.getElementById('inp-pass').value = '';
+    }
+  } catch(e) {
+    err.textContent = 'Cannot connect to server. Make sure the API is running.';
+    err.style.display = 'block';
+  } finally {
+    btn.textContent = 'Sign in';
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

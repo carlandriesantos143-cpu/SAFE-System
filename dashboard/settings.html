@@ -23,6 +23,7 @@
 </style>
 <style>
 </style>
+  <script src="safe-guard.js"></script>
 </head>
 <body>
 <nav>
@@ -44,8 +45,8 @@
 
   <!-- Left col -->
   <div>
-    <!-- Detection settings -->
-    <div class="card" style="margin-bottom:14px;">
+    <!-- Detection settings (Super Admin only) -->
+    <div class="card" style="margin-bottom:14px;" data-role="superadmin">
       <div class="section-title">Detection settings</div>
       <div class="field">
         <label>Threshold (m/s²) — earthquake trigger</label>
@@ -65,8 +66,8 @@
       </div>
     </div>
 
-    <!-- Network settings -->
-    <div class="card" style="margin-bottom:14px;">
+    <!-- Network settings (Super Admin only) -->
+    <div class="card" style="margin-bottom:14px;" data-role="superadmin">
       <div class="section-title">Network settings</div>
       <div class="field">
         <label>Node ID</label>
@@ -82,15 +83,15 @@
       </div>
     </div>
 
-    <button class="btn btn-primary" onclick="saveSettings()">Save all settings</button>
-    <div style="font-size:11px;color:#97a3b8;margin-top:8px;text-align:center;">
+    <button class="btn btn-primary" onclick="saveSettings()" data-role="superadmin">Save all settings</button>
+    <div style="font-size:11px;color:#97a3b8;margin-top:8px;text-align:center;" data-role="superadmin">
       Saving will update SQLite and send threshold/confirm_samples to ESP32 via MQTT
     </div>
   </div>
 
 
-    <!-- Admin account -->
-    <div class="card" style="margin-bottom:14px;">
+    <!-- Admin account (Super Admin only) -->
+    <div class="card" style="margin-bottom:14px;" data-role="superadmin">
       <div class="section-title">Admin Account</div>
       <div style="font-size:11px;color:#97a3b8;margin-bottom:12px;">
         Currently logged in as: <strong id="current-admin-user" style="color:#ff8a3d;">—</strong>
@@ -138,7 +139,7 @@
         Sends commands to ESP32 via MQTT — safe/cmd/* topics
       </div>
 
-      <button class="btn btn-outline" id="btn-calibrate" onclick="sendCalibrate()">
+      <button class="btn btn-outline" id="btn-calibrate" onclick="sendCalibrate()" data-role="superadmin">
         Recalibrate sensor
       </button>
 
@@ -151,11 +152,11 @@
         </button>
       </div>
 
-      <button class="btn btn-danger" id="btn-restart" onclick="confirmRestart()">
+      <button class="btn btn-danger" id="btn-restart" onclick="confirmRestart()" data-role="superadmin">
         Restart ESP32
       </button>
 
-      <button class="btn btn-danger" id="btn-wifi-reset" onclick="confirmWifiReset()" style="margin-top:8px;">
+      <button class="btn btn-danger" id="btn-wifi-reset" onclick="confirmWifiReset()" style="margin-top:8px;" data-role="superadmin">
         Reset ESP32 WiFi
       </button>
     </div>
