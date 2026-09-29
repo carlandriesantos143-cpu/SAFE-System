@@ -151,98 +151,43 @@ const HC_PER_PAGE = 8;
 
 // Load headcount from API
 async function loadHeadcount() {
-  // Pull headcount logs and complete database occupant registration profiles sequentially
+  // PRIVACY (RA 10173): the PWA no longer pulls the full responder list.
+  // /pwa/status returns only aggregate counts + THIS device's own status — no names/IDs/contacts.
   try {
-    const [hcData, occData] = await Promise.all([
-      API.get('/pwa/headcount'),
-      API.get('/pwa/occupants')
-    ]);
-
-    if (!hcData) {
+    const tok = (window.DeviceToken && DeviceToken.get && DeviceToken.get()) || '';
+    const st  = await API.get('/pwa/status?token=' + encodeURIComponent(tok));
+    if (!st) {
       document.getElementById('headcount-list').innerHTML =
-        '<div style="text-align:center;padding:16px;color:var(--slate);font-size:12px;">Could not load headcount.</div>';
+        '<div style="text-align:center;padding:16px;color:var(--slate);font-size:12px;">Could not load status.</div>';
       return;
     }
-
-    // Map occupant profiles by student_id to cross-reference contact numbers smoothly
-    const contactMap = {};
-    if (occData && Array.isArray(occData)) {
-      occData.forEach(o => {
-        const k = o.student_id || o.id; if (k) contactMap[k] = o.contact_number;
-      });
-    }
-    const total  = hcData.total  || 0;
-    const safe   = hcData.safe   || 0;
-    const list   = hcData.list   || [];
-    const pct    = total > 0 ? Math.round((safe / total) * 100) : 0;
+    const total = st.total || 0, safe = st.safe || 0, help = st.help || 0;
+    const pct   = total > 0 ? Math.round((safe / total) * 100) : 0;
 
     document.getElementById('count-label').textContent = `${safe} / ${total}`;
-    document.getElementById('prog-fill').style.width   = `${pct}%`;
-    document.getElementById('prog-label').textContent  = `${safe} of ${total} confirmed safe`;
+    document.getElementById('prog-fill').style.width    = `${pct}%`;
+    document.getElementById('prog-label').textContent   = `${safe} of ${total} confirmed safe`;
 
-    // Reflect the server's record of MY status for the current event
-    if (currentEventKey !== 'noevt' && profile) {
-      const mine = list.find(p => (p.student_id || '') === (profile.student_id || ''));
-      if (mine && mine.status === 'safe') {
-        localStorage.setItem('safe_confirmed_event', currentEventKey);
-        markConfirmedUI('Your safety is recorded for this event.');
-      }
+    // Server reports only MY status for the current event.
+    if (currentEventKey !== 'noevt' && st.me && st.me.status === 'safe') {
+      localStorage.setItem('safe_confirmed_event', currentEventKey);
+      markConfirmedUI('Your safety is recorded for this event.');
     }
 
-    if (!list.length) {
-      document.getElementById('headcount-list').innerHTML =
-        '<div style="text-align:center;padding:16px;color:var(--slate);font-size:12px;">No confirmations yet.</div>';
-      return;
-    }
-
-    const totalPages = Math.max(1, Math.ceil(list.length / HC_PER_PAGE));
-    if (hcPage > totalPages) hcPage = totalPages;
-    const start = (hcPage - 1) * HC_PER_PAGE;
-    const slice = list.slice(start, start + HC_PER_PAGE);
-
-    document.getElementById('headcount-list').innerHTML = slice.map(p => {
-      const uid = p.student_id;
-      const verifiedContact = p.contact_number || contactMap[uid] || '—';
-      return `
-        <div class="person-row">
-          <div>
-            <div class="person-name">${p.name || '—'}</div>
-            <div class="person-meta">${uid || '—'} · ${p.role || '—'} · ${p.department || '—'} · Floor ${p.floor || '—'}</div>
-            <div class="contact-meta">
-              <i data-lucide="phone"></i><span>${verifiedContact}</span>
-            </div>
-          </div>
-          <div class="person-status ${p.status === 'safe' ? 'safe' : 'waiting'}">
-            ${p.status === 'safe'
-              ? '<i data-lucide="check-circle"></i>Safe'
-              : p.status === 'help'
-              ? '<i data-lucide="alert-circle" style="stroke:var(--red);color:var(--red);"></i><span style="color:var(--red);">Help</span>'
-              : '<i data-lucide="clock"></i>Waiting'}
-          </div>
+    // Privacy-respecting summary — individual details go to DRRMO / building responders only.
+    document.getElementById('headcount-list').innerHTML = `
+      <div style="text-align:center;padding:14px 8px;color:var(--slate);font-size:12px;line-height:1.6;">
+        <div style="font-size:24px;font-weight:700;color:var(--ink,#e9eef7);">
+          ${safe} <span style="font-size:13px;color:var(--slate);">safe</span>${help ? ` &middot; <span style="color:var(--red);">${help} need help</span>` : ''}
         </div>
-      `;
-    }).join('');
-
-    // Pagination controls
-    if (list.length > HC_PER_PAGE) {
-      document.getElementById('headcount-list').innerHTML += `
-        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-          <span style="font-size:11px;color:var(--slate);">Page ${hcPage}/${totalPages} · ${list.length} total</span>
-          <div style="display:flex;gap:6px;">
-            <button onclick="hcPage=Math.max(1,hcPage-1);loadHeadcount();" 
-              style="height:30px;padding:0 10px;border:1px solid var(--border);border-radius:8px;font-size:11px;background:var(--surface-2);cursor:pointer;font-family:inherit;"
-              ${hcPage <= 1 ? 'disabled' : ''}>← Prev</button>
-            <button onclick="hcPage=Math.min(${totalPages},hcPage+1);loadHeadcount();"
-              style="height:30px;padding:0 10px;border:1px solid var(--border);border-radius:8px;font-size:11px;background:var(--surface-2);cursor:pointer;font-family:inherit;"
-              ${hcPage >= totalPages ? 'disabled' : ''}>Next →</button>
-          </div>
-        </div>
-      `;
-    }
-
+        <div style="margin-top:8px;">Individual names and contact details are visible to DRRMO / building
+        responders only, to protect everyone's privacy.</div>
+      </div>`;
     lucide.createIcons();
-  } catch(e) {
-    console.warn("Headcount fetch failure:", e);
+  } catch (e) {
+    console.warn("Status fetch failure:", e);
+    document.getElementById('headcount-list').innerHTML =
+      '<div style="text-align:center;padding:16px;color:var(--slate);font-size:12px;">Could not load status.</div>';
   }
 }
 

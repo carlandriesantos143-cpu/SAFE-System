@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1218" viewBox="0 0 1500 1218" font-family="Inter, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1500" height="1240" rx="0" ry="0" fill="#f4f6fa" stroke="none" stroke-width="0"/>
+<defs><pattern id="g" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#dbe2ec"/></pattern></defs>
+<rect x="0" y="0" width="1500" height="1240" rx="0" ry="0" fill="url(#g)" stroke="none" stroke-width="0"/>
+<rect x="0" y="0" width="1500" height="84" rx="0" ry="0" fill="#0d1220" stroke="none" stroke-width="0"/>
+<rect x="34" y="23" width="38" height="38" rx="9" fill="#ff8a3d"/>
+<text x="53" y="49" font-size="22" fill="#0d1220" font-weight="800" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">S</text>
+<text x="86" y="39" font-size="21" fill="#ffffff" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">SAFE — 3-Tier Role-Based Access Control (RBAC)</text>
+<text x="86" y="63" font-size="13" fill="#9fb0c8" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Permission matrix · enforced server-side in api.js (deny-by-default)</text>
+<text x="1466" y="39" font-size="13" fill="#9fb0c8" font-weight="600" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">Saint Benedict Hall</text>
+<text x="1466" y="61" font-size="12" fill="#ff8a3d" font-weight="600" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">CAPSTONE 2 · SAFE System</text>
+<rect x="610.0" y="100" width="250" height="70" rx="12" ry="12" fill="#0d1220" stroke="none" stroke-width="0"/>
+<text x="735" y="126" font-size="14" fill="#ffffff" font-weight="800" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">END-USER</text>
+<text x="735" y="145" font-size="11.5" fill="#cbd6e6" font-weight="600" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">Occupant · PWA</text>
+<text x="735" y="161" font-size="10.5" fill="#9fb0c8" font-weight="600" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">device token, no login</text>
+<rect x="880.0" y="100" width="250" height="70" rx="12" ry="12" fill="#0d1220" stroke="none" stroke-width="0"/>
+<text x="1005" y="126" font-size="14" fill="#ffffff" font-weight="800" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">BUILDING / DRRMO</text>
+<text x="1005" y="145" font-size="11.5" fill="#cbd6e6" font-weight="600" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">Response admin</text>
+<text x="1005" y="161" font-size="10.5" fill="#9fb0c8" font-weight="600" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">operational</text>
+<rect x="1150.0" y="100" width="250" height="70" rx="12" ry="12" fill="#0d1220" stroke="none" stroke-width="0"/>
+<text x="1275" y="126" font-size="14" fill="#ffffff" font-weight="800" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">SUPER ADMIN</text>
+<text x="1275" y="145" font-size="11.5" fill="#cbd6e6" font-weight="600" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">IT / developer</text>
+<text x="1275" y="161" font-size="10.5" fill="#ff8a3d" font-weight="600" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">full control</text>
+<text x="40" y="140" font-size="12" fill="#6b7c93" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">CAPABILITY</text>
+<text x="40" y="158" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">(REST endpoint it maps to)</text>
+<rect x="40" y="192" width="1426" height="26" rx="7" ry="7" fill="#e9eef6" stroke="none" stroke-width="0"/>
+<text x="52" y="210" font-size="12.5" fill="#2b3a52" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">A · OCCUPANT ACTIONS  (End-User / PWA)</text>
+<rect x="40" y="220" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="237" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Register + set up profile</text>
+<text x="54" y="253" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/pwa/register</text>
+<circle cx="735" cy="237" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 730 237 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1005" cy="237" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 237 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="237" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 237 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="277" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Mark “I Am Safe / I Need Help” (own, token-bound)</text>
+<text x="54" y="293" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/pwa/safe · /help</text>
+<circle cx="735" cy="277" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 730 277 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="998" y1="277" x2="1012" y2="277" stroke="#aab4c2" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="1268" y1="277" x2="1282" y2="277" stroke="#aab4c2" stroke-width="2.4" stroke-linecap="round"/>
+<rect x="40" y="300" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="317" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">See aggregate counts + OWN status</text>
+<text x="54" y="333" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GET /api/pwa/status</text>
+<circle cx="735" cy="317" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 730 317 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1005" cy="317" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 317 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="317" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 317 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="357" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">See OTHER people’s name / ID / contact</text>
+<text x="54" y="373" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">(no endpoint exposes this)</text>
+<circle cx="735" cy="357" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 352.5 l 9 9 M 739.5 352.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="357" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 357 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="357" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 357 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="394" width="1426" height="26" rx="7" ry="7" fill="#e9eef6" stroke="none" stroke-width="0"/>
+<text x="52" y="412" font-size="12.5" fill="#2b3a52" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">B · OPERATIONAL RESPONSE  (Building / DRRMO Admin +)</text>
+<rect x="40" y="422" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="439" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">View full headcount list (with PII)</text>
+<text x="54" y="455" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GET /api/pwa/headcount</text>
+<circle cx="735" cy="439" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 434.5 l 9 9 M 739.5 434.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="439" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 439 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="439" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 439 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="479" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">View occupant registry (PII)</text>
+<text x="54" y="495" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GET /api/pwa/occupants</text>
+<circle cx="735" cy="479" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 474.5 l 9 9 M 739.5 474.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="479" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 479 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="479" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 479 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="502" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="519" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Add / remove occupants</text>
+<text x="54" y="535" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /pwa/register · DELETE /pwa/occupant/:id</text>
+<circle cx="735" cy="519" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 514.5 l 9 9 M 739.5 514.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="519" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 519 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="519" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 519 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="559" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Trigger earthquake DRILL</text>
+<text x="54" y="575" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/cmd/drill</text>
+<circle cx="735" cy="559" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 554.5 l 9 9 M 739.5 554.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="559" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 559 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="559" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 559 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="582" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="599" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Declare ALL-CLEAR</text>
+<text x="54" y="615" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/pwa/allclear</text>
+<circle cx="735" cy="599" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 594.5 l 9 9 M 739.5 594.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="599" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 599 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="599" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 599 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="639" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Send push notification</text>
+<text x="54" y="655" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/fcm/notify</text>
+<circle cx="735" cy="639" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 634.5 l 9 9 M 739.5 634.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="639" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 639 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="639" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 639 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="662" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="679" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Manage building info / contacts / floor plans</text>
+<text x="54" y="695" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">/api/manage/*</text>
+<circle cx="735" cy="679" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 674.5 l 9 9 M 739.5 674.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="679" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 679 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="679" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 679 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="719" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">View diagnostics / live telemetry</text>
+<text x="54" y="735" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GET /api/diagnostics · /overview</text>
+<circle cx="735" cy="719" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 714.5 l 9 9 M 739.5 714.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="719" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1000 719 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1275" cy="719" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 719 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="756" width="1426" height="26" rx="7" ry="7" fill="#e9eef6" stroke="none" stroke-width="0"/>
+<text x="52" y="774" font-size="12.5" fill="#2b3a52" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">C · TECHNICAL — DEVICE CONTROL  (Super Admin / IT only)</text>
+<rect x="40" y="784" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="801" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Change detection threshold (m/s²)</text>
+<text x="54" y="817" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/settings</text>
+<circle cx="735" cy="801" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 796.5 l 9 9 M 739.5 796.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="801" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 1000.5 796.5 l 9 9 M 1009.5 796.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1275" cy="801" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 801 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="841" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Change MQTT broker IP / config</text>
+<text x="54" y="857" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/settings</text>
+<circle cx="735" cy="841" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 836.5 l 9 9 M 739.5 836.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="841" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 1000.5 836.5 l 9 9 M 1009.5 836.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1275" cy="841" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 841 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="864" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="881" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Restart ESP32 firmware</text>
+<text x="54" y="897" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/cmd/restart</text>
+<circle cx="735" cy="881" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 876.5 l 9 9 M 739.5 876.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="881" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 1000.5 876.5 l 9 9 M 1009.5 876.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1275" cy="881" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 881 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="921" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Calibrate sensor baseline</text>
+<text x="54" y="937" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/cmd/calibrate</text>
+<circle cx="735" cy="921" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 916.5 l 9 9 M 739.5 916.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="921" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 1000.5 916.5 l 9 9 M 1009.5 916.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1275" cy="921" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 921 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="944" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="961" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Wi-Fi re-provision (reset)</text>
+<text x="54" y="977" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/cmd/wifi_reset</text>
+<circle cx="735" cy="961" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 956.5 l 9 9 M 739.5 956.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="961" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 1000.5 956.5 l 9 9 M 1009.5 956.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1275" cy="961" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 961 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="40" y="998" width="1426" height="26" rx="7" ry="7" fill="#e9eef6" stroke="none" stroke-width="0"/>
+<text x="52" y="1016" font-size="12.5" fill="#2b3a52" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">D · SYSTEM ADMINISTRATION  (Super Admin / IT only)</text>
+<rect x="40" y="1026" width="1426" height="34" rx="6" ry="6" fill="#ffffff" stroke="#e3e8f0" stroke-width="1"/>
+<text x="54" y="1043" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Manage admin accounts (create / assign role)</text>
+<text x="54" y="1059" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GET · POST /api/auth/users</text>
+<circle cx="735" cy="1043" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 1038.5 l 9 9 M 739.5 1038.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="1043" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 1000.5 1038.5 l 9 9 M 1009.5 1038.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1275" cy="1043" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 1043 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="54" y="1083" font-size="13" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Change credentials</text>
+<text x="54" y="1099" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">POST /api/auth/change</text>
+<circle cx="735" cy="1083" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 730.5 1078.5 l 9 9 M 739.5 1078.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1005" cy="1083" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 1000.5 1078.5 l 9 9 M 1009.5 1078.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<circle cx="1275" cy="1083" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 1270 1083 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="870.0" y1="188" x2="870.0" y2="1114" stroke="#e3e8f0" stroke-width="1.5"/>
+<line x1="1140.0" y1="188" x2="1140.0" y2="1114" stroke="#e3e8f0" stroke-width="1.5"/>
+<rect x="1150.0" y="188" width="250" height="926" rx="10" ry="10" fill="#ff8a3d" opacity="0.05" stroke="none" stroke-width="0"/>
+<rect x="34" y="1122" width="1432" height="72" rx="12" ry="12" fill="#ffffff" stroke="#e3e8f0" stroke-width="1.5"/>
+<circle cx="70" cy="1152" r="12" fill="#1f9e5a" opacity="0.14"/>
+<path d="M 65 1152 l 3.4 3.6 l 6.6 -7.4" fill="none" stroke="#1f9e5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="90" y="1157" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Allowed</text>
+<circle cx="210" cy="1152" r="12" fill="#d5564f" opacity="0.12"/>
+<path d="M 205.5 1147.5 l 9 9 M 214.5 1147.5 l -9 9" fill="none" stroke="#d5564f" stroke-width="2.4" stroke-linecap="round"/>
+<text x="230" y="1157" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Denied (403 Forbidden)</text>
+<line x1="423" y1="1152" x2="437" y2="1152" stroke="#aab4c2" stroke-width="2.4" stroke-linecap="round"/>
+<text x="450" y="1157" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Not applicable to this actor</text>
+<text x="720" y="1149" font-size="12" fill="#6b7c93" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Enforcement:</text>
+<text x="720" y="1168" font-size="11.5" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">server-side in api.js — getSession() → requiredRole() → roleAtLeast(); unknown routes deny-by-default.</text>
+<text x="720" y="1184" font-size="11.5" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">UI hiding (data-role) is defense-in-depth only; the API 401/403 is the real control.</text>
+</svg>

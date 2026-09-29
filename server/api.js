@@ -205,11 +205,55 @@ async function isOnline() {
 }
 
 // ── Auth helpers ────────────────────────────────────────────────────────────
-async function isAuthorized(req) {
+async function isAuthorized(req) { return !!(await getSession(req)); }
+
+// ── RBAC: password hashing, sessions, roles ─────────────────────────────────
+function hashPw(pw, salt) { salt = salt || crypto.randomBytes(16).toString('hex');
+  return `${salt}:${crypto.scryptSync(String(pw), salt, 32).toString('hex')}`; }
+function verifyPw(pw, stored) {
+  try { const [salt, h] = String(stored).split(':');
+    const c = crypto.scryptSync(String(pw), salt, 32).toString('hex');
+    return crypto.timingSafeEqual(Buffer.from(h, 'hex'), Buffer.from(c, 'hex')); }
+  catch { return false; }
+}
+async function getUser(username) {
+  const r = await dbAll("SELECT value FROM settings WHERE key=?", [`user_${username}`]);
+  try { return r.length ? JSON.parse(r[0].value) : null; } catch { return null; }
+}
+async function getSession(req) {
   const token = req.headers['x-safe-token'];
-  if (!token) return false;
-  const rows = await dbAll("SELECT value FROM settings WHERE key='auth_token'");
-  return rows[0]?.value === token;
+  if (!token) return null;
+  const r = await dbAll("SELECT value FROM settings WHERE key=?", [`session_${token}`]);
+  if (!r.length) return null;
+  let sn; try { sn = JSON.parse(r[0].value); } catch { return null; }
+  if (sn.exp && Date.now() > sn.exp) { await dbRun("DELETE FROM settings WHERE key=?", [`session_${token}`]); return null; }
+  return sn;
+}
+const ROLE_RANK = { buildingadmin: 1, superadmin: 2 };
+const roleAtLeast = (role, min) => (ROLE_RANK[role] || 0) >= (ROLE_RANK[min] || 99);
+function requiredRole(route, method) {
+  const rules = [
+    [/^\/api\/pwa\/headcount$/,        'GET',    'buildingadmin'],
+    [/^\/api\/pwa\/occupants$/,        'GET',    'buildingadmin'],
+    [/^\/api\/pwa\/occupant\//,        'DELETE', 'buildingadmin'],
+    [/^\/api\/pwa\/headcount\/clear$/, 'POST',   'buildingadmin'],
+    [/^\/api\/pwa\/headcount\//,       'DELETE', 'buildingadmin'],
+    [/^\/api\/pwa\/allclear$/,         'POST',   'buildingadmin'],
+    [/^\/api\/cmd\/drill$/,            'POST',   'buildingadmin'],
+    [/^\/api\/manage\//,               null,     'buildingadmin'],
+    [/^\/api\/fcm\/notify$/,           'POST',   'buildingadmin'],
+    [/^\/api\/(overview|events|diagnostics|settings)$/, 'GET', 'buildingadmin'],
+    [/^\/api\/events\/stats$/,         'GET',    'buildingadmin'],
+    [/^\/api\/settings$/,              'POST',   'superadmin'],
+    [/^\/api\/cmd\/(calibrate|restart|wifi_reset)$/, 'POST', 'superadmin'],
+    [/^\/api\/auth\/(change|users)/,   null,     'superadmin'],
+  ];
+  for (const [rx, m, role] of rules) if (rx.test(route) && (!m || m === method)) return role;
+  return 'superadmin';
+}
+async function ownerId(tok) {
+  const r = await dbAll("SELECT value FROM settings WHERE key=?", [`devtoken_${tok}`]);
+  return r.length ? String(r[0].value) : null;
 }
 
 // ── PWA occupant security: rate limiting + per-device token ──────────────────
@@ -244,51 +288,76 @@ async function api(req, res, route) {
   const PUBLIC = [
     '/api/auth/login',
     '/api/heartbeat',
-    '/api/overview',
-    '/api/events',
-    '/api/events/stats',
-    '/api/pwa/safe',
-    '/api/pwa/help',
-    '/api/pwa/headcount',
-    '/api/pwa/allclear',
-    '/api/pwa/register',
-    '/api/pwa/occupants',
-    '/api/fcm/register',
-    '/api/fcm/notify',
-    '/api/manage/building',
-    '/api/manage/contacts',
-    '/api/manage/floorplan',
-    '/api/pwa/roles',
+    '/api/pwa/register',    // rate-limited; device-scoped
+    '/api/pwa/safe',        // requires a registered device token
+    '/api/pwa/help',        // requires a registered device token
+    '/api/pwa/status',      // PII-free: counts + caller's own status only
+    '/api/pwa/roles',       // non-PII dropdown lists (register form)
     '/api/pwa/departments',
+    '/api/fcm/register',    // device push registration
   ];
 
-  const isPublic = PUBLIC.some(p => route === p || route.startsWith(p));
+  const isPublic = PUBLIC.includes(route);   // EXACT match — no prefix leakage
   if (!isPublic) {
-    if (!(await isAuthorized(req))) {
-      return json(res, { error: 'Unauthorized' }, 401);
+    const sess = await getSession(req);
+    if (!sess) return json(res, { error: 'Unauthorized' }, 401);
+    const need = requiredRole(route, req.method);
+    if (!roleAtLeast(sess.role, need)) {
+      return json(res, { error: 'Forbidden', code: 'insufficient_role', need }, 403);
     }
+    req.session = sess;
   }
 
-  // POST /api/auth/login
+  // POST /api/auth/login — role-aware, hashed, with one-time legacy migration (no lockout)
   if (route === '/api/auth/login' && req.method === 'POST') {
     const body = JSON.parse(await readBody(req));
-    const uRow = await dbAll("SELECT value FROM settings WHERE key='auth_user'");
-    const pRow = await dbAll("SELECT value FROM settings WHERE key='auth_pass'");
-    const storedUser = uRow[0]?.value || DEFAULT_USER;
-    const storedPass = pRow[0]?.value || DEFAULT_PASS;
-    if (body.username === storedUser && body.password === storedPass) {
-      const token = crypto.randomBytes(32).toString('hex');
-      await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES ('auth_token',?)", [token]);
-      return json(res, { success: true, token });
+    const username = body.username, password = body.password;
+    let user = await getUser(username);
+    if (!user) {
+      // Migrate legacy single-admin (auth_user/auth_pass or defaults) -> superadmin user, once.
+      const uRow = await dbAll("SELECT value FROM settings WHERE key='auth_user'");
+      const pRow = await dbAll("SELECT value FROM settings WHERE key='auth_pass'");
+      const legacyUser = uRow[0]?.value || DEFAULT_USER;
+      const legacyPass = pRow[0]?.value || DEFAULT_PASS;
+      if (username === legacyUser && password === legacyPass) {
+        user = { role: 'superadmin', pass: hashPw(password) };
+        await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)", [`user_${username}`, JSON.stringify(user)]);
+        console.log(`[AUTH] Migrated legacy admin '${username}' -> superadmin user record`);
+      }
     }
-    return json(res, { success: false }, 401);
+    if (!user || !verifyPw(password, user.pass)) return json(res, { success: false }, 401);
+    const token = crypto.randomBytes(32).toString('hex');
+    const exp = Date.now() + 8 * 3600 * 1000;   // 8-hour session
+    await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)",
+                [`session_${token}`, JSON.stringify({ user: username, role: user.role, exp })]);
+    return json(res, { success: true, token, role: user.role, username });
   }
 
-  // POST /api/auth/change
+  // POST /api/auth/change — change the LOGGED-IN user's password/username (superadmin-gated)
   if (route === '/api/auth/change' && req.method === 'POST') {
     const body = JSON.parse(await readBody(req));
-    if (body.username) await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES ('auth_user',?)", [body.username]);
-    if (body.password) await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES ('auth_pass',?)", [body.password]);
+    const uname = req.session && req.session.user;
+    if (!uname) return json(res, { success: false }, 401);
+    const user = (await getUser(uname)) || { role: 'superadmin', pass: '' };
+    if (body.password) user.pass = hashPw(body.password);
+    const newName = body.username && body.username !== uname ? body.username : uname;
+    await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)", [`user_${newName}`, JSON.stringify(user)]);
+    if (newName !== uname) await dbRun("DELETE FROM settings WHERE key=?", [`user_${uname}`]);
+    return json(res, { success: true });
+  }
+
+  // GET/POST /api/auth/users — manage admin accounts (superadmin-gated by requiredRole)
+  if (route === '/api/auth/users' && req.method === 'GET') {
+    const rows = await dbAll("SELECT key,value FROM settings WHERE key LIKE 'user_%'");
+    const users = rows.map(r => { try { const u = JSON.parse(r.value); return { username: r.key.replace('user_', ''), role: u.role }; } catch { return null; } }).filter(Boolean);
+    return json(res, users);
+  }
+  if (route === '/api/auth/users' && req.method === 'POST') {
+    const { username, password, role } = JSON.parse(await readBody(req));
+    if (!username || !password || !['superadmin', 'buildingadmin'].includes(role))
+      return json(res, { success: false, message: 'username, password, role(superadmin|buildingadmin) required' }, 400);
+    await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)", [`user_${username}`, JSON.stringify({ role, pass: hashPw(password) })]);
+    console.log(`[AUTH] Upserted user '${username}' (${role})`);
     return json(res, { success: true });
   }
 
@@ -490,11 +559,18 @@ async function api(req, res, route) {
     return json(res, { success: true, device_token: token });
   }
 
-  // GET /api/pwa/status?token=... → is this device still registered? (occupant not removed)
+  // GET /api/pwa/status?token=... → device registration + PII-FREE headcount (counts + caller's OWN status)
   if (route === '/api/pwa/status' && req.method === 'GET') {
     const u = new URL('http://x' + req.url);
     const tok = u.searchParams.get('token') || deviceToken(req, {});
-    return json(res, { registered: await isRegisteredDevice(tok) });
+    const rows = await dbAll("SELECT value FROM settings WHERE key LIKE 'headcount_%'");
+    const list = rows.map(r => { try { return JSON.parse(r.value); } catch { return null; } }).filter(Boolean);
+    const safe = list.filter(p => p.status === 'safe').length;
+    const help = list.filter(p => p.status === 'help').length;
+    let me = null;
+    const sid = await ownerId(tok);
+    if (sid) { const mine = list.find(p => String(p.student_id) === String(sid)); if (mine) me = { status: mine.status }; }
+    return json(res, { registered: await isRegisteredDevice(tok), total: list.length, safe, help, me });
   }
 
   // GET /api/pwa/occupants
@@ -516,21 +592,25 @@ async function api(req, res, route) {
     if (!rateLimit('safe:' + tok, 15, 60000)) {
       return json(res, { success: false, message: 'Too many requests' }, 429);
     }
+    const sid = await ownerId(tok);   // TRUSTED identity from the device token, NOT body.student_id
+    if (!sid) return json(res, { success: false, code: 'unregistered' }, 401);
+    const occRow = await dbAll("SELECT value FROM settings WHERE key=?", [`occupant_${sid}`]);
+    let prof = {}; try { prof = occRow.length ? JSON.parse(occRow[0].value) : {}; } catch {}
     await dbRun(
       `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
-      [`headcount_${body.student_id}`, JSON.stringify({
-        name:       body.name,
-        student_id: body.student_id,
-        role:       body.role,
-        department: body.department,
-        floor:      body.floor,
-        building:   body.building,
+      [`headcount_${sid}`, JSON.stringify({
+        name:       prof.name || body.name,
+        student_id: sid,
+        role:       prof.role || body.role,
+        department: prof.department || body.department,
+        floor:      prof.floor || body.floor,
+        building:   prof.building || body.building,
         status:     'safe',
         is_drill:   body.is_drill || false,
-        timestamp:  body.timestamp || new Date().toISOString(),
+        timestamp:  new Date().toISOString(),
       })]
     );
-    console.log(`[PWA] I Am Safe: ${body.name} (${body.student_id})`);
+    console.log(`[PWA] I Am Safe: ${prof.name || body.name} (${sid})`);
     return json(res, { success: true });
   }
 
@@ -544,20 +624,24 @@ async function api(req, res, route) {
     if (!rateLimit('help:' + tok, 15, 60000)) {
       return json(res, { success: false, message: 'Too many requests' }, 429);
     }
+    const sid = await ownerId(tok);   // TRUSTED identity from the device token, NOT body.student_id
+    if (!sid) return json(res, { success: false, code: 'unregistered' }, 401);
+    const occRow = await dbAll("SELECT value FROM settings WHERE key=?", [`occupant_${sid}`]);
+    let prof = {}; try { prof = occRow.length ? JSON.parse(occRow[0].value) : {}; } catch {}
     await dbRun(
       `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
-      [`headcount_${body.student_id}`, JSON.stringify({
-        name:       body.name,
-        student_id: body.student_id,
-        role:       body.role       || '—',
-        department: body.department || '—',
-        floor:      body.floor,
-        building:   body.building,
+      [`headcount_${sid}`, JSON.stringify({
+        name:       prof.name || body.name,
+        student_id: sid,
+        role:       prof.role || body.role || '—',
+        department: prof.department || body.department || '—',
+        floor:      prof.floor || body.floor,
+        building:   prof.building || body.building,
         status:     'help',
-        timestamp:  body.timestamp || new Date().toISOString(),
+        timestamp:  new Date().toISOString(),
       })]
     );
-    console.log(`[PWA] Need Help: ${body.name} (${body.student_id})`);
+    console.log(`[PWA] Need Help: ${prof.name || body.name} (${sid})`);
     return json(res, { success: true });
   }
 

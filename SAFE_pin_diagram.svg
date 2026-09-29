@@ -1,0 +1,223 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1660" height="1360" viewBox="0 0 1660 1360" font-family="Inter, Segoe UI, sans-serif">
+<rect x="0" y="0" width="1660" height="1360" fill="#f4f6fa"/>
+<defs><pattern id="g" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="#dbe2ec"/></pattern></defs>
+<rect x="0" y="0" width="1660" height="1360" fill="url(#g)"/>
+<rect x="0" y="0" width="1660" height="86" rx="0" ry="0" fill="#0d1220" stroke="none" stroke-width="0" />
+<rect x="34" y="24" width="38" height="38" rx="9" fill="#ff8a3d"/>
+<text x="53" y="50" font-size="22" fill="#0d1220" font-weight="800" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">S</text>
+<text x="86" y="40" font-size="22" fill="#ffffff" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">SAFE — Smart Earthquake Response System</text>
+<text x="86" y="64" font-size="13.5" fill="#9fb0c8" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">System Wiring / Pin Diagram   ·   ESP32-WROOM-32 DevKit   ·   Node ID: SAFE_NODE_01</text>
+<text x="1626" y="40" font-size="13" fill="#9fb0c8" font-weight="600" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">Saint Benedict Hall</text>
+<text x="1626" y="62" font-size="12" fill="#ff8a3d" font-weight="600" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">Pins verified from firmware config.h</text>
+<rect x="34" y="104" width="1592" height="44" rx="10" ry="10" fill="#ffffff" stroke="#e0e6ef" stroke-width="1.5" />
+<text x="56" y="131" font-size="11" fill="#6b7c93" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">WIRE KEY</text>
+<line x1="148" y1="126" x2="176" y2="126" stroke="#e23b3b" stroke-width="4" stroke-linecap="round" />
+<text x="184" y="131" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">+5V</text>
+<line x1="229.0" y1="126" x2="257.0" y2="126" stroke="#f2960a" stroke-width="4" stroke-linecap="round" />
+<text x="265.0" y="131" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">+3V3</text>
+<line x1="317.0" y1="126" x2="345.0" y2="126" stroke="#33414f" stroke-width="4" stroke-linecap="round" />
+<text x="353.0" y="131" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GND</text>
+<line x1="398.0" y1="126" x2="426.0" y2="126" stroke="#2f6bff" stroke-width="4" stroke-linecap="round" />
+<text x="434.0" y="131" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">I²C SDA (GPIO21)</text>
+<line x1="570.0" y1="126" x2="598.0" y2="126" stroke="#1f9e5a" stroke-width="4" stroke-linecap="round" />
+<text x="606.0" y="131" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">I²C SCL (GPIO22)</text>
+<line x1="742.0" y1="126" x2="770.0" y2="126" stroke="#8b46d6" stroke-width="4" stroke-linecap="round" />
+<text x="778.0" y="131" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Relay trigger</text>
+<line x1="893.0" y1="126" x2="921.0" y2="126" stroke="#0a9bb0" stroke-width="4" stroke-linecap="round" />
+<text x="929.0" y="131" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Button signal</text>
+<line x1="1044.0" y1="126" x2="1072.0" y2="126" stroke="#111a2b" stroke-width="4" stroke-linecap="round" />
+<text x="1080.0" y="131" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Switched load</text>
+<rect x="40" y="205" width="250" height="150" rx="14" ry="14" fill="#fff" stroke="#12233b" stroke-width="2" />
+<rect x="40" y="205" width="250" height="34" rx="14" fill="#0d1220"/><rect x="40" y="223" width="250" height="16" fill="#0d1220"/>
+<text x="56" y="228" font-size="13" fill="#fff" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">POWER SOURCE</text>
+<text x="56" y="267" font-size="12.5" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">USB power bank / battery</text>
+<text x="56" y="287" font-size="11.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">5 V regulated output</text>
+<text x="56" y="315" font-size="11.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Wi-Fi: phone hotspot</text>
+<text x="56" y="333" font-size="10.5" fill="#6b7c93" font-weight="400" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">(RF link — no wire)</text>
+<circle cx="290" cy="275" r="5.5" fill="#fff" stroke="#e23b3b" stroke-width="2.5"/>
+<text x="276" y="271" font-size="12" fill="#e23b3b" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">+5V</text>
+<circle cx="290" cy="317" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="276" y="321" font-size="12" fill="#33414f" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">GND</text>
+<rect x="560" y="180" width="300" height="560" rx="14" ry="14" fill="#eef3ff" stroke="#12233b" stroke-width="2.5" />
+<rect x="560" y="180" width="300" height="40" rx="14" fill="#26406e"/><rect x="560" y="200" width="300" height="20" fill="#26406e"/>
+<text x="710.0" y="206" font-size="15" fill="#fff" font-weight="800" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">ESP32-WROOM-32  (DevKit)</text>
+<text x="710.0" y="242" font-size="11.5" fill="#6b7c93" font-weight="500" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">Dual-core · I²C 400 kHz · 3.3 V logic</text>
+<rect x="664.0" y="260" width="92" height="58" rx="8" ry="8" fill="#0d1220" stroke="#26406e" stroke-width="2" />
+<text x="710.0" y="295" font-size="13" fill="#ff8a3d" font-weight="700" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif">ESP32</text>
+<circle cx="560" cy="365" r="5.5" fill="#fff" stroke="#e23b3b" stroke-width="2.5"/>
+<text x="576" y="370" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">VIN (5V)</text>
+<circle cx="560" cy="420" r="5.5" fill="#fff" stroke="#f2960a" stroke-width="2.5"/>
+<text x="576" y="425" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">3V3  (out)</text>
+<circle cx="560" cy="475" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="576" y="480" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GND</text>
+<circle cx="560" cy="610" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="576" y="615" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GND</text>
+<circle cx="860" cy="300" r="5.5" fill="#fff" stroke="#2f6bff" stroke-width="2.5"/>
+<text x="844" y="305" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">GPIO21 · SDA</text>
+<circle cx="860" cy="345" r="5.5" fill="#fff" stroke="#1f9e5a" stroke-width="2.5"/>
+<text x="844" y="350" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">GPIO22 · SCL</text>
+<circle cx="860" cy="430" r="5.5" fill="#fff" stroke="#8b46d6" stroke-width="2.5"/>
+<text x="844" y="435" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">GPIO26</text>
+<circle cx="860" cy="480" r="5.5" fill="#fff" stroke="#8b46d6" stroke-width="2.5"/>
+<text x="844" y="485" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">GPIO27</text>
+<circle cx="860" cy="580" r="5.5" fill="#fff" stroke="#0a9bb0" stroke-width="2.5"/>
+<text x="844" y="585" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">GPIO14</text>
+<circle cx="860" cy="630" r="5.5" fill="#fff" stroke="#0a9bb0" stroke-width="2.5"/>
+<text x="844" y="635" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">GPIO12</text>
+<rect x="1180" y="180" width="265" height="148" rx="14" ry="14" fill="#ffffff" stroke="#12233b" stroke-width="2" />
+<rect x="1180" y="180" width="265" height="34" rx="12" fill="#26406e"/><rect x="1180" y="196" width="265" height="18" fill="#26406e"/>
+<text x="1194" y="202" font-size="13.5" fill="#fff" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">ADXL345</text>
+<text x="1433" y="202" font-size="11" fill="#cfe0ff" font-weight="600" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">0x53</text>
+<text x="1194" y="232" font-size="11" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">3-axis accelerometer (3.3 V)</text>
+<circle cx="1180" cy="246" r="5.5" fill="#fff" stroke="#f2960a" stroke-width="2.5"/>
+<text x="1195" y="251" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">VCC</text>
+<circle cx="1180" cy="274" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="1195" y="279" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GND</text>
+<circle cx="1180" cy="300" r="5.5" fill="#fff" stroke="#2f6bff" stroke-width="2.5"/>
+<text x="1195" y="305" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">SDA</text>
+<circle cx="1180" cy="326" r="5.5" fill="#fff" stroke="#1f9e5a" stroke-width="2.5"/>
+<text x="1195" y="331" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">SCL</text>
+<rect x="1180" y="352" width="265" height="148" rx="14" ry="14" fill="#ffffff" stroke="#12233b" stroke-width="2" />
+<rect x="1180" y="352" width="265" height="34" rx="12" fill="#26406e"/><rect x="1180" y="368" width="265" height="18" fill="#26406e"/>
+<text x="1194" y="374" font-size="13.5" fill="#fff" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">16×2 LCD (I²C)</text>
+<text x="1433" y="374" font-size="11" fill="#cfe0ff" font-weight="600" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">0x27</text>
+<text x="1194" y="404" font-size="11" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">PCF8574 backpack (5 V)</text>
+<circle cx="1180" cy="418" r="5.5" fill="#fff" stroke="#e23b3b" stroke-width="2.5"/>
+<text x="1195" y="423" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">VCC</text>
+<circle cx="1180" cy="446" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="1195" y="451" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GND</text>
+<circle cx="1180" cy="472" r="5.5" fill="#fff" stroke="#2f6bff" stroke-width="2.5"/>
+<text x="1195" y="477" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">SDA</text>
+<circle cx="1180" cy="498" r="5.5" fill="#fff" stroke="#1f9e5a" stroke-width="2.5"/>
+<text x="1195" y="503" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">SCL</text>
+<rect x="1180" y="524" width="265" height="206" rx="14" ry="14" fill="#ffffff" stroke="#12233b" stroke-width="2" />
+<rect x="1180" y="524" width="265" height="34" rx="12" fill="#26406e"/><rect x="1180" y="540" width="265" height="18" fill="#26406e"/>
+<text x="1194" y="546" font-size="13.5" fill="#fff" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">2-CH RELAY</text>
+<text x="1433" y="546" font-size="11" fill="#cfe0ff" font-weight="600" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">active-HIGH</text>
+<text x="1194" y="576" font-size="11" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">opto-isolated module</text>
+<circle cx="1180" cy="584" r="5.5" fill="#fff" stroke="#e23b3b" stroke-width="2.5"/>
+<text x="1195" y="589" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">VCC</text>
+<circle cx="1180" cy="612" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="1195" y="617" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GND</text>
+<circle cx="1180" cy="674" r="5.5" fill="#fff" stroke="#8b46d6" stroke-width="2.5"/>
+<text x="1195" y="679" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">IN1</text>
+<circle cx="1180" cy="712" r="5.5" fill="#fff" stroke="#8b46d6" stroke-width="2.5"/>
+<text x="1195" y="717" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">IN2</text>
+<circle cx="1445" cy="674" r="5.5" fill="#fff" stroke="#111a2b" stroke-width="2.5"/>
+<text x="1430" y="679" font-size="12" fill="#12233b" font-weight="600" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">CH1</text>
+<circle cx="1445" cy="712" r="5.5" fill="#fff" stroke="#111a2b" stroke-width="2.5"/>
+<text x="1430" y="717" font-size="12" fill="#12233b" font-weight="600" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">CH2</text>
+<rect x="1490" y="600" width="130" height="74" rx="14" ry="14" fill="#ffffff" stroke="#12233b" stroke-width="2" />
+<rect x="1490" y="600" width="130" height="34" rx="12" fill="#b23b3b"/><rect x="1490" y="616" width="130" height="18" fill="#b23b3b"/>
+<text x="1504" y="622" font-size="13.5" fill="#fff" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">SIREN</text>
+<circle cx="1490" cy="644" r="5.5" fill="#fff" stroke="#111a2b" stroke-width="2.5"/>
+<text x="1505" y="649" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">+</text>
+<circle cx="1490" cy="666" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="1505" y="671" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">−</text>
+<rect x="1490" y="690" width="130" height="74" rx="14" ry="14" fill="#ffffff" stroke="#12233b" stroke-width="2" />
+<rect x="1490" y="690" width="130" height="34" rx="12" fill="#c47a12"/><rect x="1490" y="706" width="130" height="18" fill="#c47a12"/>
+<text x="1504" y="712" font-size="13.5" fill="#fff" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">BEACON</text>
+<circle cx="1490" cy="734" r="5.5" fill="#fff" stroke="#111a2b" stroke-width="2.5"/>
+<text x="1505" y="739" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">+</text>
+<circle cx="1490" cy="756" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="1505" y="761" font-size="12" fill="#12233b" font-weight="600" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">−</text>
+<rect x="590" y="798" width="182" height="112" rx="14" ry="14" fill="#fff" stroke="#12233b" stroke-width="2" />
+<circle cx="632" cy="860" r="24" fill="#e23b3b" stroke="#12233b" stroke-width="2"/>
+<text x="670" y="850" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">RED BTN</text>
+<text x="670" y="870" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Calibrate / Stop</text>
+<circle cx="730" cy="798" r="5.5" fill="#fff" stroke="#0a9bb0" stroke-width="2.5"/>
+<text x="719" y="790" font-size="10.5" fill="#0a9bb0" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">SIG</text>
+<circle cx="730" cy="910" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="742" y="915" font-size="10.5" fill="#33414f" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GND</text>
+<rect x="812" y="798" width="182" height="112" rx="14" ry="14" fill="#fff" stroke="#12233b" stroke-width="2" />
+<circle cx="854" cy="860" r="24" fill="#2fae60" stroke="#12233b" stroke-width="2"/>
+<text x="892" y="850" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GREEN BTN</text>
+<text x="892" y="870" font-size="10.5" fill="#6b7c93" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Drill mode</text>
+<circle cx="952" cy="798" r="5.5" fill="#fff" stroke="#0a9bb0" stroke-width="2.5"/>
+<text x="941" y="790" font-size="10.5" fill="#0a9bb0" font-weight="700" text-anchor="end" font-family="Inter, Segoe UI, sans-serif">SIG</text>
+<circle cx="952" cy="910" r="5.5" fill="#fff" stroke="#33414f" stroke-width="2.5"/>
+<text x="964" y="915" font-size="10.5" fill="#33414f" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GND</text>
+<polyline points="860,300 1035,300 1035,300 1180,300" fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="1035,300 1035,472 1180,472" fill="none" stroke="#2f6bff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1035" cy="300" r="5" fill="#2f6bff"/>
+<polyline points="860,345 1060,345 1060,326 1180,326" fill="none" stroke="#1f9e5a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="1060,326 1060,498 1180,498" fill="none" stroke="#1f9e5a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1060" cy="326" r="5" fill="#1f9e5a"/>
+<polyline points="860,430 1000,430 1000,674 1180,674" fill="none" stroke="#8b46d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="860,480 980,480 980,712 1180,712" fill="none" stroke="#8b46d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="860,580 930,580 930,772 730,772 730,798" fill="none" stroke="#0a9bb0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="860,630 952,630 952,786 952,786 952,798" fill="none" stroke="#0a9bb0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="1445,674 1462,674 1462,644 1490,644" fill="none" stroke="#111a2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="1445,712 1470,712 1470,734 1490,734" fill="none" stroke="#111a2b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="150" y1="978" x2="1620" y2="978" stroke="#e23b3b" stroke-width="4" stroke-linecap="round" />
+<line x1="150" y1="1008" x2="1150" y2="1008" stroke="#f2960a" stroke-width="4" stroke-linecap="round" />
+<line x1="120" y1="1040" x2="1620" y2="1040" stroke="#33414f" stroke-width="4" stroke-linecap="round" />
+<text x="150" y="968" font-size="12" fill="#e23b3b" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">+5V RAIL</text>
+<text x="150" y="1000" font-size="11" fill="#f2960a" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">+3V3 RAIL</text>
+<text x="120" y="1062" font-size="12" fill="#33414f" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">GND RAIL  (common)</text>
+<polyline points="290,275 330,275 330,978 150,978" fill="none" stroke="#e23b3b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="290,317 308,317 308,1040 120,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<polyline points="560,365 520,365 520,978" fill="none" stroke="#e23b3b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="520" cy="978" r="5" fill="#e23b3b"/>
+<polyline points="560,420 500,420 500,1008" fill="none" stroke="#f2960a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="500" cy="1008" r="5" fill="#f2960a"/>
+<polyline points="560,475 482,475 482,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="482" cy="1040" r="5" fill="#33414f"/>
+<polyline points="560,610 462,610 462,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="462" cy="1040" r="5" fill="#33414f"/>
+<polyline points="1180,246 1120,246 1120,1008" fill="none" stroke="#f2960a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1120" cy="1008" r="5" fill="#f2960a"/>
+<polyline points="1180,274 1112,274 1112,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1112" cy="1040" r="5" fill="#33414f"/>
+<polyline points="1180,418 1132,418 1132,978" fill="none" stroke="#e23b3b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1132" cy="978" r="5" fill="#e23b3b"/>
+<polyline points="1180,446 1100,446 1100,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1100" cy="1040" r="5" fill="#33414f"/>
+<polyline points="1180,584 1146,584 1146,978" fill="none" stroke="#e23b3b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1146" cy="978" r="5" fill="#e23b3b"/>
+<polyline points="1180,612 1088,612 1088,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1088" cy="1040" r="5" fill="#33414f"/>
+<polyline points="1490,666 1476,666 1476,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1476" cy="1040" r="5" fill="#33414f"/>
+<polyline points="1490,756 1484,756 1484,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1484" cy="1040" r="5" fill="#33414f"/>
+<polyline points="730,910 730,910 730,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="730" cy="1040" r="5" fill="#33414f"/>
+<polyline points="952,910 952,910 952,1040" fill="none" stroke="#33414f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="952" cy="1040" r="5" fill="#33414f"/>
+<rect x="34" y="1086" width="780" height="252" rx="14" ry="14" fill="#ffffff" stroke="#e0e6ef" stroke-width="1.5" />
+<text x="52" y="1112" font-size="13" fill="#12233b" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">PIN MAP   (ESP32 → component)</text>
+<text x="52" y="1136" font-size="11" fill="#6b7c93" font-weight="700" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">PIN</text>
+<text x="150" y="1136" font-size="11" fill="#6b7c93" font-weight="700" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">DIR</text>
+<text x="224" y="1136" font-size="11" fill="#6b7c93" font-weight="700" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">CONNECTS TO</text>
+<line x1="52" y1="1144" x2="796" y2="1144" stroke="#e6ebf2" stroke-width="1.4" stroke-linecap="round" />
+<text x="52" y="1166" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GPIO21</text>
+<text x="150" y="1166" font-size="11.5" fill="#3f5670" font-weight="600" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SDA</text>
+<text x="224" y="1166" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">ADXL345 + LCD — shared I²C bus (400 kHz)</text>
+<text x="52" y="1190" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GPIO22</text>
+<text x="150" y="1190" font-size="11.5" fill="#3f5670" font-weight="600" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">SCL</text>
+<text x="224" y="1190" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">ADXL345 + LCD — shared I²C bus</text>
+<text x="52" y="1214" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GPIO26</text>
+<text x="150" y="1214" font-size="11.5" fill="#3f5670" font-weight="600" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OUT</text>
+<text x="224" y="1214" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Relay IN1 → Siren    (active-HIGH)</text>
+<text x="52" y="1238" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GPIO27</text>
+<text x="150" y="1238" font-size="11.5" fill="#3f5670" font-weight="600" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">OUT</text>
+<text x="224" y="1238" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Relay IN2 → Beacon   (active-HIGH)</text>
+<text x="52" y="1262" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GPIO14</text>
+<text x="150" y="1262" font-size="11.5" fill="#3f5670" font-weight="600" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">IN ↑</text>
+<text x="224" y="1262" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Red button — Calibrate / Stop (active-LOW)</text>
+<text x="52" y="1286" font-size="12.5" fill="#12233b" font-weight="700" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">GPIO12</text>
+<text x="150" y="1286" font-size="11.5" fill="#3f5670" font-weight="600" text-anchor="start" font-family="JetBrains Mono, Consolas, monospace">IN ↑</text>
+<text x="224" y="1286" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">Green button — Drill mode (active-LOW)</text>
+<rect x="830" y="1086" width="796" height="252" rx="14" ry="14" fill="#ffffff" stroke="#e0e6ef" stroke-width="1.5" />
+<text x="848" y="1112" font-size="13" fill="#12233b" font-weight="800" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">ELECTRICAL NOTES</text>
+<text x="848" y="1136" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">• ADXL345 = 3.3 V — power its VCC from ESP32 3V3, never 5 V.</text>
+<text x="848" y="1158" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">• LCD + relay VCC = 5 V rail (from power bank).</text>
+<text x="848" y="1180" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">• Buttons: INPUT_PULLUP — one leg → GPIO, one leg → GND;</text>
+<text x="848" y="1202" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">   pressed = LOW, no external resistor.</text>
+<text x="848" y="1224" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">• Relay active-HIGH (RELAY_ACTIVE_LOW = false). GPIO drives IN.</text>
+<text x="848" y="1246" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">• Siren/Beacon = switched loads: relay COM fed by their load</text>
+<text x="848" y="1268" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">   supply (5–12 V), NO → load +, load − → common GND.</text>
+<text x="848" y="1290" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">• ALL grounds must be common (single GND rail).</text>
+<text x="848" y="1312" font-size="12" fill="#12233b" font-weight="500" text-anchor="start" font-family="Inter, Segoe UI, sans-serif">• Wi-Fi via phone hotspot (RF) — no wire.</text>
+</svg>
