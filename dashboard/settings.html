@@ -124,6 +124,48 @@
       <button class="btn btn-primary" onclick="changeAdmin()">Update Credentials</button>
     </div>
 
+    <!-- User Management (Super Admin only) -->
+    <div class="card" style="margin-bottom:14px;" data-role="superadmin">
+      <div class="section-title">User Management</div>
+      <div style="font-size:11px;color:#97a3b8;margin-bottom:12px;">
+        Create and revoke Admin Dashboard accounts. <strong style="color:#ff8a3d;">Super Admin</strong> = IT (full control) &middot;
+        <strong style="color:#3b9dff;">DRRMO Admin</strong> = emergency response only.
+      </div>
+      <div class="field">
+        <label>Username</label>
+        <input type="text" id="um-username" placeholder="e.g. drrmo_officer" autocomplete="off"/>
+      </div>
+      <div class="field">
+        <label>Password</label>
+        <div style="position:relative;">
+          <input type="password" id="um-password" placeholder="Set a strong password (min 6 chars)" autocomplete="new-password" style="width:100%;padding-right:40px;"/>
+          <span onclick="togglePass('um-password',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Role</label>
+        <select id="um-role">
+          <option value="buildingadmin">DRRMO / Building Admin</option>
+          <option value="superadmin">Super Admin (IT)</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="addUser()">+ Add user</button>
+
+      <div class="section-title" style="margin-top:20px;">Registered accounts</div>
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+        <thead>
+          <tr style="text-align:left;">
+            <th style="padding:6px 8px;color:#97a3b8;font-weight:600;">Username</th>
+            <th style="padding:6px 8px;color:#97a3b8;font-weight:600;">Role</th>
+            <th style="padding:6px 8px;color:#97a3b8;font-weight:600;text-align:right;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="um-tbody">
+          <tr><td colspan="3" style="padding:14px 8px;color:#97a3b8;">Loading&hellip;</td></tr>
+        </tbody>
+      </table>
+    </div>
+
   <!-- Right col -->
   <div>
     <!-- Remote commands -->
@@ -427,6 +469,7 @@ async function sendRestart() {
 loadSettings();
 checkStatus();
 setInterval(checkStatus, 5000);
+if ((sessionStorage.getItem('safe_role') || 'superadmin') === 'superadmin') loadUsers();
 
 // ── Admin Account ────────────────────────────────────────────────
 (function() {
@@ -491,6 +534,66 @@ async function changeAdmin() {
     showToast('✗ Failed to update credentials', false);
   }
 }
+/* ── User Management (Super Admin only) ── */
+function umEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function umRoleLabel(r){ return r==='superadmin' ? 'Super Admin' : r==='buildingadmin' ? 'DRRMO Admin' : r; }
+
+async function loadUsers(){
+  const tb = document.getElementById('um-tbody');
+  if (!tb) return;
+  try {
+    const users = await fetch(`${API}/auth/users`).then(r => r.ok ? r.json() : Promise.reject(r.status));
+    const me = sessionStorage.getItem('safe_user') || '';
+    if (!Array.isArray(users) || !users.length){
+      tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#97a3b8;">No accounts yet.</td></tr>'; return;
+    }
+    tb.innerHTML = users.map(u => {
+      const isMe = u.username === me;
+      const badge = u.role === 'superadmin' ? 'badge orange' : 'badge info';
+      const safeName = umEsc(u.username);
+      const jsName = safeName.replace(/'/g, "\\'");
+      return `<tr style="border-top:1px solid rgba(255,255,255,0.07);">
+        <td style="padding:9px 8px;color:#e9eef7;font-weight:600;">${safeName}${isMe ? ' <span style="color:#97a3b8;font-weight:400;">(you)</span>' : ''}</td>
+        <td style="padding:9px 8px;"><span class="${badge}"><span class="dot"></span>${umRoleLabel(u.role)}</span></td>
+        <td style="padding:9px 8px;text-align:right;">
+          ${isMe
+            ? '<span style="color:#5d6b82;font-size:11px;">—</span>'
+            : `<button class="btn btn-danger" style="width:auto;height:30px;padding:0 12px;font-size:11px;" onclick="deleteUser('${jsName}')">Delete</button>`}
+        </td></tr>`;
+    }).join('');
+  } catch(e){
+    tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#ff8b8b;">Could not load users (Super Admin only).</td></tr>';
+  }
+}
+
+async function addUser(){
+  const username = document.getElementById('um-username').value.trim();
+  const password = document.getElementById('um-password').value;
+  const role     = document.getElementById('um-role').value;
+  if (!username || !password){ showToast('\u2717 Username and password are required', false); return; }
+  if (password.length < 6){ showToast('\u2717 Password must be at least 6 characters', false); return; }
+  const res = await fetch(`${API}/auth/users`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password, role })
+  }).then(r => r.json()).catch(() => null);
+  if (res && res.success){
+    showToast(`\u2713 Account '${username}' created (${umRoleLabel(role)})`);
+    document.getElementById('um-username').value = '';
+    document.getElementById('um-password').value = '';
+    loadUsers();
+  } else {
+    showToast('\u2717 ' + ((res && res.message) || 'Failed to create user'), false);
+  }
+}
+
+async function deleteUser(username){
+  if (!confirm(`Delete account "${username}"? They will lose dashboard access immediately.`)) return;
+  const res = await fetch(`${API}/auth/users/${encodeURIComponent(username)}`, { method: 'DELETE' })
+    .then(r => r.json()).catch(() => null);
+  if (res && res.success){ showToast(`\u2713 Account '${username}' deleted`); loadUsers(); }
+  else { showToast('\u2717 ' + ((res && res.message) || 'Failed to delete user'), false); }
+}
+
 function togglePass(id, btn) {
   const inp = document.getElementById(id);
   if (inp.type === 'password') {

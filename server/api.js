@@ -372,6 +372,29 @@ async function api(req, res, route) {
     return json(res, { success: true });
   }
 
+  // DELETE /api/auth/users/:username — revoke an admin account (superadmin-gated by requiredRole)
+  if (route.startsWith('/api/auth/users/') && req.method === 'DELETE') {
+    const username = decodeURIComponent(route.replace('/api/auth/users/', ''));
+    if (!username) return json(res, { success: false, message: 'username required' }, 400);
+    // Guard 1: never delete your own account (prevents mid-session lockout)
+    if (req.session && req.session.user === username)
+      return json(res, { success: false, message: 'You cannot delete your own account.' }, 400);
+    const target = await getUser(username);
+    if (!target) return json(res, { success: false, message: 'User not found' }, 404);
+    // Guard 2: never delete the LAST Super Admin (prevents total lockout)
+    if (target.role === 'superadmin') {
+      const rows = await dbAll("SELECT value FROM settings WHERE key LIKE 'user_%'");
+      const supers = rows.filter(r => { try { return JSON.parse(r.value).role === 'superadmin'; } catch { return false; } }).length;
+      if (supers <= 1) return json(res, { success: false, message: 'Cannot delete the last Super Admin.' }, 400);
+    }
+    await dbRun("DELETE FROM settings WHERE key = ?", [`user_${username}`]);
+    // Revoke that user's active sessions so access is cut immediately
+    const sess = await dbAll("SELECT key, value FROM settings WHERE key LIKE 'session_%'");
+    for (const sx of sess) { try { if (JSON.parse(sx.value).user === username) await dbRun("DELETE FROM settings WHERE key = ?", [sx.key]); } catch {} }
+    console.log(`[AUTH] Deleted user '${username}'`);
+    return json(res, { success: true });
+  }
+
   // GET /api/heartbeat
   if (route === '/api/heartbeat') {
     const online = await isOnline();
