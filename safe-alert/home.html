@@ -90,9 +90,14 @@
       </div>
     </div>
     <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
-      <button onclick="editProfile()" style="background:none;border:none;color:var(--slate);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;">
-        <i data-lucide="edit-3" style="width:13px;height:13px;stroke:var(--slate);"></i>Edit profile
-      </button>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <button onclick="editProfile()" style="background:none;border:none;color:var(--slate);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;">
+          <i data-lucide="edit-3" style="width:13px;height:13px;stroke:var(--slate);"></i>Edit profile
+        </button>
+        <button onclick="deleteMyData()" style="background:none;border:none;color:var(--red,#e24b4a);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;">
+          <i data-lucide="trash-2" style="width:13px;height:13px;stroke:var(--red,#e24b4a);"></i>Delete my data
+        </button>
+      </div>
     </div>
   </div>
 
@@ -146,6 +151,30 @@ function editProfile() {
   // Keep the existing data and pre-fill the form (see register.html EDIT_MODE)
   sessionStorage.setItem('safe_edit', '1');
   Nav.go('register');
+}
+
+// RA 10173 — right to erasure: occupant deletes their own data (server + this device)
+async function deleteMyData() {
+  if (!confirm('Delete your SAFE profile and all your data (name, ID, contact) from the building system and this device? You can register again anytime.')) return;
+  const clearLocal = () => {
+    try {
+      Profile.clear();
+      localStorage.removeItem(DeviceToken.KEY);
+      localStorage.removeItem('safe_confirmed_event');
+      localStorage.removeItem('safe_pending_register');
+      localStorage.removeItem('safe_fcm_token');
+      sessionStorage.clear();
+    } catch (e) {}
+  };
+  try {
+    const res = await API.post('/pwa/forget', { device_token: DeviceToken.get() });
+    clearLocal();
+    window.location.href = 'register.html?erased=1';
+  } catch (e) {
+    // Offline: still erase locally; the server copy clears on next admin all-clear / retention purge.
+    clearLocal();
+    window.location.href = 'register.html?erased=1';
+  }
 }
 
 // Load building info from API

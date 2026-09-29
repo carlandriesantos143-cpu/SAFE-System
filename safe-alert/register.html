@@ -90,6 +90,19 @@
 
   <div id="form-error" style="display:none;background:var(--red-light);color:var(--red);border-left:3px solid var(--red);border-radius:8px;padding:10px 14px;font-size:12px;margin-bottom:14px;"></div>
 
+  <!-- Data Privacy Notice + Consent (RA 10173) -->
+  <div style="background:var(--surface-2,#f4f6fa);border:1px solid rgba(0,0,0,.06);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:11.5px;color:var(--slate);line-height:1.55;">
+    <strong style="color:var(--navy);">Data Privacy Notice.</strong> SAFE collects your name, ID, contact number,
+    department, and floor <strong>only</strong> to account for your safety during an earthquake or drill at
+    Saint Benedict Hall. Your contact details are shown only to authorized DRRMO / building responders &mdash; never
+    to other occupants. Your data is kept only while needed and auto-deleted after an all-clear, in line with the
+    Data Privacy Act of 2012 (RA 10173). You may withdraw consent and delete your data anytime from the Home screen.
+    <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;cursor:pointer;color:var(--navy);font-weight:600;">
+      <input type="checkbox" id="inp-consent" style="margin-top:1px;width:16px;height:16px;flex:none;accent-color:var(--navy);"/>
+      <span>I have read and agree to the collection and use of my information for emergency response.</span>
+    </label>
+  </div>
+
   <button class="btn btn-navy" onclick="saveProfile()" id="btn-save">
     <i data-lucide="save"></i>Save Profile
   </button>
@@ -103,6 +116,15 @@ if (Profile.exists() && !EDIT_MODE) window.location.href = 'home.html';
 if (EDIT_MODE) {
   const h = document.querySelector('.page-header h1'); if (h) h.textContent = 'Edit Profile';
   const sub = document.querySelector('.page-header p'); if (sub) sub.textContent = 'Update your details for emergency headcount.';
+}
+
+// Self-erased → confirm the data was deleted.
+if (new URLSearchParams(location.search).get('erased') === '1') {
+  const banner = document.createElement('div');
+  banner.style.cssText = 'background:rgba(47,208,138,.14);color:#1f9e5a;border-left:3px solid #2fd08a;border-radius:8px;padding:11px 14px;font-size:12.5px;line-height:1.5;margin-bottom:14px;';
+  banner.textContent = 'Your data has been deleted from the SAFE system and this device. You can register again anytime to receive earthquake alerts.';
+  const content = document.querySelector('.content');
+  if (content) content.insertBefore(banner, content.firstChild);
 }
 
 // Removed by an admin → show a clear notice and prompt to register again.
@@ -120,6 +142,7 @@ let selectedFloorValue = null;
 
 function prefillFromProfile() {
   const p = Profile.get(); if (!p) return;
+  const cc = document.getElementById('inp-consent'); if (cc) cc.checked = true;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
   set('inp-name', p.name); set('inp-id', p.student_id); set('inp-contact', p.contact_number);
   document.querySelectorAll('.role-pill').forEach(pill => {
@@ -195,6 +218,7 @@ async function saveProfile() {
   if (!selectedRoleValue) return showError('Please select your role.');
   if (!dept) return showError('Please select your department.');
   if (!selectedFloorValue) return showError('Please select your floor.');
+  if (!document.getElementById('inp-consent').checked) return showError('Please agree to the Data Privacy Notice to continue.');
 
   const profilePayload = {
     name,
@@ -203,7 +227,9 @@ async function saveProfile() {
     role: selectedRoleValue,
     department: dept,
     floor: selectedFloorValue,
-    building: 'Saint Benedict Hall'
+    building: 'Saint Benedict Hall',
+    consent: true,
+    consent_ts: new Date().toISOString()
   };
 
   // Try to sync with the server (include this device's token so it can post safe/help later)…

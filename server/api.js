@@ -340,6 +340,7 @@ async function api(req, res, route) {
     '/api/pwa/safe',        // requires a registered device token
     '/api/pwa/help',        // requires a registered device token
     '/api/pwa/status',      // PII-free: counts + caller's own status only
+    '/api/pwa/forget',      // occupant self-erasure (device-token authenticated)
     '/api/pwa/roles',       // non-PII dropdown lists (register form)
     '/api/pwa/departments',
     '/api/fcm/register',    // device push registration
@@ -649,6 +650,24 @@ async function api(req, res, route) {
     );
     console.log(`[PWA] Registered occupant: ${body.name} (${occupantId})`);
     return json(res, { success: true, device_token: token });
+  }
+
+  // POST /api/pwa/forget — occupant SELF-ERASURE (RA 10173 right to erasure); device-token authenticated
+  if (route === '/api/pwa/forget' && req.method === 'POST') {
+    const raw = await readBody(req); const body = raw ? JSON.parse(raw) : {};
+    const tok = deviceToken(req, body);
+    if (!(await isRegisteredDevice(tok))) return json(res, { success: false, code: 'unregistered' }, 401);
+    const sid = await ownerId(tok);
+    if (sid) {
+      await dbRun("DELETE FROM settings WHERE key = ?", [`occupant_${sid}`]);
+      await dbRun("DELETE FROM settings WHERE key = ?", [`headcount_${sid}`]);
+      await dbRun("DELETE FROM settings WHERE key LIKE 'devtoken_%' AND value = ?", [String(sid)]);
+    } else {
+      await dbRun("DELETE FROM settings WHERE key = ?", [`devtoken_${tok}`]);
+    }
+    writeAudit({ username: sid || '-', role: 'occupant', action: 'pwa.self-erase', route: '/api/pwa/forget', method: 'POST', ip: clientIp(req) });
+    console.log(`[PWA] Self-erase: occupant ${sid || '(token only)'}`);
+    return json(res, { success: true });
   }
 
   // GET /api/pwa/status?token=... → device registration + PII-FREE headcount (counts + caller's OWN status)
