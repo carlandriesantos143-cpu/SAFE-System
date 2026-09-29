@@ -32,6 +32,9 @@ try {
   db.run('PRAGMA journal_mode=WAL');    // readers don't block the writer
   db.run('PRAGMA synchronous=NORMAL');  // safe w/ WAL, less fsync stall
   db.run('PRAGMA busy_timeout=3000');   // wait on a lock instead of throwing SQLITE_BUSY
+  // Finding J — accountability trail (DPA RA 10173)
+  db.run('CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, username TEXT, role TEXT, action TEXT, route TEXT, method TEXT, ip TEXT, detail TEXT)');
+  db.run('CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log(ts)');
 } catch(e) {
   console.warn('[DB] sqlite3 not found — run: npm install sqlite3');
 }
@@ -48,6 +51,49 @@ function dbRun(sql, params=[]) {
     if (!db) return ok();
     db.run(sql, params, err => err ? fail(err) : ok());
   });
+}
+// like dbRun but resolves the number of affected rows (for purge reporting)
+function dbChanges(sql, params=[]) {
+  return new Promise((ok, fail) => {
+    if (!db) return ok(0);
+    db.run(sql, params, function (err) { err ? fail(err) : ok(this.changes || 0); });
+  });
+}
+
+// ── Audit log (Finding J) ──────────────────────────────────────────────────
+function writeAudit(row) {
+  dbRun("INSERT INTO audit_log (ts,username,role,action,route,method,ip,detail) VALUES (?,?,?,?,?,?,?,?)",
+    [ new Date().toISOString(), row.username||'-', row.role||'-', row.action||'action',
+      row.route||'-', row.method||'-', row.ip||'-', row.detail||null ]).catch(()=>{});
+}
+// PII-read routes worth logging (throttled so a 15s poll doesn't flood the log)
+const AUDIT_READ = new Set(['/api/pwa/headcount','/api/pwa/occupants','/api/auth/users','/api/audit-log']);
+const _piiSeen = new Map();
+function shouldAuditRead(user, route) {
+  const k = user + '|' + route, now = Date.now(), last = _piiSeen.get(k) || 0;
+  if (now - last < 5*60*1000) return false;
+  _piiSeen.set(k, now); return true;
+}
+
+// ── DPA retention purge (RA 10173 — storage limitation) ─────────────────────
+const RETENTION = { HEADCOUNT_HOURS: 24, SENSOR_DAYS: 30, EVENT_DAYS: 365 };
+const PURGE_INTERVAL_MS = 6 * 3600 * 1000;
+async function purgeRetention(reason='auto') {
+  const out = { headcount: 0, sensor: 0, events: 0 };
+  try {
+    // 1) Headcount PII — delete records older than the retention window (their JSON has an ISO timestamp)
+    const cutoff = Date.now() - RETENTION.HEADCOUNT_HOURS * 3600 * 1000;
+    const hc = await dbAll("SELECT key, value FROM settings WHERE key LIKE 'headcount_%'");
+    for (const r of hc) {
+      let ts = null; try { ts = Date.parse(JSON.parse(r.value).timestamp); } catch {}
+      if (!ts || ts < cutoff) { await dbRun("DELETE FROM settings WHERE key = ?", [r.key]); out.headcount++; }
+    }
+    // 2) Raw sensor stream + 3) event log — keep only the last N days
+    out.sensor = await dbChanges("DELETE FROM sensor_readings WHERE timestamp < datetime('now','localtime',?)", [`-${RETENTION.SENSOR_DAYS} days`]);
+    out.events = await dbChanges("DELETE FROM earthquake_events WHERE timestamp < datetime('now','localtime',?)", [`-${RETENTION.EVENT_DAYS} days`]);
+    console.log(`[PURGE] (${reason}) headcount=${out.headcount}, sensor=${out.sensor}, events=${out.events}`);
+  } catch (e) { console.warn('[PURGE] error:', e.message); }
+  return out;
 }
 
 // ── MQTT Publish via native client (mqtt-client.js) ──
@@ -247,6 +293,8 @@ function requiredRole(route, method) {
     [/^\/api\/settings$/,              'POST',   'superadmin'],
     [/^\/api\/cmd\/(calibrate|restart|wifi_reset)$/, 'POST', 'superadmin'],
     [/^\/api\/auth\/(change|users)/,   null,     'superadmin'],
+    [/^\/api\/audit-log$/,             'GET',    'superadmin'],
+    [/^\/api\/admin\/purge$/,          'POST',   'superadmin'],
   ];
   for (const [rx, m, role] of rules) if (rx.test(route) && (!m || m === method)) return role;
   return 'superadmin';
@@ -317,6 +365,12 @@ async function api(req, res, route) {
       return json(res, { error: 'Forbidden', code: 'insufficient_role', need }, 403);
     }
     req.session = sess;
+    // Finding J — log state changes always; PII reads throttled (5-min de-dupe per user+route)
+    if (req.method !== 'GET') {
+      writeAudit({ username: sess.user, role: sess.role, action: 'action', route, method: req.method, ip: clientIp(req) });
+    } else if (AUDIT_READ.has(route) && shouldAuditRead(sess.user, route)) {
+      writeAudit({ username: sess.user, role: sess.role, action: 'read', route, method: req.method, ip: clientIp(req) });
+    }
   }
 
   // POST /api/auth/login — role-aware, hashed, with one-time legacy migration (no lockout)
@@ -336,11 +390,15 @@ async function api(req, res, route) {
         console.log(`[AUTH] Migrated legacy admin '${username}' -> superadmin user record`);
       }
     }
-    if (!user || !verifyPw(password, user.pass)) return json(res, { success: false }, 401);
+    if (!user || !verifyPw(password, user.pass)) {
+      writeAudit({ username: username || '-', role: (user && user.role) || '-', action: 'login.fail', route: '/api/auth/login', method: 'POST', ip: clientIp(req) });
+      return json(res, { success: false }, 401);
+    }
     const token = crypto.randomBytes(32).toString('hex');
     const exp = Date.now() + 8 * 3600 * 1000;   // 8-hour session
     await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)",
                 [`session_${token}`, JSON.stringify({ user: username, role: user.role, exp })]);
+    writeAudit({ username, role: user.role, action: 'login.success', route: '/api/auth/login', method: 'POST', ip: clientIp(req) });
     return json(res, { success: true, token, role: user.role, username });
   }
 
@@ -872,6 +930,27 @@ async function api(req, res, route) {
     } catch(e) { return json(res, { success: false, message: e.message }, 500); }
   }
   
+  // GET /api/audit-log?limit=&format=csv  — accountability trail (superadmin)
+  if (route === '/api/audit-log' && req.method === 'GET') {
+    const u = new URL('http://x' + req.url);
+    const limit = Math.min(parseInt(u.searchParams.get('limit') || '200', 10) || 200, 5000);
+    const rows = await dbAll("SELECT ts,username,role,action,route,method,ip,detail FROM audit_log ORDER BY id DESC LIMIT ?", [limit]);
+    if ((u.searchParams.get('format') || '') === 'csv') {
+      const esc = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+      const csv = ['timestamp,username,role,action,route,method,ip,detail',
+        ...rows.map(r => [r.ts, r.username, r.role, r.action, r.route, r.method, r.ip, r.detail].map(esc).join(','))].join('\n');
+      res.writeHead(200, { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename="safe_audit_log.csv"', 'Access-Control-Allow-Origin': '*' });
+      return res.end('\uFEFF' + csv);
+    }
+    return json(res, { total: rows.length, entries: rows });
+  }
+
+  // POST /api/admin/purge  — run the DPA retention purge on demand (superadmin)
+  if (route === '/api/admin/purge' && req.method === 'POST') {
+    const purged = await purgeRetention('manual:' + ((req.session && req.session.user) || '?'));
+    return json(res, { success: true, purged, retention: RETENTION });
+  }
+
   json(res, { error: 'Not found' }, 404);
 
 
@@ -926,3 +1005,7 @@ http.createServer(async (req, res) => {
 });
 
 mqttClient.start({ dbRun });
+
+// ── DPA retention purge: on boot + every 6 h ──
+purgeRetention('startup');
+setInterval(() => purgeRetention('interval'), PURGE_INTERVAL_MS);

@@ -57,10 +57,19 @@ function start({ dbRun }) {
   });
 }
 
+// ── Input validation (Finding I): NEVER trust an MQTT payload before writing/alerting ──
+const ACCEL_ABS_MAX = 200;             // m/s² — ADXL345 ±16g ≈ 157; generous upper bound
+const DUR_MIN = 0, DUR_MAX = 600;      // event duration seconds
+const VALID_MODES = new Set(['MONITORING', 'EARTHQUAKE', 'DRILL', 'CALIBRATING']);
+function num(v){ const x = typeof v === 'number' ? v : parseFloat(v); return Number.isFinite(x) ? x : null; }
+function accel(v){ const x = num(v); return (x !== null && Math.abs(x) <= ACCEL_ABS_MAX) ? x : null; }
+let _lastDrop = 0;
+function drop(where, why){ const t = Date.now(); if (t - _lastDrop > 2000){ _lastDrop = t; console.warn(`[MQTT] Dropped ${where}: ${why}`); } }
+
 async function route(topic, payload) {
   if (topic.startsWith('safe/sensor/'))    return onSensor(topic, payload);       // Parse Sensor
   if (topic === 'safe/alert/event')        return onEvent(payload);               // Parse Event + Format FCM
-  if (topic.startsWith('safe/alert/'))     { currentAlert = payload; return; }    // Parse Alert (store lang)
+  if (topic.startsWith('safe/alert/'))     { const p = String(payload).trim(); if (p==='1'||p==='0') currentAlert = p; else drop('alert/status', `expected 0|1, got "${p.slice(0,16)}"`); return; }
   if (topic === 'safe/system/diagnostics') return onDiagnostics(payload);         // Parse Diagnostics
   if (topic.endsWith('/mode'))             return onMode(payload);                // Store Mode + Filter Drill
 }
@@ -76,30 +85,37 @@ const put = (k, v) =>
 // ── Parse Sensor ── (insert sa bawat z_axis, gamit last-known x/y)
 async function onSensor(topic, payload) {
   const part = topic.split('/')[2];        // x_axis | y_axis | z_axis
-  if      (part === 'x_axis') axis.x = parseFloat(payload);
-  else if (part === 'y_axis') axis.y = parseFloat(payload);
-  else if (part === 'z_axis') axis.z = parseFloat(payload);
+  const v = accel(payload);                // finite number within ±ACCEL_ABS_MAX, else null
+  if (v === null) return drop(`sensor/${part}`, `bad value "${String(payload).slice(0,24)}"`);
+  if      (part === 'x_axis') axis.x = v;
+  else if (part === 'y_axis') axis.y = v;
+  else if (part === 'z_axis') axis.z = v;
   else return;
 
   if (part !== 'z_axis') return;
+  // only write a full, in-range 3-axis sample
+  if (accel(axis.x) === null || accel(axis.y) === null || accel(axis.z) === null)
+    return drop('sensor sample', 'incomplete / out-of-range axes');
 
   await run(
     "INSERT INTO sensor_readings (timestamp, x_ms2, y_ms2, z_ms2, mode) " +
     "VALUES (datetime('now','localtime'), ?, ?, ?, ?)",
-    [axis.x || 0, axis.y || 0, axis.z || 0, currentMode],
+    [axis.x, axis.y, axis.z, currentMode],
     'sensor_readings'
   );
 }
 
 // ── Parse Event (+ FCM) ──
 async function onEvent(payload) {
-  let e; try { e = JSON.parse(payload); } catch { return; }
+  let e; try { e = JSON.parse(payload); } catch { return drop('alert/event', 'invalid JSON'); }
+  if (!e || typeof e !== 'object') return drop('alert/event', 'not an object');
 
-  const px = e.peak_x ?? e.x ?? 0;
-  const py = e.peak_y ?? e.y ?? 0;
-  const pz = e.peak_z ?? e.z ?? 0;
-  const dur = e.duration_s ?? 5.0;
-  const evnum = e.event ?? 0;
+  // Validate BEFORE we log it or fan out an FCM mass alert to every phone.
+  const px = accel(e.peak_x ?? e.x), py = accel(e.peak_y ?? e.y), pz = accel(e.peak_z ?? e.z);
+  if (px === null || py === null || pz === null) return drop('alert/event', 'peak non-numeric / out of range');
+  let dur = num(e.duration_s); if (dur === null) dur = 5.0;
+  if (dur < DUR_MIN || dur > DUR_MAX) return drop('alert/event', `duration ${dur} out of range`);
+  let evnum = num(e.event); evnum = (evnum !== null && evnum >= 0) ? Math.floor(evnum) : 0;
 
   await run(
     "INSERT INTO earthquake_events (timestamp, peak_x, peak_y, peak_z, duration_s, event_num) " +
@@ -125,7 +141,8 @@ async function onEvent(payload) {
 // ── Store Mode + Filter Drill Mode (edge-triggered — 1 FCM kada drill) ──
 let lastMode = 'MONITORING';
 async function onMode(payload) {
-  const newMode = payload.trim();
+  const newMode = String(payload).trim();
+  if (!VALID_MODES.has(newMode)) return drop('system/mode', `unknown mode "${newMode.slice(0,24)}"`);
   const changed = newMode !== lastMode;
   lastMode    = newMode;
   currentMode = newMode;                    // Store Mode
@@ -138,7 +155,8 @@ async function onMode(payload) {
 
 // ── Parse Diagnostics ── (faithful: kasama threshold + confirm_samples)
 async function onDiagnostics(payload) {
-  let d; try { d = JSON.parse(payload); } catch { return; }
+  let d; try { d = JSON.parse(payload); } catch { return drop('system/diagnostics', 'invalid JSON'); }
+  if (!d || typeof d !== 'object') return drop('system/diagnostics', 'not an object');
   const rows = [
     ['esp_ip',          d.ip   || ''],
     ['rssi',            d.rssi ?? 0],
