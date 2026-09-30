@@ -29,12 +29,19 @@ try {
     else     console.log('[DB] Connected →', DB_PATH);
   });
   // Concurrency + latency tuning (5Hz MQTT writes vs 1Hz dashboard reads)
-  db.run('PRAGMA journal_mode=WAL');    // readers don't block the writer
-  db.run('PRAGMA synchronous=NORMAL');  // safe w/ WAL, less fsync stall
-  db.run('PRAGMA busy_timeout=3000');   // wait on a lock instead of throwing SQLITE_BUSY
-  // Finding J — accountability trail (DPA RA 10173)
-  db.run('CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, username TEXT, role TEXT, action TEXT, route TEXT, method TEXT, ip TEXT, detail TEXT)');
-  db.run('CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log(ts)');
+  // Schema + tuning must run in order: serialize() guarantees the audit_log
+  // table exists before its index (avoids a boot-time "no such table" crash),
+  // and each callback swallows errors so a DDL hiccup never kills the process.
+  db.serialize(() => {
+    db.run('PRAGMA journal_mode=WAL');    // readers don't block the writer
+    db.run('PRAGMA synchronous=NORMAL');  // safe w/ WAL, less fsync stall
+    db.run('PRAGMA busy_timeout=3000');   // wait on a lock instead of throwing SQLITE_BUSY
+    // Finding J — accountability trail (DPA RA 10173)
+    db.run('CREATE TABLE IF NOT EXISTS audit_log (id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT, username TEXT, role TEXT, action TEXT, route TEXT, method TEXT, ip TEXT, detail TEXT)',
+      e => { if (e) console.warn('[DB] audit_log create:', e.message); });
+    db.run('CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log(ts)',
+      e => { if (e) console.warn('[DB] audit_log index:', e.message); });
+  });
 } catch(e) {
   console.warn('[DB] sqlite3 not found — run: npm install sqlite3');
 }
