@@ -10,7 +10,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-com
 //   Offline app-shell cache — so SAFE Alert still opens when the
 //   network is down during an earthquake. Bump CACHE to invalidate.
 // ══════════════════════════════════════════
-const CACHE = 'safe-alert-v9';   // v9: audit 3 — no cached live status, sensor-relative labels, guide mode
+const CACHE = 'safe-alert-v10';  // v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
 const SHELL = [
   '/safe-alert/index.html', '/safe-alert/home.html', '/safe-alert/register.html',
   '/safe-alert/iamsafe.html', '/safe-alert/emergency.html', '/safe-alert/history.html',
@@ -117,10 +117,13 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   const url = event.notification.data?.url || '/safe-alert/home.html';
 
-  if (event.action === 'safe') {
-    // Open I Am Safe page
-    event.waitUntil(clients.openWindow('/safe-alert/iamsafe.html'));
-  } else {
-    event.waitUntil(clients.openWindow(url));
-  }
+  const target = event.action === 'safe' ? '/safe-alert/iamsafe.html' : url;
+  // Reuse an open SAFE Alert window instead of stacking a new tab per notification
+  event.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      const win = list.find(c => c.url.includes('/safe-alert/'));
+      if (win) return win.navigate(target).then(c => (c || win).focus()).catch(() => clients.openWindow(target));
+      return clients.openWindow(target);
+    })
+  );
 });

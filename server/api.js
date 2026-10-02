@@ -98,6 +98,12 @@ async function purgeRetention(reason='auto') {
       let ts = null; try { ts = Date.parse(JSON.parse(r.value).timestamp); } catch {}
       if (!ts || ts < cutoff) { await dbRun("DELETE FROM settings WHERE key = ?", [r.key]); out.headcount++; }
     }
+    // 1b) Expired admin sessions (getSession only deletes one when it is re-used)
+    const ss = await dbAll("SELECT key, value FROM settings WHERE key LIKE 'session_%'");
+    for (const r of ss) {
+      let exp = 0; try { exp = JSON.parse(r.value).exp || 0; } catch {}
+      if (!exp || Date.now() > exp) await dbRun("DELETE FROM settings WHERE key = ?", [r.key]);
+    }
     // 2) Raw sensor stream + 3) event log — keep only the last N days
     out.sensor = await dbChanges("DELETE FROM sensor_readings WHERE timestamp < datetime('now','localtime',?)", [`-${RETENTION.SENSOR_DAYS} days`]);
     out.events = await dbChanges("DELETE FROM earthquake_events WHERE timestamp < datetime('now','localtime',?)", [`-${RETENTION.EVENT_DAYS} days`]);
