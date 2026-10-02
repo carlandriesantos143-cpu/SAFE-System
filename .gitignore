@@ -47,3 +47,5 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 ehthumbs.db
+# DB cleanup backups (generated on the VM by server/clean-events.js)
+server/earthquake_events_backup_*.csv
