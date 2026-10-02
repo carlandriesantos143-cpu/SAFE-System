@@ -186,8 +186,9 @@ async function loadBuilding() {
   const assembly = document.getElementById('bld-assembly');
   const sub      = document.getElementById('status-sub');
   if (name)     name.textContent     = data.name     || 'Saint Benedict Hall';
-  if (drrmo)    drrmo.textContent    = data.drrmo    || 'Ground Floor, Room 101';
-  if (assembly) assembly.textContent = data.assembly || 'Open ground, East side of building';
+  // No invented locations — if an admin hasn't set these, say so.
+  if (drrmo)    drrmo.textContent    = data.drrmo    || 'Not set — ask building admin';
+  if (assembly) assembly.textContent = data.assembly || 'Not set — ask building admin';
   if (sub)      sub.textContent      = `${data.name || 'Saint Benedict Hall'} · ${profile?.floor || '—'}`;
 }
 

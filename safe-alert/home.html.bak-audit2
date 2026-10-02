@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SAFE Alert — Home</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<meta name="theme-color" content="#1A1D3B"/>
+<link rel="stylesheet" href="safe-alert.css"/>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+
+<!-- Header -->
+<div class="page-header navy">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <div style="font-family:var(--font-mono);font-size:14px;font-weight:700;letter-spacing:1px;">SAFE</div>
+    <div style="background:rgba(255,255,255,0.15);padding:4px 12px;border-radius:12px;font-size:10px;font-weight:600;" id="node-badge">SAFE_NODE_01</div>
+  </div>
+  <div style="background:rgba(255,255,255,0.1);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;">
+    <div class="sdot" id="status-dot"></div>
+    <div>
+      <div style="font-size:16px;font-weight:600;" id="status-text">Connecting...</div>
+      <div style="font-size:11px;opacity:.65;margin-top:2px;" id="status-sub">Saint Benedict Hall</div>
+    </div>
+  </div>
+</div>
+
+<!-- Content -->
+<div class="content">
+
+  <!-- Last event -->
+  <div class="section-label">Last Event</div>
+  <div class="card" id="last-event-card">
+    <div class="flex-between" style="margin-bottom:8px;">
+      <div class="flex gap-8">
+        <div class="ic ic-sm ic-amber"><i data-lucide="activity"></i></div>
+        <span style="font-size:13px;font-weight:600;" id="event-num">—</span>
+      </div>
+      <span class="badge badge-slate" id="event-intensity">—</span>
+    </div>
+    <div class="flex-between">
+      <span class="fs-12 text-slate" id="event-time">—</span>
+      <span class="fs-13 fw-700 text-navy" id="event-peak">—</span>
+    </div>
+  </div>
+
+  <!-- Quick actions -->
+  <div class="section-label">Quick Actions</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="Nav.go('alert')">
+      <div class="ic ic-md ic-red" style="margin:0 auto 8px;"><i data-lucide="shield-alert"></i></div>
+      <div style="font-size:12px;font-weight:600;">Duck Cover Hold</div>
+      <div class="fs-10 text-slate mt-4">Safety guide</div>
+    </div>
+    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="Nav.go('emergency')">
+      <div class="ic ic-md ic-navy" style="margin:0 auto 8px;"><i data-lucide="phone-call"></i></div>
+      <div style="font-size:12px;font-weight:600;">Emergency</div>
+      <div class="fs-10 text-slate mt-4">Contacts</div>
+    </div>
+    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="Nav.go('exit')">
+      <div class="ic ic-md ic-slate" style="margin:0 auto 8px;"><i data-lucide="map"></i></div>
+      <div style="font-size:12px;font-weight:600;">Exit Map</div>
+      <div class="fs-10 text-slate mt-4">Evacuation route</div>
+    </div>
+    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="Nav.go('iamsafe')">
+      <div class="ic ic-md ic-green" style="margin:0 auto 8px;"><i data-lucide="user-check"></i></div>
+      <div style="font-size:12px;font-weight:600;">I Am Safe</div>
+      <div class="fs-10 text-slate mt-4">Headcount</div>
+    </div>
+  </div>
+
+  <!-- Profile info -->
+  <div class="section-label">Your Profile</div>
+  <div class="card">
+    <div class="flex gap-12" style="margin-bottom:10px;">
+      <div class="ic ic-sm ic-navy"><i data-lucide="user"></i></div>
+      <div>
+        <div style="font-size:13px;font-weight:600;" id="profile-name">—</div>
+        <div class="fs-10 text-slate" id="profile-meta">—</div>
+      </div>
+    </div>
+    <div class="flex gap-12">
+      <div class="ic ic-sm ic-slate"><i data-lucide="building-2"></i></div>
+      <div>
+        <div style="font-size:12px;font-weight:600;" id="bld-name">Saint Benedict Hall</div>
+        <div class="fs-10 text-slate" id="profile-floor">—</div>
+      </div>
+    </div>
+    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <button onclick="editProfile()" style="background:none;border:none;color:var(--slate);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;">
+          <i data-lucide="edit-3" style="width:13px;height:13px;stroke:var(--slate);"></i>Edit profile
+        </button>
+        <button onclick="deleteMyData()" style="background:none;border:none;color:var(--red,#e24b4a);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;">
+          <i data-lucide="trash-2" style="width:13px;height:13px;stroke:var(--red,#e24b4a);"></i>Delete my data
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Building info -->
+  <div class="section-label">Building Info</div>
+  <div class="card">
+    <div class="flex gap-12" style="margin-bottom:10px;">
+      <div class="ic ic-sm ic-navy"><i data-lucide="map-pin"></i></div>
+      <div>
+        <div style="font-size:12px;font-weight:600;">DRRMO Office</div>
+        <div class="fs-10 text-slate" id="bld-drrmo">Loading...</div>
+      </div>
+    </div>
+    <div class="flex gap-12">
+      <div class="ic ic-sm ic-slate"><i data-lucide="info"></i></div>
+      <div>
+        <div style="font-size:12px;font-weight:600;">Assembly Area</div>
+        <div class="fs-10 text-slate" id="bld-assembly">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom nav -->
+<nav class="bnav">
+  <a class="bni on" id="nav-home" href="home.html"><i data-lucide="home"></i>Home</a>
+  <a class="bni" id="nav-history" href="history.html"><i data-lucide="clock"></i>History</a>
+  <a class="bni" id="nav-iamsafe" href="iamsafe.html"><i data-lucide="user-check"></i>I'm Safe</a>
+  <a class="bni" id="nav-emergency" href="emergency.html"><i data-lucide="phone-call"></i>Emergency</a>
+</nav>
+
+<script src="safe-alert.js"></script>
+<script>
+Nav.requireProfile();
+
+setInterval(() => {
+  const el = document.getElementById('time');
+  if (el) el.textContent = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+}, 1000);
+
+// Load profile
+const profile = Profile.get();
+if (profile) {
+  document.getElementById('profile-name').textContent  = profile.name;
+  document.getElementById('profile-meta').textContent  = `${profile.student_id} · ${profile.role} · ${profile.department}`;
+  document.getElementById('profile-floor').textContent = profile.floor;
+}
+
+function editProfile() {
+  // Keep the existing data and pre-fill the form (see register.html EDIT_MODE)
+  sessionStorage.setItem('safe_edit', '1');
+  Nav.go('register');
+}
+
+// RA 10173 — right to erasure: occupant deletes their own data (server + this device)
+async function deleteMyData() {
+  if (!confirm('Delete your SAFE profile and all your data (name, ID, contact) from the building system and this device? You can register again anytime.')) return;
+  const clearLocal = () => {
+    try {
+      Profile.clear();
+      localStorage.removeItem(DeviceToken.KEY);
+      localStorage.removeItem('safe_confirmed_event');
+      localStorage.removeItem('safe_pending_register');
+      localStorage.removeItem('safe_fcm_token');
+      sessionStorage.clear();
+    } catch (e) {}
+  };
+  try {
+    const res = await API.post('/pwa/forget', { device_token: DeviceToken.get() });
+    clearLocal();
+    window.location.href = 'register.html?erased=1';
+  } catch (e) {
+    // Offline: still erase locally; the server copy clears on next admin all-clear / retention purge.
+    clearLocal();
+    window.location.href = 'register.html?erased=1';
+  }
+}
+
+// Load building info from API
+async function loadBuilding() {
+  const data = await API.get('/manage/building');
+  if (!data) return;
+  const name     = document.getElementById('bld-name');
+  const drrmo    = document.getElementById('bld-drrmo');
+  const assembly = document.getElementById('bld-assembly');
+  const sub      = document.getElementById('status-sub');
+  if (name)     name.textContent     = data.name     || 'Saint Benedict Hall';
+  if (drrmo)    drrmo.textContent    = data.drrmo    || 'Ground Floor, Room 101';
+  if (assembly) assembly.textContent = data.assembly || 'Open ground, East side of building';
+  if (sub)      sub.textContent      = `${data.name || 'Saint Benedict Hall'} · ${profile?.floor || '—'}`;
+}
+
+// Status update
+function updateStatus(data) {
+  const sensor = data?.sensor;
+  const online = sensor?.online;
+  const mode   = sensor?.mode || '—';
+  const lastEv = data?.alert?.last_event;
+  const dot    = document.getElementById('status-dot');
+  const txt    = document.getElementById('status-text');
+
+  if (online) {
+    dot.style.animation  = '';   // restore the pulse if we were offline before
+    dot.style.background = mode === 'EARTHQUAKE' ? 'var(--red)'
+                         : mode === 'DRILL'       ? 'var(--amber)'
+                         : 'var(--green)';
+    txt.textContent = mode === 'EARTHQUAKE' ? 'EARTHQUAKE DETECTED'
+                    : mode === 'DRILL'       ? 'Drill Mode Active'
+                    : mode === 'CALIBRATING' ? 'Calibrating...'
+                    : 'Monitoring Active';
+  } else {
+    dot.style.background = 'var(--slate)';
+    dot.style.animation  = 'none';
+    txt.textContent      = 'Offline';
+  }
+
+  if (lastEv) {
+    const peak = Math.max(
+      Math.abs(lastEv.peak_x || 0),
+      Math.abs(lastEv.peak_y || 0),
+      Math.abs(lastEv.peak_z || 0)
+    );
+    const { label, cls } = intensityLabel(peak);
+    document.getElementById('event-num').textContent   = `Event #${lastEv.event_num || lastEv.id}`;
+    document.getElementById('event-peak').textContent  = `${peak.toFixed(2)} m/s²`;
+    document.getElementById('event-time').textContent  = timeAgo(lastEv.timestamp);
+    const badge = document.getElementById('event-intensity');
+    badge.textContent = label;
+    badge.className   = `badge ${cls}`;
+  }
+}
+
+// Init
+loadBuilding();
+StatusPoller.start(updateStatus);
+initFCM();
+lucide.createIcons();
+</script>
+</body>
+</html>

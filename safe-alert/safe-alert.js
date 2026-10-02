@@ -222,6 +222,9 @@ _lastMode: sessionStorage.getItem('safe_last_mode') || null,
   async poll(onUpdate) {
     const data = await API.get('/overview');
     if (!data) return;
+    // A mode from a node that stopped reporting is history, not live state.
+    // Without this, a stale EARTHQUAKE row keeps bouncing occupants to the alert screen.
+    if (data.sensor && !data.sensor.online) data.sensor.mode = null;
     onUpdate(data);
     this._checkModeChange(data.sensor?.mode);
   },

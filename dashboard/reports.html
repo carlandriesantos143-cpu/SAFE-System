@@ -279,7 +279,7 @@ function doLogout(){
               py.toFixed(3),
               pz.toFixed(3),
               combined.toFixed(3),
-              parseFloat(e.duration_s || 0).toFixed(1),
+              e.duration_s != null ? parseFloat(e.duration_s).toFixed(1) : '',
               peis(combined),
             ]);
           });
@@ -303,9 +303,12 @@ function doLogout(){
           const peak = filtered.length
             ? Math.max(...filtered.map(e => Math.max(e.peak_x || 0, e.peak_y || 0, e.peak_z || 0)))
             : 0;
-          const avgDur = filtered.length
-            ? (filtered.reduce((s, e) => s + (e.duration_s || 0), 0) / filtered.length).toFixed(1)
+          const timed  = filtered.filter(e => e.duration_s != null);   // events with a measured duration
+          const avgDur = timed.length
+            ? (timed.reduce((s, e) => s + (+e.duration_s), 0) / timed.length).toFixed(1)
             : '—';
+          const cfgNow    = await fetch(`${API}/settings`).then(r => r.json()).catch(() => ({}));
+          const nodeLabel = cfgNow.node_id || '—';
 
           // Header bar
           doc.setFillColor(...purple);
@@ -317,7 +320,7 @@ function doLogout(){
           doc.text('Smart Earthquake Response System', 14, 17);
           doc.setFontSize(8);
           doc.text('Earthquake Activity Report', 14, 23);
-          doc.text('SAFE_NODE_01', W - 14, 15, { align: 'right' });
+          doc.text(nodeLabel, W - 14, 15, { align: 'right' });
           doc.text(`Generated: ${new Date().toLocaleString()}`, W - 14, 21, { align: 'right' });
 
           // Period bar
@@ -373,7 +376,7 @@ function doLogout(){
                   (e.peak_x || 0).toFixed(3),
                   (e.peak_y || 0).toFixed(3),
                   (e.peak_z || 0).toFixed(3),
-                  (e.duration_s || 0).toFixed(1),
+                  e.duration_s != null ? (+e.duration_s).toFixed(1) : '—',
                 ]),
                 headStyles: { fillColor: purple, textColor: [255,255,255], fontSize: 8, fontStyle: 'bold' },
                 bodyStyles: { fontSize: 8, textColor: [26,26,26] },
@@ -397,9 +400,9 @@ function doLogout(){
                 margin: { left: 14, right: 14 },
                 head: [['Parameter', 'Value']],
                 body: [
-                  ['Detection Threshold', (settings.threshold || '1.5') + ' m/s²'],
-                  ['Confirm Samples',     settings.confirm_samples || '3'],
-                  ['Node ID',             settings.node_id || 'SAFE_NODE_01'],
+                  ['Detection Threshold', settings.threshold ? settings.threshold + ' m/s²' : '—'],
+                  ['Sustained Shake',     settings.sustained_shake ? settings.sustained_shake + ' s' : '—'],
+                  ['Node ID',             settings.node_id || '—'],
                   ['Broker IP',           settings.broker_ip || '—'],
                   ['ESP32 IP',            settings.esp_ip || '—'],
                   ['SSID',                settings.ssid || '—'],
@@ -431,7 +434,7 @@ function doLogout(){
           // Update preview
           document.getElementById('preview').style.display = 'block';
           document.getElementById('preview-sub').textContent =
-            `${from} – ${to} · SAFE_NODE_01 · ${filtered.length} events · Peak ${peak.toFixed(2)} m/s²`;
+            `${from} – ${to} · ${nodeLabel} · ${filtered.length} events · Peak ${peak.toFixed(2)} m/s²`;
           document.getElementById('preview-note').textContent = filtered.length
             ? `All events within PHIVOLCS ${peis(peak)}.`
             : 'No events in this period.';

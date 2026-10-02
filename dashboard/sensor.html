@@ -75,7 +75,7 @@
         <tr><td>Baseline Y</td><td id="cal-y">—</td></tr>
         <tr><td>Baseline Z</td><td id="cal-z">—</td></tr>
         <tr><td>Threshold</td><td id="cal-threshold">—</td></tr>
-        <tr><td>Confirm samples</td><td id="cal-confirm">—</td></tr>
+        <tr><td>Sustained shake</td><td id="cal-confirm">—</td></tr>
       </table>
     </div>
   </div>
@@ -193,67 +193,78 @@ function setOffline() {
     </div>`;
 }
 
-function setOnline(d, evtCount) {
-  document.getElementById('offline-banner').style.display = 'none';
+// Firmware compile-time constants (firmware/include/config.h). Shown as CONFIG, never as a live check.
+const FW_CONFIG = { i2c: '0x53', rate: '100 Hz (BW_RATE 0x0A)', range: '±2g full-res (DATA_FORMAT 0x08)',
+                    scale: '3.9 mg / LSB', core1: 'SensorTask (prio 5)', core0: 'MqttTask (prio 3)' };
+const dash = v => (v === null || v === undefined || v === '') ? '—' : v;
+const cfg  = v => `${v} <span style="color:#97a3b8;font-size:10px;">config.h</span>`;
+const notReported = '<span style="color:#97a3b8;">— not reported by firmware</span>';
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-  // ADXL345 — known from firmware constants
-  document.getElementById('adxl-conn').className = 'badge green';
-  document.getElementById('adxl-conn-text').textContent = 'Online';
-  document.getElementById('adxl-devid').textContent = '0xE5 ✓';
-  document.getElementById('adxl-i2c-addr').textContent = '0x53';
-  document.getElementById('adxl-rate').textContent = '100 Hz';
-  document.getElementById('adxl-range').textContent = '±2g full-resolution';
-  document.getElementById('adxl-scale').textContent = '3.9 mg / LSB';
-  document.getElementById('adxl-errors').textContent = '0 errors';
-
-  // Calibration
-  document.getElementById('cal-badge').className = 'badge green';
-  document.getElementById('cal-text').textContent = 'Calibrated';
-  document.getElementById('cal-samples').textContent = '100';
-  document.getElementById('cal-time').textContent = 'This session';
-  document.getElementById('cal-x').textContent = d.baseline_x ? d.baseline_x + ' LSB' : 'From firmware';
-  document.getElementById('cal-y').textContent = d.baseline_y ? d.baseline_y + ' LSB' : 'From firmware';
-  document.getElementById('cal-z').textContent = d.baseline_z ? d.baseline_z + ' LSB' : 'From firmware';
-  document.getElementById('cal-threshold').textContent = d.threshold ? d.threshold + ' m/s²' : '1.5 m/s²';
-  document.getElementById('cal-confirm').textContent = d.confirm_samples ? d.confirm_samples + ' samples' : '3 samples';
-
-  // Network — from diagnostics (saved by Node-RED from safe/system/diagnostics)
-  document.getElementById('wifi-badge').className = 'badge green';
-  document.getElementById('wifi-text').textContent = 'Connected';
-  document.getElementById('mqtt-badge').className = 'badge green';
-  document.getElementById('mqtt-text').textContent = 'Connected';
-  document.getElementById('wifi-ssid').textContent = d.ssid || 'Connected';
-  document.getElementById('esp-ip').textContent = d.esp_ip || 'Connected';
-  document.getElementById('broker-addr').textContent = `${d.broker_ip || '192.168.1.7'}:${d.mqtt_port || '1883'}`;
-
-  if (d.rssi) {
-    document.getElementById('wifi-rssi').textContent = `${d.rssi} dBm`;
-    document.getElementById('wifi-fill').style.width = rssiBar(d.rssi) + '%';
+function setOnline(d, evts) {
+  const $ = id => document.getElementById(id);
+  $('offline-banner').style.display = 'none';
+  const live = d.diag_live;
+  // ADXL345 — "Online" means readings are arriving (≤15 s), which requires the I²C read path to work.
+  $('adxl-conn').className = 'badge green';
+  $('adxl-conn-text').textContent = 'Streaming';
+  $('adxl-devid').innerHTML   = d.devid ? esc(d.devid) : notReported;
+  $('adxl-i2c-addr').innerHTML = cfg(FW_CONFIG.i2c);
+  $('adxl-rate').innerHTML     = cfg(FW_CONFIG.rate);
+  $('adxl-range').innerHTML    = cfg(FW_CONFIG.range);
+  $('adxl-scale').innerHTML    = cfg(FW_CONFIG.scale);
+  $('adxl-errors').innerHTML   = d.i2c_errors != null ? d.i2c_errors + ' errors' : notReported;
+  // Calibration — only what the device reported
+  const hasBase = d.baseline_x != null && d.baseline_y != null && d.baseline_z != null;
+  $('cal-badge').className = 'badge ' + (hasBase ? 'green' : 'grey');
+  $('cal-text').textContent = hasBase ? 'Baseline reported' : 'Not reported';
+  $('cal-time').innerHTML    = notReported;
+  $('cal-samples').innerHTML = d.cal_samples != null ? d.cal_samples : cfg('100');
+  $('cal-x').innerHTML = d.baseline_x != null ? d.baseline_x + ' LSB' : notReported;
+  $('cal-y').innerHTML = d.baseline_y != null ? d.baseline_y + ' LSB' : notReported;
+  $('cal-z').innerHTML = d.baseline_z != null ? d.baseline_z + ' LSB' : notReported;
+  $('cal-threshold').textContent = d.threshold != null ? d.threshold + ' m/s²' : '—';
+  $('cal-confirm').textContent   = d.sustained_shake != null ? `${d.sustained_shake} s sustained` : '—';
+  // Network — MQTT is provably up (telemetry is arriving); Wi-Fi details only if reported
+  $('mqtt-badge').className = 'badge green'; $('mqtt-text').textContent = 'Connected';
+  $('wifi-badge').className = 'badge green'; $('wifi-text').textContent = 'Connected';
+  $('wifi-ssid').innerHTML = d.ssid ? esc(d.ssid) : notReported;
+  $('esp-ip').innerHTML    = d.esp_ip ? esc(d.esp_ip) : notReported;
+  $('broker-addr').textContent = `${dash(d.broker_ip)}:${dash(d.mqtt_port)}`;
+  if (d.rssi != null) {
+    $('wifi-rssi').textContent = `${d.rssi} dBm`;
+    $('wifi-fill').style.width = rssiBar(d.rssi) + '%';
   } else {
-    document.getElementById('wifi-rssi').textContent = 'Connected';
-    document.getElementById('wifi-fill').style.width = '60%';
+    $('wifi-rssi').innerHTML = notReported;
+    $('wifi-fill').style.width = '0%';
   }
-
   // Firmware
-  document.getElementById('fw-version').textContent = d.fw_version || 'v1.2';
-  document.getElementById('fw-mcu').textContent = 'ESP32 Dual-Core';
-  document.getElementById('fw-core1').textContent = 'SensorTask (priority 5)';
-  document.getElementById('fw-core0').textContent = 'MqttTask (priority 3)';
-  document.getElementById('fw-heap').textContent = d.free_heap ? parseInt(d.free_heap).toLocaleString() + ' bytes' : 'Connected';
-  document.getElementById('fw-uptime').textContent = d.uptime ? fmtUptime(parseInt(d.uptime)) : 'Connected';
-  document.getElementById('fw-events').textContent = evtCount;
+  $('fw-version').innerHTML = d.fw_version ? esc(d.fw_version) : notReported;
+  $('fw-mcu').innerHTML     = cfg('ESP32-WROOM-32 dual-core');
+  $('fw-core1').innerHTML   = cfg(FW_CONFIG.core1);
+  $('fw-core0').innerHTML   = cfg(FW_CONFIG.core0);
+  $('fw-heap').innerHTML    = d.free_heap != null ? d.free_heap.toLocaleString() + ' bytes' : notReported;
+  $('fw-uptime').textContent = d.uptime != null ? fmtUptime(d.uptime) : '—';
+  $('fw-events').textContent = evts.length;
 
-  // System log
-  const now = new Date();
-  const ts = (offset) => new Date(now - offset * 1000).toTimeString().slice(0,8);
-  document.getElementById('log-container').innerHTML = `
-    <div class="log-entry"><span class="log-time">${ts(6)}</span><span class="log-level info">INFO</span><span class="log-msg">ADXL345 OK — DEVID=0xE5, 100Hz, ±2g full-res, 3.9mg/LSB</span></div>
-    <div class="log-entry"><span class="log-time">${ts(4)}</span><span class="log-level info">INFO</span><span class="log-msg">Calibration complete — 100 samples averaged, baseline stored</span></div>
-    <div class="log-entry"><span class="log-time">${ts(2)}</span><span class="log-level info">INFO</span><span class="log-msg">WiFi connected — IP ${d.esp_ip || '—'}, RSSI ${d.rssi || '—'} dBm</span></div>
-    <div class="log-entry"><span class="log-time">${ts(1)}</span><span class="log-level info">INFO</span><span class="log-msg">MQTT broker connected — ${d.broker_ip || '192.168.1.7'}:${d.mqtt_port || '1883'}, subscribed to safe/cmd/#</span></div>
-    <div class="log-entry"><span class="log-time">${ts(0)}</span><span class="log-level ready">READY</span><span class="log-msg">System armed — threshold ${d.threshold || 1.5} m/s², confirm samples: ${d.confirm_samples || 3}</span></div>`;
+  // System log — built ONLY from real, timestamped records (no synthesized entries)
+  const rows = [];
+  if (d.last_heartbeat_s != null)
+    rows.push({ age: d.last_heartbeat_s, lvl: 'info', msg: `Heartbeat received — node uptime ${d.uptime != null ? fmtUptime(d.uptime) : '—'}` });
+  if (d.diag_age_s != null)
+    rows.push({ age: d.diag_age_s, lvl: live ? 'info' : 'warn', msg: `Diagnostics packet${live ? '' : ' (stale)'} — RSSI ${dash(d.rssi)} dBm, heap ${dash(d.free_heap)} B` });
+  evts.slice(0, 5).forEach(e => {
+    const pk = Math.max(+e.peak_x||0, +e.peak_y||0, +e.peak_z||0).toFixed(2);
+    const age = Math.floor((Date.now() - new Date(String(e.timestamp).replace(' ','T')).getTime()) / 1000);
+    rows.push({ age, lvl: 'alert', msg: `Earthquake event #${esc(e.event_num ?? e.id)} — peak ${pk} m/s², ${e.duration_s != null ? (+e.duration_s).toFixed(1) + ' s' : 'duration —'}` });
+  });
+  rows.sort((a, b) => a.age - b.age);
+  const lvlCls = { info: 'info', warn: 'info', alert: 'ready' };
+  $('log-container').innerHTML = rows.length ? rows.map(r => {
+    const t = new Date(Date.now() - r.age * 1000);
+    return `<div class="log-entry"><span class="log-time">${t.toLocaleDateString('en-CA')} ${t.toTimeString().slice(0,8)}</span><span class="log-level ${lvlCls[r.lvl]}">${r.lvl.toUpperCase()}</span><span class="log-msg">${r.msg}</span></div>`;
+  }).join('') : '<div class="no-data" style="padding:20px;">No device log records yet.</div>';
 }
-
 async function refresh() {
   try {
     const [diag, evts] = await Promise.all([
@@ -262,7 +273,7 @@ async function refresh() {
     ]);
 
     if (diag.online) {
-      setOnline(diag, evts.length);
+      setOnline(diag, Array.isArray(evts) ? evts : []);
     } else {
       setOffline();
     }

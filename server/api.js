@@ -250,6 +250,22 @@ async function getSettings() {
   return s;
 }
 
+// ── Settings exposure (audit 2) ─────────────────────────────────────────────
+// The settings table also stores sessions, device tokens, occupant PII and admin hashes.
+// Only these keys may ever leave the server via GET /api/settings.
+const CONFIG_KEYS = ['threshold','confirm_samples','alert_duration','sustained_shake',
+  'node_id','broker_ip','mqtt_port'];
+// Device-reported diagnostics (written only by mqtt-client.js, never by the UI).
+const DIAG_KEYS = ['esp_ip','rssi','free_heap','uptime','uptime_ts','fw_version','ssid',
+  'baseline_x','baseline_y','baseline_z','cal_samples','i2c_errors','devid','diag_ts','esp_link'];
+async function getConfigSettings() {
+  const all = await getSettings(); const out = {};
+  for (const k of [...CONFIG_KEYS, ...DIAG_KEYS]) if (all[k] !== undefined && all[k] !== '') out[k] = all[k];
+  return out;
+}
+const DIAG_STALE_MS = 60000;   // diagnostics older than this are reported as stale, not live
+function ageMs(ts) { const t = parseInt(ts); return Number.isFinite(t) ? Date.now() - t : null; }
+
 async function isOnline() {
   const rows = await dbAll('SELECT timestamp FROM sensor_readings ORDER BY id DESC LIMIT 1');
   if (!rows.length) return false;
@@ -297,6 +313,7 @@ function requiredRole(route, method) {
     [/^\/api\/fcm\/notify$/,           'POST',   'buildingadmin'],
     [/^\/api\/(overview|events|diagnostics|settings)$/, 'GET', 'buildingadmin'],
     [/^\/api\/events\/stats$/,         'GET',    'buildingadmin'],
+    [/^\/api\/sensor\/(latest|history)$/, 'GET',  'buildingadmin'],   // telemetry for DRRMO (was falling through to superadmin)
     [/^\/api\/settings$/,              'POST',   'superadmin'],
     [/^\/api\/cmd\/(calibrate|restart|wifi_reset)$/, 'POST', 'superadmin'],
     [/^\/api\/auth\/(change|users)/,   null,     'superadmin'],
@@ -477,12 +494,20 @@ async function api(req, res, route) {
     let lastPing   = null;
     if (latest) {
       const diff = Math.floor((Date.now() - new Date(latest.timestamp.replace(' ','T')).getTime()) / 1000);
-      lastPing = diff < 60 ? `${diff}s ago` : `${Math.floor(diff/60)}m ago`;
+      lastPing = diff < 60 ? `${diff}s ago` : diff < 3600 ? `${Math.floor(diff/60)}m ago`
+               : diff < 86400 ? `${Math.floor(diff/3600)}h ago` : `${Math.floor(diff/86400)}d ago`;
     }
     return json(res, {
       sensor: { online, last_ping: lastPing, mode: latest?.mode||null, x: latest?.x_ms2??null, y: latest?.y_ms2??null, z: latest?.z_ms2??null, timestamp: latest?.timestamp||null },
-      stats:  { total_events: evtRow?.total||0, last_event_date: evtRow?.last_ts||null, uptime: settings.uptime||Math.floor(process.uptime()) },
-      alert:  { active: latest?.mode==='EARTHQUAKE', last_event: lastEv||null },
+      stats:  {
+        total_events: evtRow?.total||0, last_event_date: evtRow?.last_ts||null,
+        // ESP32 uptime from safe/system/heartbeat, extrapolated from when it was received; null if not live
+        uptime: (online && settings.uptime && ageMs(settings.uptime_ts) !== null)
+          ? parseInt(settings.uptime) + Math.floor(ageMs(settings.uptime_ts)/1000) : null,
+        server_uptime: Math.floor(process.uptime()),
+      },
+      // A stale EARTHQUAKE row must never keep the alarm "active" after the node goes silent.
+      alert:  { active: online && latest?.mode==='EARTHQUAKE', last_event: lastEv||null },
     });
   }
 
@@ -494,8 +519,27 @@ async function api(req, res, route) {
 
   // GET /api/sensor/history
   if (route.startsWith('/api/sensor/history')) {
-    const u     = new URL('http://x'+req.url);
-    const limit = parseInt(u.searchParams.get('limit')||'60');
+    const u    = new URL('http://x'+req.url);
+    const secs = parseInt(u.searchParams.get('secs'));
+    if (Number.isFinite(secs) && secs > 0) {
+      // Time-window mode: every reading in the last N seconds (max 1 h), downsampled to ≤ maxPts
+      const win    = Math.min(secs, 3600);
+      const maxPts = Math.min(Math.max(parseInt(u.searchParams.get('points')) || 600, 60), 1200);
+      const rows = await dbAll(
+        "SELECT id, timestamp, x_ms2, y_ms2, z_ms2, mode FROM sensor_readings " +
+        "WHERE timestamp >= datetime('now','localtime', ?) ORDER BY id ASC", [`-${win} seconds`]);
+      if (rows.length <= maxPts) return json(res, rows);
+      // keep the max-|value| sample per bucket so quake spikes are never averaged away
+      const step = rows.length / maxPts, out = [];
+      for (let i = 0; i < maxPts; i++) {
+        const b = rows.slice(Math.floor(i*step), Math.floor((i+1)*step));
+        out.push(b.reduce((m, r) => Math.max(Math.abs(r.x_ms2),Math.abs(r.y_ms2),Math.abs(r.z_ms2)) >
+                                    Math.max(Math.abs(m.x_ms2),Math.abs(m.y_ms2),Math.abs(m.z_ms2)) ? r : m));
+      }
+      return json(res, out);
+    }
+    let limit = parseInt(u.searchParams.get('limit'));
+    limit = Number.isFinite(limit) ? Math.min(Math.max(limit, 1), 1800) : 60;
     const rows  = await dbAll('SELECT * FROM sensor_readings ORDER BY id DESC LIMIT ?', [limit]);
     return json(res, rows.reverse());
   }
@@ -514,14 +558,16 @@ async function api(req, res, route) {
 
   // GET /api/settings
   if (route === '/api/settings' && req.method === 'GET') {
-    return json(res, await getSettings());
+    return json(res, await getConfigSettings());   // never sessions, tokens, PII or password hashes
   }
 
   // POST /api/settings
   if (route === '/api/settings' && req.method === 'POST') {
     const body = JSON.parse(await readBody(req));
-    for (const [k,v] of Object.entries(body))
-      await dbRun('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)', [k,v]);
+    for (const [k,v] of Object.entries(body)) {
+      if (!CONFIG_KEYS.includes(k)) continue;        // cannot overwrite user_*, session_*, occupant_* …
+      await dbRun('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)', [k, String(v)]);
+    }
     try {
       if (body.threshold)       await mqttPublish('safe/cmd/threshold', body.threshold);
       if (body.confirm_samples) await mqttPublish('safe/cmd/confirm_samples', body.confirm_samples);
@@ -535,22 +581,41 @@ async function api(req, res, route) {
   if (route === '/api/diagnostics') {
     const s      = await getSettings();
     const online = await isOnline();
+    const diagAge  = ageMs(s.diag_ts);
+    const diagLive = online && diagAge !== null && diagAge < DIAG_STALE_MS;
+    const upAge    = ageMs(s.uptime_ts);
+    const int = v => { const n = parseInt(v); return Number.isFinite(n) ? n : null; };
+    const flt = v => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
+    // Device-reported fields are returned ONLY when the ESP32 sent them recently.
+    // Otherwise null → UI shows "—" (no stale or invented values presented as live).
+    const dv = v => diagLive ? (v ?? null) : null;
     return json(res, {
       online,
-      esp_ip:          s.esp_ip          || null,
-      rssi:            s.rssi            ? parseInt(s.rssi) : null,
-      free_heap:       s.free_heap       ? parseInt(s.free_heap) : null,
-      uptime:          s.uptime          ? parseInt(s.uptime) : null,
-      fw_version:      s.fw_version      || 'v1.2',
-      threshold:       s.threshold       ? parseFloat(s.threshold) : 1.5,
-      confirm_samples: s.confirm_samples ? parseInt(s.confirm_samples) : 3,
-      broker_ip:       s.broker_ip       || BROKER,
-      mqtt_port:       s.mqtt_port       || String(BROKER_PORT),
-      node_id:         s.node_id         || 'SAFE_NODE_01',
-      ssid:            s.ssid            || null,
-      baseline_x:      s.baseline_x      || null,
-      baseline_y:      s.baseline_y      || null,
-      baseline_z:      s.baseline_z      || null,
+      diag_live:       diagLive,
+      diag_age_s:      diagAge !== null ? Math.floor(diagAge/1000) : null,
+      esp_ip:          dv(s.esp_ip || null),
+      rssi:            dv(int(s.rssi)),
+      free_heap:       dv(int(s.free_heap)),
+      ssid:            dv(s.ssid || null),
+      fw_version:      dv(s.fw_version || null),
+      baseline_x:      dv(int(s.baseline_x)),
+      baseline_y:      dv(int(s.baseline_y)),
+      baseline_z:      dv(int(s.baseline_z)),
+      cal_samples:     dv(int(s.cal_samples)),
+      i2c_errors:      dv(int(s.i2c_errors)),
+      devid:           dv(s.devid || null),
+      // uptime comes from the 5 s heartbeat, which current firmware already publishes
+      uptime:          (online && int(s.uptime) !== null && upAge !== null)
+                         ? int(s.uptime) + Math.floor(upAge/1000) : null,
+      last_heartbeat_s: upAge !== null ? Math.floor(upAge/1000) : null,
+      // configured values (what the server last sent to the node)
+      threshold:       flt(s.threshold),
+      sustained_shake: int(s.sustained_shake),
+      alert_duration:  int(s.alert_duration),
+      confirm_samples: int(s.confirm_samples),
+      broker_ip:       BROKER,                 // the broker this server actually uses
+      mqtt_port:       String(BROKER_PORT),
+      node_id:         s.node_id || null,
     });
   }
 
@@ -846,8 +911,8 @@ async function api(req, res, route) {
     const info = rows[0]?.value ? JSON.parse(rows[0].value) : {
       name:     'Saint Benedict Hall',
       address:  '',
-      drrmo:    'Ground Floor, Room 101',
-      assembly: 'Open ground area, East side of building',
+      drrmo:    '',      // must be set by an admin in Manage — never invent a location
+      assembly: '',
     };
     return json(res, info);
   }
@@ -864,11 +929,9 @@ async function api(req, res, route) {
   if (route === '/api/manage/contacts' && req.method === 'GET') {
     const rows = await dbAll("SELECT value FROM settings WHERE key='contacts'");
     const contacts = rows[0]?.value ? JSON.parse(rows[0].value) : [
-      { id:1, name:'Emergency Hotline',         number:'911',            type:'national', icon:'alert-triangle' },
-      { id:2, name:'Philippine Red Cross',      number:'143',            type:'national', icon:'heart'          },
-      { id:3, name:'Bureau of Fire Protection', number:'160',            type:'national', icon:'flame'          },
-      { id:4, name:'Building Admin',            number:'(02) 8123-4567', type:'building', icon:'building-2'     },
-      { id:5, name:'Local DRRMO',               number:'(02) 8765-4321', type:'building', icon:'shield'         },
+      // Only the national emergency hotline is safe to assume. Building / DRRMO numbers
+      // must be entered by an admin in Manage — a placeholder number here could be dialled in a real emergency.
+      { id:1, name:'National Emergency Hotline', number:'911', type:'national', icon:'alert-triangle' },
     ];
     return json(res, contacts);
   }

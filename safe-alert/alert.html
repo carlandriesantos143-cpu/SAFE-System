@@ -163,9 +163,10 @@ async function loadEvent() {
   const lastEv = data.alert?.last_event;
   const sensor = data.sensor;
 
-  if (sensor?.timestamp) {
+  // Event time = when the EVENT was logged (not the latest 5 Hz reading)
+  if (lastEv?.timestamp) {
     document.getElementById('event-ts').textContent =
-      `${formatTs(sensor.timestamp)} · SAFE_NODE_01`;
+      `${formatTs(lastEv.timestamp)} · ${SAFE_CONFIG.NODE_ID}`;
   }
 
   if (lastEv) {
@@ -191,9 +192,10 @@ StatusPoller.start(data => {
   const sensor = data?.sensor;
 
   // Update event data
-  if (sensor?.timestamp) {
+  // Event time = when the EVENT was logged (not the latest 5 Hz reading)
+  if (lastEv?.timestamp) {
     document.getElementById('event-ts').textContent =
-      `${formatTs(sensor.timestamp)} · SAFE_NODE_01`;
+      `${formatTs(lastEv.timestamp)} · ${SAFE_CONFIG.NODE_ID}`;
   }
   if (lastEv) {
     const peak = Math.max(

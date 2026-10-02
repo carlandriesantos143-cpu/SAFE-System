@@ -71,6 +71,7 @@ async function route(topic, payload) {
   if (topic === 'safe/alert/event')        return onEvent(payload);               // Parse Event + Format FCM
   if (topic.startsWith('safe/alert/'))     { const p = String(payload).trim(); if (p==='1'||p==='0') currentAlert = p; else drop('alert/status', `expected 0|1, got "${p.slice(0,16)}"`); return; }
   if (topic === 'safe/system/diagnostics') return onDiagnostics(payload);         // Parse Diagnostics
+  if (topic === 'safe/system/heartbeat')   return onHeartbeat(payload);           // Uptime / link state
   if (topic.endsWith('/mode'))             return onMode(payload);                // Store Mode + Filter Drill
 }
 
@@ -93,6 +94,11 @@ async function onSensor(topic, payload) {
   else return;
 
   if (part !== 'z_axis') return;
+  if (openEvent && currentMode === 'EARTHQUAKE') {            // running peak for the open event
+    openEvent.px = Math.max(openEvent.px, Math.abs(axis.x ?? 0));
+    openEvent.py = Math.max(openEvent.py, Math.abs(axis.y ?? 0));
+    openEvent.pz = Math.max(openEvent.pz, Math.abs(axis.z ?? 0));
+  }
   // only write a full, in-range 3-axis sample
   if (accel(axis.x) === null || accel(axis.y) === null || accel(axis.z) === null)
     return drop('sensor sample', 'incomplete / out-of-range axes');
@@ -113,8 +119,10 @@ async function onEvent(payload) {
   // Validate BEFORE we log it or fan out an FCM mass alert to every phone.
   const px = accel(e.peak_x ?? e.x), py = accel(e.peak_y ?? e.y), pz = accel(e.peak_z ?? e.z);
   if (px === null || py === null || pz === null) return drop('alert/event', 'peak non-numeric / out of range');
-  let dur = num(e.duration_s); if (dur === null) dur = 5.0;
-  if (dur < DUR_MIN || dur > DUR_MAX) return drop('alert/event', `duration ${dur} out of range`);
+  // Firmware publishes the event at TRIGGER time (no duration yet). Never invent one:
+  // store NULL now, and fill in the real alarm duration + window peaks when mode leaves EARTHQUAKE.
+  let dur = num(e.duration_s);
+  if (dur !== null && (dur < DUR_MIN || dur > DUR_MAX)) return drop('alert/event', `duration ${dur} out of range`);
   let evnum = num(e.event); evnum = (evnum !== null && evnum >= 0) ? Math.floor(evnum) : 0;
 
   await run(
@@ -123,10 +131,11 @@ async function onEvent(payload) {
     [px, py, pz, dur, evnum],
     'earthquake_events'
   );
+  if (dur === null) openEvent = { started: Date.now(), evnum, px: Math.abs(px), py: Math.abs(py), pz: Math.abs(pz) };
 
   // Format FCM Payload -> POST { peak:"1.23" }
   const peak = Math.max(Math.abs(px), Math.abs(py), Math.abs(pz)).toFixed(2);
-  console.log(`[EVENT] #${evnum} — peak ${peak} m/s², ${dur}s`);
+  console.log(`[EVENT] #${evnum} — peak ${peak} m/s²${dur !== null ? `, ${dur}s` : ' (duration pending)'}`);
 
   // FCM cooldown — 1 push kada 60s. Lahat ng event naka-log pa rin sa DB.
   const now = Date.now();
@@ -146,6 +155,7 @@ async function onMode(payload) {
   const changed = newMode !== lastMode;
   lastMode    = newMode;
   currentMode = newMode;                    // Store Mode
+  if (changed && newMode !== 'EARTHQUAKE' && openEvent) closeEvent();
   if (DRY_RUN) { if (changed) console.log('[DRY] mode changed →', newMode); return; }
   // Filter Drill Mode -> POST { peak:"0.00", mode:"DRILL" } — sa PAGBABAGO lang
   if (newMode === 'DRILL' && changed) {
@@ -153,20 +163,52 @@ async function onMode(payload) {
   }
 }
 
-// ── Parse Diagnostics ── (faithful: kasama threshold + confirm_samples)
+// ── Close the open event: real alarm duration + peak over the whole alarm window ──
+let openEvent = null;
+async function closeEvent() {
+  const ev = openEvent; openEvent = null;
+  const dur = Math.min(DUR_MAX, Math.round((Date.now() - ev.started) / 100) / 10);
+  await run(
+    "UPDATE earthquake_events SET duration_s = ?, peak_x = MAX(peak_x, ?), peak_y = MAX(peak_y, ?), peak_z = MAX(peak_z, ?) " +
+    "WHERE id = (SELECT MAX(id) FROM earthquake_events WHERE event_num = ? AND duration_s IS NULL)",
+    [dur, ev.px, ev.py, ev.pz, ev.evnum], 'earthquake_events.close'
+  );
+  console.log(`[EVENT] #${ev.evnum} closed — ${dur}s alarm`);
+}
+
+// ── Heartbeat ── firmware: "ONLINE"/"OFFLINE" (retained LWT) or uptime seconds every 5 s
+async function onHeartbeat(payload) {
+  const p = String(payload).trim();
+  if (p === 'ONLINE' || p === 'OFFLINE') return put('esp_link', p);
+  const up = num(p);
+  if (up === null || up < 0 || up > 10 * 365 * 86400) return drop('system/heartbeat', `bad uptime "${p.slice(0,16)}"`);
+  await put('uptime', Math.floor(up));
+  await put('uptime_ts', Date.now());      // lets the API extrapolate + detect staleness
+}
+
+// ── Parse Diagnostics ── only store fields the device actually sent (no invented defaults)
 async function onDiagnostics(payload) {
   let d; try { d = JSON.parse(payload); } catch { return drop('system/diagnostics', 'invalid JSON'); }
   if (!d || typeof d !== 'object') return drop('system/diagnostics', 'not an object');
+  const str = v => (typeof v === 'string' && v.length > 0 && v.length <= 64) ? v : null;
+  const int = (v, lo, hi) => { const n = num(v); return (n !== null && n >= lo && n <= hi) ? Math.round(n) : null; };
   const rows = [
-    ['esp_ip',          d.ip   || ''],
-    ['rssi',            d.rssi ?? 0],
-    ['free_heap',       d.heap ?? 0],
-    ['uptime',          d.uptime ?? 0],
-    ['fw_version',      d.fw   || 'v1.2'],
-    ['threshold',       d.threshold ?? 1.5],
-    ['confirm_samples', d.confirm_samples ?? 3],
+    ['esp_ip',      str(d.ip)],
+    ['ssid',        str(d.ssid)],
+    ['rssi',        int(d.rssi, -127, 0)],
+    ['free_heap',   int(d.heap, 0, 8 * 1024 * 1024)],
+    ['fw_version',  str(d.fw)],
+    ['baseline_x',  int(d.bx, -32768, 32767)],
+    ['baseline_y',  int(d.by, -32768, 32767)],
+    ['baseline_z',  int(d.bz, -32768, 32767)],
+    ['cal_samples', int(d.cal_samples, 1, 100000)],
+    ['i2c_errors',  int(d.i2c_errors, 0, 1e9)],
+    ['devid',       str(d.devid)],
   ];
-  for (const [k, v] of rows) await put(k, v);
+  for (const [k, v] of rows) if (v !== null) await put(k, v);
+  if (d.uptime !== undefined) await onHeartbeat(String(d.uptime));
+  await put('diag_ts', Date.now());
+  // NOTE: threshold / confirm_samples are server-owned config (Settings page) — not overwritten here.
 }
 
 // ── FCM via internal POST (eksaktong ginawa ng Node-RED http nodes) ──

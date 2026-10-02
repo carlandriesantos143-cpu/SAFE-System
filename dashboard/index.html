@@ -47,7 +47,7 @@
       <div class="page-head">
         <div>
           <div class="h-title">Overview</div>
-          <div class="h-sub">Saint Benedict Hall · seismic monitoring node <span class="mono">SAFE_NODE_01</span></div>
+          <div class="h-sub">Saint Benedict Hall · seismic monitoring node <span class="mono" id="h-node">—</span></div>
         </div>
         <div class="head-right">
           <span class="live-pill off" id="live-pill"><span class="dot"></span><span id="live-txt">Offline</span></span>
@@ -72,7 +72,7 @@
         <div class="hero-meta">
           <div class="hm"><span class="k">Mode</span><span class="v" id="hm-mode">—</span></div>
           <div class="hm"><span class="k">Last ping</span><span class="v" id="hm-ping">—</span></div>
-          <div class="hm"><span class="k">Trigger threshold</span><span class="v" id="hm-thr">±1.50 <small>m/s²</small></span></div>
+          <div class="hm"><span class="k">Trigger threshold</span><span class="v" id="hm-thr">—</span></div>
           <div class="hm"><span class="k">Sensor bus</span><span class="v" id="hm-i2c">—</span></div>
         </div>
       </div>
@@ -105,7 +105,7 @@
         </div>
         <div class="kpi k-purple">
           <div class="top">
-            <span class="label">Server uptime</span>
+            <span class="label">Node uptime</span>
             <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="1.5"/><rect x="2" y="14" width="20" height="7" rx="1.5"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/></svg></span>
           </div>
           <div class="val" id="k-uptime-val">—</div>
@@ -130,7 +130,7 @@
           <div class="legend-item"><span class="legend-dot" style="background:var(--x)"></span>X axis</div>
           <div class="legend-item"><span class="legend-dot" style="background:var(--y)"></span>Y axis</div>
           <div class="legend-item"><span class="legend-dot" style="background:var(--z)"></span>Z axis</div>
-          <div class="legend-item"><span class="legend-dot" style="background:var(--crit);opacity:.7"></span>±<span class="mono" id="legend-thr">1.50</span> limit</div>
+          <div class="legend-item"><span class="legend-dot" style="background:var(--crit);opacity:.7"></span>±<span class="mono" id="legend-thr">—</span> limit</div>
         </div>
       </div>
 
@@ -149,7 +149,7 @@
         <div class="card">
           <div class="panel-h">
             <span class="t"><span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg></span>Node health</span>
-            <span class="badge grey" id="diag-badge"><span class="dot"></span>SAFE_NODE_01</span>
+            <span class="badge grey" id="diag-badge"><span class="dot"></span>—</span>
           </div>
           <div class="health" id="diag-body">
             <div class="hr-row"><span class="hk">Wi-Fi signal</span><span class="hv skeleton">—</span></div>
@@ -215,7 +215,8 @@
         : `https://${window.location.hostname}/api`;
 
       /* ── Helpers ── */
-      let currentThreshold = 1.5;
+      let currentThreshold = null;   // from /api/settings only
+      let nodeId = null;              // from /api/diagnostics only
       const AX = { x:'#6c7bff', y:'#2fd08a', z:'#f4c430' };
 
       function intensity(p){
@@ -283,7 +284,7 @@
       const thrBand = {
         id:'thrBand',
         beforeDatasetsDraw(c){
-          const {ctx, chartArea:a, scales} = c; if(!a) return;
+          const {ctx, chartArea:a, scales} = c; if(!a || currentThreshold == null) return;
           const yTop = scales.y.getPixelForValue(currentThreshold);
           const yBot = scales.y.getPixelForValue(-currentThreshold);
           ctx.save();
@@ -376,7 +377,9 @@
         const body = document.getElementById('diag-body');
         const badge = document.getElementById('diag-badge');
         badge.className = 'badge ' + (d.online ? 'green' : 'grey');
-        badge.innerHTML = `<span class="dot"></span>${esc(d.node_id||'SAFE_NODE_01')}`;
+        nodeId = d.node_id || null;
+        badge.innerHTML = `<span class="dot"></span>${esc(nodeId||'—')}`;
+        document.getElementById('h-node').textContent = nodeId || '—';
         const rssi = d.rssi;
         const heap = d.free_heap!=null ? (d.free_heap/1024).toFixed(0)+' KB' : '—';
         const broker = d.broker_ip ? `${(d.broker_ip+'').includes('hivemq')?'HiveMQ':esc(d.broker_ip)} · TLS ${esc(String(d.mqtt_port||8883))}` : '—';
@@ -409,7 +412,7 @@
           sub.textContent='Establishing baseline — hold still';
         } else if(online){
           eyebrow.textContent='System status'; title.textContent='All clear — Monitoring';
-          sub.textContent='SAFE_NODE_01 · Saint Benedict Hall';
+          sub.textContent=`${nodeId||'Sensor node'} · Saint Benedict Hall`;
         } else {
           eyebrow.textContent='System status'; title.textContent='Sensor offline';
           sub.textContent='No heartbeat from ESP32 node';
@@ -436,7 +439,7 @@
             : '—';
           document.getElementById('hm-ping').textContent = s.last_ping || '—';
           document.getElementById('hm-i2c').innerHTML = online
-            ? '<span style="color:var(--good)">Healthy</span>' : '<span style="color:var(--text-low)">—</span>';
+            ? '<span style="color:var(--good)">Streaming</span>' : '<span style="color:var(--text-low)">—</span>';
 
           // KPI: sensor
           const kv = document.getElementById('k-sensor-val');
@@ -464,7 +467,7 @@
               <div class="eh-mag"><span class="eh-num">${pk.toFixed(2)}</span><span class="eh-unit">m/s² peak</span></div>
               <div class="eh-loc">Event #${esc(le.event_num||le.id)} — ${esc(fmtDate(le.timestamp))} · ${esc(fmtTime(le.timestamp))}</div>
               <div class="eh-chips">
-                <span class="mini-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${(+le.duration_s||0).toFixed(1)}s duration</span>
+                <span class="mini-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${le.duration_s!=null?(+le.duration_s).toFixed(1)+'s':'—'} duration</span>
                 <span class="mini-chip" style="color:var(--x)">X ${(+le.peak_x||0).toFixed(2)}</span>
                 <span class="mini-chip" style="color:var(--y)">Y ${(+le.peak_y||0).toFixed(2)}</span>
                 <span class="mini-chip" style="color:var(--z)">Z ${(+le.peak_z||0).toFixed(2)}</span>
@@ -480,9 +483,9 @@
             fetch(`${API}/diagnostics`).then(r=>r.json()).catch(()=>({})),
           ]);
 
-          if(settings && settings.threshold){ currentThreshold = parseFloat(settings.threshold); }
-          document.getElementById('hm-thr').innerHTML = `±${currentThreshold.toFixed(2)} <small>m/s²</small>`;
-          document.getElementById('legend-thr').textContent = currentThreshold.toFixed(2);
+          if(settings && Number.isFinite(parseFloat(settings.threshold))){ currentThreshold = parseFloat(settings.threshold); }
+          document.getElementById('hm-thr').innerHTML = currentThreshold!=null ? `±${currentThreshold.toFixed(2)} <small>m/s²</small>` : '—';
+          document.getElementById('legend-thr').textContent = currentThreshold!=null ? currentThreshold.toFixed(2) : '—';
 
           // KPI: strongest peak
           const pkVal = document.getElementById('k-peak-val'), pkFoot = document.getElementById('k-peak-foot');
@@ -523,7 +526,7 @@
                 <td class="ts">${esc(fmtDate(e.timestamp))} ${esc(fmtTime(e.timestamp))}</td>
                 <td class="mono" style="color:${it.color||'var(--text-hi)'}">${pk.toFixed(2)}</td>
                 <td><span class="intensity ${it.cls}"><span class="rn">${it.rn}</span>${it.nm}</span></td>
-                <td class="mono dim">${(+e.duration_s||0).toFixed(1)}s</td>
+                <td class="mono dim">${e.duration_s!=null?(+e.duration_s).toFixed(1)+'s':'—'}</td>
               </tr>`;
             }).join('');
           } else { tbl.style.display='none'; ph.style.display='block'; }

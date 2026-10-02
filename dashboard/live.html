@@ -173,7 +173,7 @@
               class="legend-line"
               style="background: #ff6b6b; opacity: 0.6"
             ></div>
-            Threshold ±1.5 m/s²
+            Threshold ±<span id="legend-thr">—</span> m/s²
           </div>
         </div>
       </div>
@@ -197,10 +197,10 @@
       </div>
 
       <div class="card info-bar">
-        Sampling: 100 Hz · Dashboard update: 5 Hz (200ms) · Red dashed lines =
-        earthquake threshold ±1.5 m/s²<br />
-        Data streams live from MQTT broker via Node-RED pipeline. Axis buttons
-        toggle visibility. Time range buttons filter the window.
+        Sampling: 100 Hz on-device · 5 Hz MQTT publish · Red dashed lines =
+        earthquake threshold ±<span id="info-thr">—</span> m/s² (from Settings)<br />
+        ESP32 → HiveMQ (TLS) → server/mqtt-client.js → SQLite → <code>/api/sensor/history</code>.
+        <span id="feed-status">Waiting for data…</span>
       </div>
     </main>
     <script>
@@ -242,13 +242,20 @@ function doLogout(){
       let limitSecs = 60;
       let chartReady = false;
       let chart;
-      let currentThreshold = 1.5;   
+      let currentThreshold = null;   // loaded from /api/settings — no hardcoded value
+      const STALE_MS = 15000;         // same rule the server uses for "online"
+      function paintThreshold() {
+        const t = currentThreshold != null ? currentThreshold.toFixed(2) : '—';
+        document.getElementById('legend-thr').textContent = t;
+        document.getElementById('info-thr').textContent = t;
+      }
 
       async function loadThreshold() {   
         try {
           const s = await fetch(`${API}/settings`).then(r => r.json());
-          if (s.threshold) {
+          if (s.threshold && Number.isFinite(parseFloat(s.threshold))) {
             currentThreshold = parseFloat(s.threshold);
+            paintThreshold();
             if (chartReady && chart) {
               chart.options.scales.y.min = -(Math.max(currentThreshold,2)+0.5);
               chart.options.scales.y.max =  (Math.max(currentThreshold,2)+0.5);
@@ -321,8 +328,8 @@ function doLogout(){
                   grid: { color: "rgba(255,255,255,0.07)" },
                 },
                 y: {
-                  min: -(Math.max(currentThreshold, 2) + 0.5),
-                  max: (Math.max(currentThreshold, 2) + 0.5),
+                  min: -(Math.max(currentThreshold || 0, 2) + 0.5),
+                  max: (Math.max(currentThreshold || 0, 2) + 0.5),
                   grid: { color: "rgba(255,255,255,0.07)" },
                   ticks: {
                     color: "#97a3b8",
@@ -338,6 +345,7 @@ function doLogout(){
                 id: "thr",
                 afterDraw(c) {
                   const { ctx, chartArea: a, scales } = c;
+                  if (currentThreshold == null) return;
                   [currentThreshold, -currentThreshold].forEach((v) => {
                     const y = scales.y.getPixelForValue(v);
                     ctx.save();
@@ -390,11 +398,23 @@ function doLogout(){
 
       async function refresh() {
         try {
-          const limit = Math.min(limitSecs * 5, 1800); // 5Hz publish rate
-          const hist = await fetch(`${API}/sensor/history?limit=${limit}`).then(
+          // Real time window (server-side, peak-preserving downsample) — 1 h is really 1 h now
+          const hist = await fetch(`${API}/sensor/history?secs=${limitSecs}&points=600`).then(
             (r) => r.json(),
           );
-          if (hist.length > 0) {
+          const fs = document.getElementById("feed-status");
+          if (!Array.isArray(hist) || hist.length === 0) {
+            fs.textContent = "No readings in this window — ESP32 offline or not publishing.";
+            fs.style.color = "#ff6b6b";
+          }
+          if (Array.isArray(hist) && hist.length > 0) {
+            const lastTs = new Date(hist[hist.length - 1].timestamp.replace(" ", "T")).getTime();
+            const age = Date.now() - lastTs;
+            const live = age < STALE_MS;
+            fs.textContent = live
+              ? `Live · ${hist.length} points · last reading ${Math.max(0, Math.round(age / 1000))}s ago`
+              : `STALE — last reading ${fmtTime(hist[hist.length - 1].timestamp)} (${Math.round(age / 1000)}s ago). Sensor offline.`;
+            fs.style.color = live ? "#2fd08a" : "#ff6b6b";
             initChart();
             chart.data.labels = hist.map((r) => fmtTime(r.timestamp));
             chart.data.datasets[0].data = hist.map((r) => parseFloat(r.x_ms2));
@@ -414,7 +434,7 @@ function doLogout(){
             ["live-x", "live-y", "live-z"].forEach(
               (id) =>
                 (document.getElementById(id).className =
-                  "big " + id.replace("live-", "") + "-color"),
+                  "big " + (live ? id.replace("live-", "") + "-color" : "waiting")),
             );
           } else {
             document.getElementById("chart-placeholder").style.display =
