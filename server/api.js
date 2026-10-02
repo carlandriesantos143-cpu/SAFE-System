@@ -245,6 +245,7 @@ function serveFile(res, fp) {
     '.css':'text/css',
     '.js':'application/javascript',
     '.png':'image/png',
+    '.svg':'image/svg+xml',
     '.json':'application/json',
   }[ext] || 'text/plain';
   // Cache policy: never let Cloudflare or the browser pin a stale service worker,
@@ -252,7 +253,7 @@ function serveFile(res, fp) {
   // Images can be cached for a day.
   let cache = 'no-cache';
   if (fp.endsWith('firebase-messaging-sw.js')) cache = 'no-cache, no-store, must-revalidate';
-  else if (ext === '.png' || ext === '.ico') cache = 'public, max-age=86400';
+  else if (ext === '.png' || ext === '.ico' || ext === '.svg') cache = 'public, max-age=86400';
   fs.readFile(fp, (err, data) => {
     if (err) { res.writeHead(404); res.end('Not found'); return; }
     res.writeHead(200, {'Content-Type':mime, 'Cache-Control':cache});

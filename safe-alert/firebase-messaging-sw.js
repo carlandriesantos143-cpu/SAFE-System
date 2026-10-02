@@ -10,7 +10,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-com
 //   Offline app-shell cache — so SAFE Alert still opens when the
 //   network is down during an earthquake. Bump CACHE to invalidate.
 // ══════════════════════════════════════════
-const CACHE = 'safe-alert-v10';  // v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
+const CACHE = 'safe-alert-v11';  // v11: precache default SVG floor plans · v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
 const SHELL = [
   '/safe-alert/index.html', '/safe-alert/home.html', '/safe-alert/register.html',
   '/safe-alert/iamsafe.html', '/safe-alert/emergency.html', '/safe-alert/history.html',
@@ -19,6 +19,10 @@ const SHELL = [
   '/safe-alert/icon-192.png', '/safe-alert/icon-512.png',
   '/safe-alert/duck.png', '/safe-alert/cover.png', '/safe-alert/hold.png',
   '/safe-alert/vendor/lucide.min.js',   // icons served locally — no CDN needed on defense day / offline
+  // Default evacuation floor plans — must be on the phone BEFORE the quake (offline fallback in exit.html)
+  '/safe-alert/assets/floorplans/floor-ground.svg', '/safe-alert/assets/floorplans/floor-2.svg',
+  '/safe-alert/assets/floorplans/floor-3.svg', '/safe-alert/assets/floorplans/floor-4.svg',
+  '/safe-alert/assets/floorplans/floor-5.svg',
 ];
 
 self.addEventListener('install', e => {
