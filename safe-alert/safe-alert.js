@@ -15,7 +15,7 @@ API: window.location.hostname === 'localhost'
 
   BUILDING: 'Saint Benedict Hall',
   NODE_ID:  'SAFE_NODE_01',
-  POLL_MS:  1000,
+  POLL_MS:  3000,   // 3 s: ~3x less load on the VM with many phones; FCM push still alerts instantly
 
   FIREBASE: {
     apiKey:            'AIzaSyDNOkh06HtB7L5ZiOHI-MRZ8bbPdQB0e1g',

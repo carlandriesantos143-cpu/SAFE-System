@@ -18,8 +18,6 @@ const DB_PATH        = path.join(__dirname, '..', 'safe_data.db');
 const PORT           = 8080;
 const DASH_DIR       = path.join(__dirname, '..', 'dashboard');
 const PWA_DIR        = path.join(__dirname, '..', 'safe-alert');
-const DEFAULT_USER   = 'admin';
-const DEFAULT_PASS   = 'safe2026';
 const FCM_PROJECT_ID = 'safe-system-34ac9';
 const FCM_SA_PATH    = path.join(__dirname, 'firebase-service-account.json');
 const BROKER         = process.env.MQTT_HOST || '508c3c27fc4d4a7fa149ab3979e31d49.s1.eu.hivemq.cloud';
@@ -425,23 +423,14 @@ async function api(req, res, route) {
     }
   }
 
-  // POST /api/auth/login — role-aware, hashed, with one-time legacy migration (no lockout)
+  // POST /api/auth/login — role-aware, hashed. Accounts come ONLY from user_* records
+  // (no hardcoded or legacy plaintext fallback — removed before defense).
   if (route === '/api/auth/login' && req.method === 'POST') {
     const body = JSON.parse(await readBody(req));
     const username = body.username, password = body.password;
-    let user = await getUser(username);
-    if (!user) {
-      // Migrate legacy single-admin (auth_user/auth_pass or defaults) -> superadmin user, once.
-      const uRow = await dbAll("SELECT value FROM settings WHERE key='auth_user'");
-      const pRow = await dbAll("SELECT value FROM settings WHERE key='auth_pass'");
-      const legacyUser = uRow[0]?.value || DEFAULT_USER;
-      const legacyPass = pRow[0]?.value || DEFAULT_PASS;
-      if (username === legacyUser && password === legacyPass) {
-        user = { role: 'superadmin', pass: hashPw(password) };
-        await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)", [`user_${username}`, JSON.stringify(user)]);
-        console.log(`[AUTH] Migrated legacy admin '${username}' -> superadmin user record`);
-      }
-    }
+    if (typeof username !== 'string' || typeof password !== 'string' || !username || !password)
+      return json(res, { success: false }, 401);
+    const user = await getUser(username);
     if (!user || !verifyPw(password, user.pass)) {
       writeAudit({ username: username || '-', role: (user && user.role) || '-', action: 'login.fail', route: '/api/auth/login', method: 'POST', ip: clientIp(req) });
       return json(res, { success: false }, 401);
