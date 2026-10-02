@@ -3,9 +3,12 @@
 // What it does (in one transaction):
 //   1. Exports EVERY row of earthquake_events to server/earthquake_events_backup_<N>.csv
 //   2. Deletes all rows and resets the AUTOINCREMENT sequence (next event = #1)
-//   3. Optional: re-imports only REAL recorded triggers that pass sanity checks
-//      (all peaks >= 0, max peak >= --min-peak, has a duration, on/after --keep-valid-since)
-//      — original timestamps and peaks are kept; nothing is invented.
+//   3. Optional: re-imports only REAL recorded triggers that pass sanity checks:
+//        peak = max(|peak_x|, |peak_y|, |peak_z|) >= --min-peak, on/after --keep-valid-since.
+//      Peaks are stored as absolute values (firmware peaks are magnitudes; old negative values
+//      came from signed test payloads). Missing duration_s (event never closed, e.g. server
+//      restarted mid-alarm) is set to 5.0 s = the firmware siren hold time, i.e. the minimum
+//      possible alarm-on time. The count of filled rows is printed; the CSV keeps the originals.
 //   4. Prints a verification log.
 //
 // Usage (on the VM, from the repo root):
@@ -47,25 +50,45 @@ const csvCell = v => {
   const s = String(v);
   return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
+const DEFAULT_DURATION = 5.0;   // firmware ALERT_DURATION_MS — minimum time the siren stays on
+const peakOf = r => Math.max(Math.abs(r.peak_x), Math.abs(r.peak_y), Math.abs(r.peak_z));
+const hasDuration = r => r.duration_s !== null && r.duration_s !== undefined &&
+                         String(r.duration_s).trim() !== '' && Number.isFinite(+r.duration_s);
 const isValid = r => {
-  const px = +r.peak_x, py = +r.peak_y, pz = +r.peak_z;
-  return [px, py, pz].every(Number.isFinite) && px >= 0 && py >= 0 && pz >= 0 &&
-         Math.max(px, py, pz) >= MINPEAK && r.duration_s !== null &&
-         (!SINCE || String(r.timestamp) >= SINCE);
+  const p = peakOf(r);   // NaN if any axis is NULL/garbage → row rejected
+  return Number.isFinite(p) && p >= MINPEAK && (!SINCE || String(r.timestamp) >= SINCE);
 };
+const cleanRow = r => ({
+  timestamp:  r.timestamp,
+  peak_x:     Math.abs(r.peak_x),
+  peak_y:     Math.abs(r.peak_y),
+  peak_z:     Math.abs(r.peak_z),
+  duration_s: hasDuration(r) ? +r.duration_s : DEFAULT_DURATION,
+  event_num:  r.event_num,
+  filled:     !hasDuration(r),
+});
 
 (async () => {
   try {
     db.configure('busyTimeout', 10000);
     const rows = await all('SELECT id, timestamp, peak_x, peak_y, peak_z, duration_s, event_num FROM earthquake_events ORDER BY id ASC');
-    const keep = SINCE ? rows.filter(isValid).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))) : [];
+    const keep = SINCE
+      ? rows.filter(isValid).sort((a, b) => String(a.timestamp).localeCompare(String(b.timestamp))).map(cleanRow)
+      : [];
+    const filled = keep.filter(r => r.filled).length;
+    const nullDur = rows.filter(r => !hasDuration(r)).length;
     const backup = path.join(__dirname, `earthquake_events_backup_${rows.length}.csv`);
 
     console.log('── SAFE clean-events ─────────────────────────────');
     console.log('Database        :', DB_PATH);
     console.log('Rows found      :', rows.length);
-    console.log('Re-import rule  :', SINCE ? `real rows since ${SINCE}, peaks >= 0, max >= ${MINPEAK} m/s², has duration` : 'none (table left empty)');
-    console.log('Rows to keep    :', keep.length);
+    console.log('NULL durations  :', nullDur, 'of', rows.length);
+    console.log('Re-import rule  :', SINCE ? `real rows since ${SINCE}, max(|x|,|y|,|z|) >= ${MINPEAK} m/s²` : 'none (table left empty)');
+    console.log('Rows to keep    :', keep.length, SINCE ? `(${filled} with missing duration → ${DEFAULT_DURATION.toFixed(1)} s)` : '');
+    if (SINCE && keep.length) {
+      const pk = keep.map(peakOf);
+      console.log('Kept peak range :', Math.min(...pk).toFixed(2), '–', Math.max(...pk).toFixed(2), 'm/s²');
+    }
     if (DRY) { console.log('\nDRY RUN — nothing written. Re-run with --yes to apply.'); return db.close(); }
 
     // 1) Backup first — abort everything if the CSV can't be written.
@@ -94,6 +117,7 @@ const isValid = r => {
     console.log('✓ Rows now       :', n, n === keep.length ? '(matches plan)' : '(MISMATCH!)');
     console.log('✓ Sequence       :', seq.length ? `next id = ${seq[0].seq + 1}` : 'reset (next id = 1)');
     console.log('✓ Negative peaks :', neg);
+    if (filled) console.log(`✓ Duration filled: ${filled} row(s) set to ${DEFAULT_DURATION.toFixed(1)} s (originals blank in the backup CSV)`);
     console.log('──────────────────────────────────────────────────');
     db.close();
     process.exit(n === keep.length ? 0 : 2);
