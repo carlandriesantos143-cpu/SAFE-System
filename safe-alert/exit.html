@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
 <style>
 .floor-btn{padding:7px 14px;border-radius:8px;background:var(--surface-2);border:1.5px solid var(--border);font-size:12px;font-weight:500;color:var(--slate);cursor:pointer;font-family:var(--font-body);transition:all .15s;}
 .floor-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
@@ -193,11 +193,9 @@ function autoSelectFloor() {
 }
 
 // Poll mode changes
-StatusPoller.start(data => {
-  const mode = data?.sensor?.mode;
-  if (mode === 'EARTHQUAKE') Nav.go('alert');
-  if (mode === 'DRILL')  Nav.go('drill');
-});
+// Mode CHANGES still open the alarm screen (StatusPoller); no forced redirect every second,
+// so people can actually read the exit map during an alarm.
+StatusPoller.start(() => {});
 
 function openFullscreen(floor) {
   const image = floorCache[floor];

@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
 </head>
 <body>
 
@@ -32,7 +32,7 @@
 <div class="content">
 
   <!-- Last event -->
-  <div class="section-label">Last Event</div>
+  <div class="section-label">Last Alarm (building sensor)</div>
   <div class="card" id="last-event-card">
     <div class="flex-between" style="margin-bottom:8px;">
       <div class="flex gap-8">
@@ -50,7 +50,7 @@
   <!-- Quick actions -->
   <div class="section-label">Quick Actions</div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="Nav.go('alert')">
+    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="location.href='alert.html?guide=1'">
       <div class="ic ic-md ic-red" style="margin:0 auto 8px;"><i data-lucide="shield-alert"></i></div>
       <div style="font-size:12px;font-weight:600;">Duck Cover Hold</div>
       <div class="fs-10 text-slate mt-4">Safety guide</div>
@@ -68,7 +68,7 @@
     <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="Nav.go('iamsafe')">
       <div class="ic ic-md ic-green" style="margin:0 auto 8px;"><i data-lucide="user-check"></i></div>
       <div style="font-size:12px;font-weight:600;">I Am Safe</div>
-      <div class="fs-10 text-slate mt-4">Headcount</div>
+      <div class="fs-10 text-slate mt-4">Tell the Safety Officer</div>
     </div>
   </div>
 
@@ -166,15 +166,18 @@ async function deleteMyData() {
       sessionStorage.clear();
     } catch (e) {}
   };
-  try {
-    const res = await API.post('/pwa/forget', { device_token: DeviceToken.get() });
-    clearLocal();
-    window.location.href = 'register.html?erased=1';
-  } catch (e) {
-    // Offline: still erase locally; the server copy clears on next admin all-clear / retention purge.
-    clearLocal();
-    window.location.href = 'register.html?erased=1';
+  // RA 10173: only tell the user their data is deleted once the SERVER confirms it.
+  // (Before, an offline tap wiped the phone and said "deleted" while the server copy stayed.)
+  const res = await API.post('/pwa/forget', { device_token: DeviceToken.get() });
+  if (!res || !res.success) {
+    // already removed on the server (e.g. by an admin)? then only the phone copy is left
+    const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
+    if (st && st.registered === false) { clearLocal(); window.location.href = 'register.html?erased=1'; return; }
+    alert('Could not reach the SAFE server, so your data was NOT deleted yet. Please try again when you have a connection, or ask the Building Safety Officer to remove your record.');
+    return;
   }
+  clearLocal();
+  window.location.href = 'register.html?erased=1';
 }
 
 // Load building info from API
@@ -213,7 +216,8 @@ function updateStatus(data) {
   } else {
     dot.style.background = 'var(--slate)';
     dot.style.animation  = 'none';
-    txt.textContent      = 'Offline';
+    // The server answered, so the PHONE is online — it is the building sensor that is silent.
+    txt.textContent      = 'Sensor offline — app alerts paused';
   }
 
   if (lastEv) {
@@ -223,8 +227,8 @@ function updateStatus(data) {
       Math.abs(lastEv.peak_z || 0)
     );
     const { label, cls } = intensityLabel(peak);
-    document.getElementById('event-num').textContent   = `Event #${lastEv.event_num || lastEv.id}`;
-    document.getElementById('event-peak').textContent  = `${peak.toFixed(2)} m/s²`;
+    document.getElementById('event-num').textContent   = `Alarm #${lastEv.id || lastEv.event_num}`;
+    document.getElementById('event-peak').textContent  = `${peak.toFixed(1)} m/s² (sensor)`;
     document.getElementById('event-time').textContent  = timeAgo(lastEv.timestamp);
     const badge = document.getElementById('event-intensity');
     badge.textContent = label;
@@ -232,6 +236,15 @@ function updateStatus(data) {
   }
 }
 
+// Phone-side connection (server unreachable) is a different problem from "sensor offline"
+window.addEventListener('safe-conn', e => {
+  if (e.detail.ok) { loadBuilding(); return; }
+  const dot = document.getElementById('status-dot'), txt = document.getElementById('status-text');
+  dot.style.background = 'var(--slate)'; dot.style.animation = 'none';
+  txt.textContent = 'No connection — check your internet';
+  const sub = document.getElementById('status-sub');
+  if (sub) sub.textContent = 'The building siren still works without the app';
+});
 // Init
 loadBuilding();
 StatusPoller.start(updateStatus);

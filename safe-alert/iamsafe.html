@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
 <style>
 .contact-meta {
   font-size: 11px;
@@ -29,8 +29,8 @@
 <body>
 
 <div class="page-header navy">
-  <h1>Headcount</h1>
-  <p>Confirm your safety · Saint Benedict Hall</p>
+  <h1>Safety Check-in</h1>
+  <p>Tell the Building Safety Officer you are safe · Saint Benedict Hall</p>
 </div>
 
 <div class="content">
@@ -53,7 +53,7 @@
 
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <div style="font-size:13px;font-weight:600;">Building Headcount</div>
+      <div style="font-size:13px;font-weight:600;">App responses so far</div>
       <div style="font-size:13px;font-weight:700;color:var(--green);" id="count-label">— / —</div>
     </div>
     <div class="prog-wrap"><div class="prog-fill" id="prog-fill" style="width:0%;"></div></div>
@@ -103,7 +103,7 @@ function resetConfirmUI() {
 }
 function refreshConfirmState(data) {
   const le  = data?.alert?.last_event;
-  currentEventKey = le ? ('evt_' + (le.event_num || le.id)) : 'noevt';
+  currentEventKey = le ? ('evt_' + (le.id || le.event_num)) : 'noevt';
   if (localStorage.getItem('safe_confirmed_event') === currentEventKey) markConfirmedUI();
   else resetConfirmUI();
 }
@@ -124,9 +124,10 @@ async function handleSafe() {
     localStorage.setItem('safe_confirmed_event', currentEventKey);
     markConfirmedUI();
   } else {
-    // couldn't reach the server — let them retry
     resetConfirmUI();
-    document.getElementById('confirm-sub').textContent = 'Could not reach the server — please try again.';
+    document.getElementById('confirm-sub').textContent = res && res.queued
+      ? 'No connection — saved on this phone and will send automatically. Also report at the assembly area.'
+      : 'Could not reach the server — please try again.';
   }
 
   loadHeadcount();
@@ -138,9 +139,15 @@ async function handleHelp() {
   btn.innerHTML = '<i data-lucide="loader" style="stroke:var(--red);"></i>Sending...';
   lucide.createIcons();
 
-  await submitNeedHelp();
-
-  btn.innerHTML = '<i data-lucide="alert-circle" style="stroke:var(--red);"></i>Help Request Sent';
+  const res = await submitNeedHelp();
+  if (res && res.success) {
+    btn.innerHTML = '<i data-lucide="alert-circle" style="stroke:var(--red);"></i>Help Request Sent';
+  } else {
+    // NEVER show "sent" when it wasn't — the person must know to call/shout instead
+    btn.disabled = false;
+    btn.innerHTML = '<i data-lucide="alert-circle" style="stroke:var(--red);"></i>NOT SENT — tap to retry';
+    document.getElementById('confirm-sub').textContent = 'No connection. Call or shout for help, or open Emergency Contacts.';
+  }
   lucide.createIcons();
   
   loadHeadcount();
@@ -164,9 +171,10 @@ async function loadHeadcount() {
     const total = st.total || 0, safe = st.safe || 0, help = st.help || 0;
     const pct   = total > 0 ? Math.round((safe / total) * 100) : 0;
 
-    document.getElementById('count-label').textContent = `${safe} / ${total}`;
+    // total = people who RESPONDED in the app (not everyone in the building)
+    document.getElementById('count-label').textContent = `${total} response${total === 1 ? '' : 's'}`;
     document.getElementById('prog-fill').style.width    = `${pct}%`;
-    document.getElementById('prog-label').textContent   = `${safe} of ${total} confirmed safe`;
+    document.getElementById('prog-label').textContent   = total ? `${safe} of ${total} responses say safe` : 'No responses yet';
 
     // Server reports only MY status for the current event.
     if (currentEventKey !== 'noevt' && st.me && st.me.status === 'safe') {
@@ -180,8 +188,9 @@ async function loadHeadcount() {
         <div style="font-size:24px;font-weight:700;color:var(--ink,#e9eef7);">
           ${safe} <span style="font-size:13px;color:var(--slate);">safe</span>${help ? ` &middot; <span style="color:var(--red);">${help} need help</span>` : ''}
         </div>
-        <div style="margin-top:8px;">Individual names and contact details are visible to Building Safety Officers / Campus Security
-        personnel only, to protect everyone's privacy.</div>
+        <div style="margin-top:8px;">Counts only people who registered in SAFE Alert and responded — it is <b>not</b> a full building headcount.
+        Visitors and people without the app are not included; the Safety Officer still does a roll call at the assembly area.
+        Names and contact numbers are visible to Building Safety Officers / Campus Security only.</div>
       </div>`;
     lucide.createIcons();
   } catch (e) {
@@ -195,7 +204,8 @@ async function loadHeadcount() {
 StatusPoller.start(data => {
   const mode = data?.sensor?.mode;
   refreshConfirmState(data);   // update the confirm button against the current event
-  if (mode === 'EARTHQUAKE') Nav.go('alert');
+  // Don't bounce someone who already checked in back to the siren screen every second
+  if (mode === 'EARTHQUAKE' && localStorage.getItem('safe_confirmed_event') !== currentEventKey) Nav.go('alert');
   if (mode === 'DRILL')  Nav.go('drill');
 });
 

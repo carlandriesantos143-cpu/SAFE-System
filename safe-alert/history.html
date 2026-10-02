@@ -8,14 +8,14 @@
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
 </head>
 <body>
 
 <!-- Header -->
 <div class="page-header navy">
   <h1>Event History</h1>
-  <p>Recent earthquake detections · Saint Benedict Hall</p>
+  <p>Alarms triggered by the building sensor · Saint Benedict Hall</p>
 </div>
 
 <!-- Content -->
@@ -25,11 +25,11 @@
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
     <div class="card mb-0" style="text-align:center;">
       <div style="font-size:26px;font-weight:700;color:var(--navy);" id="stat-total">—</div>
-      <div class="fs-11 text-slate mt-4">Total Events</div>
+      <div class="fs-11 text-slate mt-4">Alarms (incl. tests)</div>
     </div>
     <div class="card mb-0" style="text-align:center;">
       <div style="font-size:26px;font-weight:700;color:var(--red);" id="stat-peak">—</div>
-      <div class="fs-11 text-slate mt-4">Strongest Peak</div>
+      <div class="fs-11 text-slate mt-4">Highest Peak (sensor)</div>
     </div>
   </div>
 
@@ -179,7 +179,7 @@ function renderEvents(list) {
               <i data-lucide="activity" style="width:16px;height:16px;"></i>
             </div>
             <span style="font-size:12px;font-weight:700;font-family:var(--font-mono);color:var(--slate);">
-              EVENT #${e.event_num || e.id}
+              ALARM #${e.id || e.event_num}
             </span>
           </div>
           <span class="badge ${cls}">${label}</span>
@@ -191,11 +191,11 @@ function renderEvents(list) {
         <div class="flex-between">
           <div class="flex gap-8">
             <i data-lucide="activity" style="width:13px;height:13px;stroke:var(--navy);flex-shrink:0;"></i>
-            <span style="font-size:13px;font-weight:600;color:var(--navy);">${peak.toFixed(3)} m/s²</span>
+            <span style="font-size:13px;font-weight:600;color:var(--navy);">${peak.toFixed(1)} m/s²</span>
           </div>
           <div class="flex gap-8">
             <i data-lucide="timer" style="width:13px;height:13px;stroke:var(--slate);"></i>
-            <span class="fs-12 text-slate">${e.duration_s || '—'}s</span>
+            <span class="fs-12 text-slate">${e.duration_s != null ? (+e.duration_s).toFixed(0) + 's siren' : '—'}</span>
           </div>
         </div>
       </div>`;

@@ -15,6 +15,7 @@ const DRY_RUN    = process.env.SAFE_DRY_RUN === '1'; // Phase 2: log lang, walan
 
 let client = null;
 let _dbRun = null;
+let _getSettings = null;   // read saved config (threshold, sustained_shake, alert_duration) for re-sync
 
 // Node-RED global state -> module state
 const axis = { x: null, y: null, z: null };
@@ -23,8 +24,9 @@ let currentAlert = '';
 let lastQuakeFcm = 0;
 const QUAKE_FCM_COOLDOWN_MS = 60000;   // 60s
 
-function start({ dbRun }) {
+function start({ dbRun, getSettings }) {
   _dbRun = dbRun;
+  _getSettings = getSettings || null;
 
   client = mqtt.connect(BROKER_URL, {
     username: MQTT_USER,
@@ -177,11 +179,28 @@ async function closeEvent() {
 }
 
 // ── Heartbeat ── firmware: "ONLINE"/"OFFLINE" (retained LWT) or uptime seconds every 5 s
+// Firmware keeps runtime settings in RAM only — after a reboot (battery swap, "Restart ESP32",
+// power loss) it falls back to config.h defaults. Re-send the saved values so the dashboard's
+// "Saved configuration" is really what the sensor is running.
+let _lastUptime = null, _lastResync = 0;
+async function resyncSettings(reason) {
+  if (!_getSettings || DRY_RUN || Date.now() - _lastResync < 10000) return;
+  _lastResync = Date.now();
+  try {
+    const s = await _getSettings();
+    const pairs = [['threshold', s.threshold], ['sustained_shake', s.sustained_shake], ['alert_duration', s.alert_duration]];
+    for (const [k, v] of pairs) if (v !== undefined && v !== null && v !== '') await publish('safe/cmd/' + k, String(v));
+    console.log(`[MQTT] Settings re-sent to node (${reason})`);
+  } catch (e) { console.warn('[MQTT] Settings re-sync failed:', e.message); }
+}
 async function onHeartbeat(payload) {
   const p = String(payload).trim();
-  if (p === 'ONLINE' || p === 'OFFLINE') return put('esp_link', p);
+  if (p === 'ONLINE') { resyncSettings('node online'); return put('esp_link', p); }
+  if (p === 'OFFLINE') return put('esp_link', p);
   const up = num(p);
   if (up === null || up < 0 || up > 10 * 365 * 86400) return drop('system/heartbeat', `bad uptime "${p.slice(0,16)}"`);
+  if (_lastUptime !== null && up + 5 < _lastUptime) resyncSettings('uptime reset');
+  _lastUptime = up;
   await put('uptime', Math.floor(up));
   await put('uptime_ts', Date.now());      // lets the API extrapolate + detect staleness
 }
@@ -217,8 +236,16 @@ function postFcm(body) {
     const data = JSON.stringify(body);
     const req = http.request({
       host: '127.0.0.1', port: API_PORT, path: '/api/fcm/notify', method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
-    }, res => { res.resume(); res.on('end', resolve); });
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data),
+                 'x-safe-internal': process.env.SAFE_INTERNAL_KEY || '' },
+    }, res => {
+      res.resume();
+      res.on('end', () => {
+        // Never fail silently: a 401/403/500 here means phones did NOT get the alert.
+        if (res.statusCode >= 300) return reject(new Error(`/api/fcm/notify HTTP ${res.statusCode}`));
+        resolve();
+      });
+    });
     req.on('error', reject);
     req.write(data);
     req.end();

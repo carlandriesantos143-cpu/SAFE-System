@@ -7,6 +7,11 @@ const path     = require('path');
 const fs       = require('fs');
 const crypto   = require('crypto');
 const https    = require('https');
+// Internal key so mqtt-client.js (same process) can call /api/fcm/notify after the RBAC gate.
+// Without it the internal POST got 401 and earthquake/drill pushes failed silently.
+// cloudflared also connects from 127.0.0.1, so a loopback check alone is NOT enough — the key is the guard.
+const SAFE_INTERNAL_KEY = crypto.randomBytes(24).toString('hex');
+process.env.SAFE_INTERNAL_KEY = SAFE_INTERNAL_KEY;
 const mqttClient = require('./mqtt-client');
 
 const DB_PATH        = path.join(__dirname, '..', 'safe_data.db');
@@ -217,6 +222,18 @@ function json(res, data, status=200) {
   res.end(JSON.stringify(data));
 }
 
+// Path-traversal guard (audit 3): "/safe-alert/../server/.env" or "/../safe_data.db" used to be served
+// straight from disk (MQTT creds, Firebase key, DB with PII). Only files INSIDE the web root are served.
+function serveStatic(res, baseDir, rel) {
+  let decoded;
+  try { decoded = decodeURIComponent(rel); } catch { res.writeHead(400); return res.end('Bad request'); }
+  const base = path.resolve(baseDir);
+  const fp = path.resolve(base, '.' + path.sep + decoded);
+  if (fp !== base && !fp.startsWith(base + path.sep)) { res.writeHead(404); return res.end('Not found'); }
+  if (/(^|[\\/])\./.test(path.relative(base, fp))) { res.writeHead(404); return res.end('Not found'); }  // no dotfiles (.env, .bak-*)
+  if (/\.bak[^\\/]*$/i.test(fp)) { res.writeHead(404); return res.end('Not found'); }                      // never serve backups
+  return serveFile(res, fp);
+}
 function serveFile(res, fp) {
   const ext = path.extname(fp);
   const mime = {
@@ -253,11 +270,14 @@ async function getSettings() {
 // ── Settings exposure (audit 2) ─────────────────────────────────────────────
 // The settings table also stores sessions, device tokens, occupant PII and admin hashes.
 // Only these keys may ever leave the server via GET /api/settings.
-const CONFIG_KEYS = ['threshold','confirm_samples','alert_duration','sustained_shake',
+const CONFIG_KEYS = ['threshold','alert_duration','sustained_shake',
   'node_id','broker_ip','mqtt_port'];
 // Only these may be changed via POST /api/settings — runtime detection settings that the
 // ESP32 accepts over safe/cmd/*. Node ID / broker / port are firmware constants (config.h).
-const WRITABLE_KEYS = ['threshold','confirm_samples','alert_duration','sustained_shake'];
+// confirm_samples removed (audit 3): firmware stores it but the detector never reads it.
+const WRITABLE_KEYS = ['threshold','alert_duration','sustained_shake'];
+// Same ranges the firmware accepts in mqtt_task.cpp — anything else is rejected, never stored.
+const SETTING_RANGES = { threshold: [0.1, 20], sustained_shake: [1, 30], alert_duration: [1, 60] };
 // Device-reported diagnostics (written only by mqtt-client.js, never by the UI).
 const DIAG_KEYS = ['esp_ip','rssi','free_heap','uptime','uptime_ts','fw_version','ssid',
   'baseline_x','baseline_y','baseline_z','cal_samples','i2c_errors','devid','diag_ts','esp_link'];
@@ -385,7 +405,11 @@ async function api(req, res, route) {
     PUBLIC.includes(route) ||                                   // exact-match public routes
     (req.method === 'GET' && (PUBLIC_GET.includes(route) ||     // non-PII reads for the PWA
                               route.startsWith('/api/manage/floorplan/'))); // exit-map images (read)
-  if (!isPublic) {
+  const isInternal = route === '/api/fcm/notify' && req.method === 'POST' &&
+    typeof req.headers['x-safe-internal'] === 'string' &&
+    req.headers['x-safe-internal'].length === SAFE_INTERNAL_KEY.length &&
+    crypto.timingSafeEqual(Buffer.from(req.headers['x-safe-internal']), Buffer.from(SAFE_INTERNAL_KEY));
+  if (!isPublic && !isInternal) {
     const sess = await getSession(req);
     if (!sess) return json(res, { error: 'Unauthorized' }, 401);
     const need = requiredRole(route, req.method);
@@ -567,17 +591,23 @@ async function api(req, res, route) {
   // POST /api/settings
   if (route === '/api/settings' && req.method === 'POST') {
     const body = JSON.parse(await readBody(req));
+    const clean = {};
     for (const [k,v] of Object.entries(body)) {
       if (!WRITABLE_KEYS.includes(k)) continue;      // runtime settings only — no user_*, session_*, broker, etc.
-      await dbRun('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)', [k, String(v)]);
+      const n = Number(v), [lo, hi] = SETTING_RANGES[k];
+      if (!Number.isFinite(n) || n < lo || n > hi)
+        return json(res, { success: false, message: `${k} must be between ${lo} and ${hi}` }, 400);
+      clean[k] = k === 'threshold' ? String(Math.round(n * 100) / 100) : String(Math.round(n));
     }
+    for (const [k,v] of Object.entries(clean))
+      await dbRun('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)', [k, v]);
+    let sent = true;
     try {
-      if (body.threshold)       await mqttPublish('safe/cmd/threshold', body.threshold);
-      if (body.confirm_samples) await mqttPublish('safe/cmd/confirm_samples', body.confirm_samples);
-      if (body.alert_duration)  await mqttPublish('safe/cmd/alert_duration', body.alert_duration);
-      if (body.sustained_shake) await mqttPublish('safe/cmd/sustained_shake', body.sustained_shake);
-    } catch(e) { console.warn('[MQTT] Could not publish:', e.message); }
-    return json(res, { success: true });
+      if (clean.threshold)       await mqttPublish('safe/cmd/threshold', clean.threshold);
+      if (clean.alert_duration)  await mqttPublish('safe/cmd/alert_duration', clean.alert_duration);
+      if (clean.sustained_shake) await mqttPublish('safe/cmd/sustained_shake', clean.sustained_shake);
+    } catch(e) { sent = false; console.warn('[MQTT] Could not publish:', e.message); }
+    return json(res, { success: true, sent });
   }
 
   // GET /api/diagnostics
@@ -615,7 +645,6 @@ async function api(req, res, route) {
       threshold:       flt(s.threshold),
       sustained_shake: int(s.sustained_shake),
       alert_duration:  int(s.alert_duration),
-      confirm_samples: int(s.confirm_samples),
       broker_ip:       BROKER,                 // the broker this server actually uses
       mqtt_port:       String(BROKER_PORT),
       node_id:         s.node_id || null,
@@ -688,8 +717,23 @@ async function api(req, res, route) {
     if (!rateLimit('reg:' + clientIp(req), 40, 60000)) {
       return json(res, { success: false, message: 'Too many requests, please slow down' }, 429);
     }
-    const body = JSON.parse(await readBody(req));
-    const occupantId = body.id || body.student_id;
+    const raw = JSON.parse(await readBody(req));
+    // Whitelist + length-limit + strip markup: this endpoint is public, and these fields are later
+    // rendered in the admin dashboard (stored-XSS guard) — never store the raw request body.
+    const clip = (v, n) => String(v ?? '').replace(/[<>"`]/g, '').trim().slice(0, n);
+    const body = {
+      name:           clip(raw.name, 80),
+      student_id:     clip(raw.student_id || raw.id, 32),
+      contact_number: clip(raw.contact_number, 20),
+      role:           clip(raw.role, 40),
+      department:     clip(raw.department, 80),
+      floor:          clip(raw.floor, 20),
+      building:       clip(raw.building || 'Saint Benedict Hall', 60),
+      consent:        raw.consent === true,
+      consent_ts:     clip(raw.consent_ts, 40),
+      device_token:   raw.device_token,
+    };
+    const occupantId = body.student_id;
     if (!occupantId) {
       return json(res, { success: false, message: 'Student/Employee ID is required' }, 400);
     }
@@ -713,7 +757,7 @@ async function api(req, res, route) {
     // Upsert the occupant (keyed by ID → a repeat register updates in place, never duplicates).
     await dbRun(
       `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
-      [`occupant_${occupantId}`, JSON.stringify(body)]
+      [`occupant_${occupantId}`, JSON.stringify({ ...body, device_token: undefined })]
     );
 
     // De-dup #2 — one token per occupant: clear any other tokens pointing at this ID, then
@@ -1075,13 +1119,9 @@ http.createServer(async (req, res) => {
     serveFile(res, path.join(PWA_DIR, 'icon-512.png'));
   } else if (route.startsWith('/safe-alert/')) {
     const sub = route.replace('/safe-alert/', '') || 'index.html';
-    const fp = path.join(PWA_DIR, sub);
-    serveFile(res, fp);
+    serveStatic(res, PWA_DIR, sub);
   } else {
-    const fp = (route === '/' || route === '/index.html')
-      ? path.join(DASH_DIR, 'index.html')
-      : path.join(DASH_DIR, route.slice(1));
-    serveFile(res, fp);
+    serveStatic(res, DASH_DIR, (route === '/' || route === '/index.html') ? 'index.html' : route.slice(1));
   }
 
 }).listen(PORT, '0.0.0.0', () => {
@@ -1096,7 +1136,7 @@ http.createServer(async (req, res) => {
 ╚══════════════════════════════════════════╝`);
 });
 
-mqttClient.start({ dbRun });
+mqttClient.start({ dbRun, getSettings: getConfigSettings });
 
 // ── DPA retention purge: on boot + every 6 h ──
 purgeRetention('startup');

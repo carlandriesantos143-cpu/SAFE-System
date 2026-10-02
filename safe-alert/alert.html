@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#E8292A"/>
 <link rel="stylesheet" href="safe-alert.css"/>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
 <style>
 body{background:var(--red);min-height:100vh;}
 .alert-wrap{display:flex;flex-direction:column;min-height:100vh;color:#fff;}
@@ -27,22 +27,23 @@ body{background:var(--red);min-height:100vh;}
     <div class="ic ic-xl ic-white pulse-icon" style="margin:0 auto 16px;">
       <i data-lucide="alert-triangle" style="width:40px;height:40px;stroke:#fff;"></i>
     </div>
-    <div style="font-family:var(--font-mono);font-size:30px;font-weight:700;line-height:1.1;margin-bottom:6px;" class="shake">
-      EARTHQUAKE<br>DETECTED
+    <div style="font-family:var(--font-mono);font-size:30px;font-weight:700;line-height:1.1;margin-bottom:6px;" class="shake" id="hero-title">
+      EARTHQUAKE<br>ALARM
     </div>
+    <div style="font-size:12.5px;font-weight:600;margin-bottom:4px;" id="hero-sub">Building sensor detected sustained shaking</div>
     <div style="font-size:12px;opacity:.8;margin-bottom:16px;" id="event-ts">—</div>
-    <div style="display:flex;justify-content:center;gap:10px;margin-bottom:20px;">
+    <div style="display:flex;justify-content:center;gap:10px;margin-bottom:20px;" id="stat-row">
       <div style="background:rgba(255,255,255,0.15);border-radius:12px;padding:10px 14px;text-align:center;">
         <div style="font-size:20px;font-weight:700;font-family:var(--font-mono);" id="peak-val">—</div>
-        <div style="font-size:10px;opacity:.7;margin-top:2px;">Peak m/s²</div>
+        <div style="font-size:10px;opacity:.7;margin-top:2px;">Peak m/s² (sensor)</div>
       </div>
       <div style="background:rgba(255,255,255,0.15);border-radius:12px;padding:10px 14px;text-align:center;">
         <div style="font-size:20px;font-weight:700;font-family:var(--font-mono);" id="intensity-val">—</div>
-        <div style="font-size:10px;opacity:.7;margin-top:2px;">Intensity</div>
+        <div style="font-size:10px;opacity:.7;margin-top:2px;">Shake level</div>
       </div>
       <div style="background:rgba(255,255,255,0.15);border-radius:12px;padding:10px 14px;text-align:center;">
         <div style="font-size:20px;font-weight:700;font-family:var(--font-mono);" id="event-num">#—</div>
-        <div style="font-size:10px;opacity:.7;margin-top:2px;">Event</div>
+        <div style="font-size:10px;opacity:.7;margin-top:2px;">Alarm</div>
       </div>
     </div>
   </div>
@@ -101,7 +102,24 @@ body{background:var(--red);min-height:100vh;}
 <script src="safe-alert.js"></script>
 <script>
 Nav.requireProfile();
-
+// ── Guide mode (Home → "Duck Cover Hold") ─────────────────────
+// Opening the safety guide must NEVER look or sound like a real alarm.
+const GUIDE = new URLSearchParams(location.search).get('guide') === '1';
+if (GUIDE) {
+  document.querySelector('.alert-wrap').style.background = '#1A1D3B';   // fixed navy — theme vars invert in light mode
+  document.getElementById('hero-title').innerHTML = 'SAFETY<br>GUIDE';
+  document.getElementById('hero-title').classList.remove('shake');
+  document.getElementById('hero-sub').textContent = 'No alarm right now — this is what to do when shaking starts';
+  document.getElementById('stat-row').style.display = 'none';
+  document.getElementById('event-ts').style.display = 'none';
+  const sb = document.querySelector('.btn-white'); if (sb) sb.style.display = 'none';
+  const pi = document.querySelector('.pulse-icon'); if (pi) pi.classList.remove('pulse-icon');
+  try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#1A1D3B'; } catch (e) {}
+}
+// Already confirmed safe for THIS alarm? Then don't restart the siren when the page reopens.
+function alreadyConfirmed(lastEv) {
+  return !!lastEv && localStorage.getItem('safe_confirmed_event') === ('evt_' + (lastEv.id || lastEv.event_num));
+}
 // ── Alarm sound ───────────────────────────────────────────────
 function startAlarm() {
   try {
@@ -136,7 +154,7 @@ let stopAlarm = null;
 window._stopAlarm = null;
 
 function tryStartAlarm() {
-  if (stopAlarm) return;
+  if (stopAlarm || GUIDE || window._safeConfirmed) return;
   startContinuousVibrate([300, 100, 300, 100, 300]);
   stopAlarm = startAlarm();
   window._stopAlarm = stopAlarm;
@@ -158,9 +176,15 @@ const dchInterval = setInterval(() => {
 
 // Load initial event data once
 async function loadEvent() {
+  if (GUIDE) return;
   const data = await API.get('/overview');
   if (!data) return;
   const lastEv = data.alert?.last_event;
+  if (alreadyConfirmed(lastEv)) {
+    window._safeConfirmed = true;
+    if (stopAlarm) { stopAlarm(); stopAlarm = null; }
+    stopContinuousVibrate();
+  }
   const sensor = data.sensor;
 
   // Event time = when the EVENT was logged (not the latest 5 Hz reading)
@@ -175,10 +199,9 @@ async function loadEvent() {
       Math.abs(lastEv.peak_y || 0),
       Math.abs(lastEv.peak_z || 0)
     );
-    const { label } = intensityLabel(peak);
-    document.getElementById('peak-val').textContent      = peak.toFixed(2);
-    document.getElementById('intensity-val').textContent = label.split(' ')[1] || '—';
-    document.getElementById('event-num').textContent     = `#${lastEv.event_num || lastEv.id}`;
+    document.getElementById('peak-val').textContent      = peak.toFixed(1);
+    document.getElementById('intensity-val').textContent = intensityLabel(peak).short;
+    document.getElementById('event-num').textContent     = `#${lastEv.id || lastEv.event_num}`;
   }
 }
 
@@ -188,6 +211,10 @@ loadEvent();
 // StatusPoller handles mode changes + keeps event data updated
 StatusPoller.start(data => {
   const mode   = data?.sensor?.mode;
+  if (GUIDE) {   // a real alarm while reading the guide → switch to the real alarm screen
+    if (mode === 'EARTHQUAKE') location.href = 'alert.html';
+    return;
+  }
   const lastEv = data?.alert?.last_event;
   const sensor = data?.sensor;
 
@@ -203,10 +230,9 @@ StatusPoller.start(data => {
       Math.abs(lastEv.peak_y || 0),
       Math.abs(lastEv.peak_z || 0)
     );
-    const { label } = intensityLabel(peak);
-    document.getElementById('peak-val').textContent      = peak.toFixed(2);
-    document.getElementById('intensity-val').textContent = label.split(' ')[1] || '—';
-    document.getElementById('event-num').textContent     = `#${lastEv.event_num || lastEv.id}`;
+    document.getElementById('peak-val').textContent      = peak.toFixed(1);
+    document.getElementById('intensity-val').textContent = intensityLabel(peak).short;
+    document.getElementById('event-num').textContent     = `#${lastEv.id || lastEv.event_num}`;
   }
 
   // Stop alarm and go home if no longer earthquake
@@ -226,12 +252,16 @@ async function handleIAmSafe() {
   btn.innerHTML = '<i data-lucide="loader" style="stroke:var(--red);"></i>Sending...';
   lucide.createIcons();
 
-  await submitIAmSafe(false);
-
-  btn.innerHTML = '<i data-lucide="check" style="stroke:var(--red);"></i>Confirmed Safe';
+  const res = await submitIAmSafe(false);
+  if (res && res.success) {
+    window._safeConfirmed = true;
+    btn.innerHTML = '<i data-lucide="check" style="stroke:var(--red);"></i>Confirmed Safe';
+  } else {
+    // honest state: saved on the phone, not yet received by the server
+    btn.innerHTML = '<i data-lucide="clock" style="stroke:var(--red);"></i>Saved — sending when online';
+  }
   lucide.createIcons();
-
-  setTimeout(() => Nav.go('iamsafe'), 1200);
+  setTimeout(() => Nav.go('iamsafe'), 1800);
 }
 
 lucide.createIcons();

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#E8292A"/>
 <link rel="stylesheet" href="safe-alert.css"/>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
 </head>
 <body>
 
@@ -69,10 +69,14 @@ const IC_COLOR = {
   'bell':           'ic-red',
 };
 
+function escC(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+const FALLBACK_911 = '<div class="card"><a href="tel:911" class="contact-card"><div class="ic ic-md ic-red"><i data-lucide="alert-triangle"></i></div>' +
+  '<div><div style="font-weight:700;">911 — National Emergency Hotline</div><div class="fs-10 text-slate">Works without the SAFE server</div></div>' +
+  '<div class="contact-call"><i data-lucide="phone"></i></div></a></div>';
 function contactCard(c) {
   const ic  = c.icon || 'phone';
   const cls = IC_COLOR[ic] || 'ic-slate';
-  const tel = c.number.replace(/[^0-9+]/g, '');
+  const tel = String(c.number || '').replace(/[^0-9+]/g, '');
   return `
     <div class="card">
       <a href="tel:${tel}" class="contact-card">
@@ -80,9 +84,9 @@ function contactCard(c) {
           <i data-lucide="${ic}" style="width:22px;height:22px;"></i>
         </div>
         <div style="flex:1;">
-          <div style="font-size:13px;font-weight:600;">${c.name}</div>
+          <div style="font-size:13px;font-weight:600;">${escC(c.name)}</div>
           <div style="font-size:${c.number.length > 6 ? 15 : 20}px;font-weight:700;font-family:var(--font-mono);color:var(--navy);">${c.number}</div>
-          ${c.description ? `<div class="fs-10 text-slate">${c.description}</div>` : ''}
+          ${c.description ? `<div class="fs-10 text-slate">${escC(c.description)}</div>` : ''}
         </div>
         <div class="contact-call"><i data-lucide="phone"></i></div>
       </a>
@@ -93,8 +97,12 @@ async function loadContacts() {
   const contacts = await API.get('/manage/contacts');
 
   if (!contacts || !contacts.length) {
-    document.getElementById('national-list').innerHTML =
-      '<div class="fs-12 text-slate" style="padding:8px 0;">No contacts available.</div>';
+    // null = could not reach the server (offline); [] = admin has not added any yet
+    document.getElementById('national-list').innerHTML = FALLBACK_911 +
+      (contacts === null
+        ? '<div class="fs-12 text-slate" style="margin-top:6px;">Can\'t load the building\'s contact list — no connection. Dial 911 or reach your Safety Officer in person.</div>'
+        : '<div class="fs-12 text-slate" style="margin-top:6px;">The building has not added its contact list yet.</div>');
+    lucide.createIcons();
     return;
   }
 
@@ -114,11 +122,9 @@ async function loadContacts() {
 
 loadContacts();
 
-StatusPoller.start(data => {
-  const mode = data?.sensor?.mode;
-  if (mode === 'EARTHQUAKE') Nav.go('alert');
-  if (mode === 'DRILL')  Nav.go('drill');
-});
+// Only jump to the alarm screen when the mode CHANGES (StatusPoller handles that).
+// Forcing a redirect on every poll yanked people off this page while they were trying to get help.
+StatusPoller.start(() => {});
 
 lucide.createIcons();
 </script>

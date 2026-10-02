@@ -6,7 +6,7 @@
     <title>SAFE System — Live Graph</title>
     <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
     <link rel="stylesheet" href="safe.css" />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <script src="vendor/chart.umd.min.js"></script>
     <style>
       .toolbar {
         display: flex;
@@ -116,7 +116,8 @@
     </style>
   <style>
 </style>
-</head>
+    <script src="safe-guard.js"></script>
+  </head>
   <body>
     <nav>
       <span class="nav-brand">SAFE System</span>
@@ -127,7 +128,7 @@
         <a href="events.html" class="nav-link">Events</a>
         <a href="reports.html" class="nav-link">Reports</a>
         <a href="settings.html" class="nav-link">Settings</a>
-        <a href="sensor.html" class="nav-link">Sensor</a>
+        <a href="sensor.html" class="nav-link" data-role="superadmin">Sensor</a>
         <a href="manage.html" class="nav-link">Manage</a>
         <button class="btn-logout" onclick="doLogout()">Logout</button>
       </div>
@@ -148,11 +149,11 @@
       </div>
       <div class="card" style="margin-bottom: 14px; padding: 16px">
         <div class="card-label">
-          Axis readings — real-time · 100 Hz sensor / 5 Hz update
+          Axis deviation from calibrated baseline · 100 Hz sensing / 5 Hz update
         </div>
         <div id="chart-placeholder" class="no-data">
           <div class="no-data-icon">📡</div>
-          Waiting for ESP32 sensor data...
+          Waiting for sensor data...
         </div>
         <canvas id="live-chart" style="display:none;max-height:260px;"></canvas>
         <div class="legend">
@@ -178,6 +179,7 @@
         </div>
       </div>
 
+      <div id="feed-status" style="font-size:12px;margin:0 0 12px 2px;color:#97a3b8">Waiting for data…</div>
       <div class="reading-row">
         <div class="card">
           <div class="card-label">X axis</div>
@@ -196,11 +198,11 @@
         </div>
       </div>
 
-      <div class="card info-bar">
+      <div class="card info-bar" data-role="superadmin">
         Sampling: 100 Hz on-device · 5 Hz MQTT publish · Red dashed lines =
-        earthquake threshold ±<span id="info-thr">—</span> m/s² (from Settings)<br />
+        alarm trigger threshold ±<span id="info-thr">—</span> m/s² (from Settings)<br />
         ESP32 → HiveMQ (TLS) → server/mqtt-client.js → SQLite → <code>/api/sensor/history</code>.
-        <span id="feed-status">Waiting for data…</span>
+        
       </div>
     </main>
     <script>
@@ -313,7 +315,7 @@ function doLogout(){
                   intersect: false,
                   callbacks: {
                     label: (ctx) =>
-                      `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(4)} m/s²`,
+                      `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} m/s²`,
                   },
                 },
               },
@@ -416,6 +418,9 @@ function doLogout(){
               : `STALE — last reading ${fmtTime(hist[hist.length - 1].timestamp)} (${Math.round(age / 1000)}s ago). Sensor offline.`;
             fs.style.color = live ? "#2fd08a" : "#ff6b6b";
             initChart();
+            // re-show the canvas if it was hidden while the sensor was offline
+            document.getElementById("chart-placeholder").style.display = "none";
+            document.getElementById("live-chart").style.display = "block";
             chart.data.labels = hist.map((r) => fmtTime(r.timestamp));
             chart.data.datasets[0].data = hist.map((r) => parseFloat(r.x_ms2));
             chart.data.datasets[1].data = hist.map((r) => parseFloat(r.y_ms2));
@@ -424,13 +429,13 @@ function doLogout(){
             const last = hist[hist.length - 1];
             document.getElementById("live-x").textContent = parseFloat(
               last.x_ms2,
-            ).toFixed(4);
+            ).toFixed(2);   // ADXL345 ±2g resolution ≈ 0.04 m/s² — more decimals would be false precision
             document.getElementById("live-y").textContent = parseFloat(
               last.y_ms2,
-            ).toFixed(4);
+            ).toFixed(2);   // ADXL345 ±2g resolution ≈ 0.04 m/s² — more decimals would be false precision
             document.getElementById("live-z").textContent = parseFloat(
               last.z_ms2,
-            ).toFixed(4);
+            ).toFixed(2);   // ADXL345 ±2g resolution ≈ 0.04 m/s² — more decimals would be false precision
             ["live-x", "live-y", "live-z"].forEach(
               (id) =>
                 (document.getElementById(id).className =
@@ -448,6 +453,9 @@ function doLogout(){
           }
         } catch (e) {
           console.warn("API:", e.message);
+          const fs = document.getElementById("feed-status");
+          fs.textContent = "Cannot reach SAFE server — graph is not updating.";
+          fs.style.color = "#ff6b6b";
         }
       }
       loadThreshold();

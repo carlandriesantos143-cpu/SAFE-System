@@ -31,6 +31,7 @@
 .net-lock{display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:24px;border-radius:999px;font-size:11px;font-weight:600;background:var(--info-bg);color:var(--info);}
 </style>
   <script src="safe-guard.js"></script>
+  <style>html[data-viewer-role="buildingadmin"] .two-col{grid-template-columns:1fr;max-width:640px;}</style>
 </head>
 <body>
 <nav>
@@ -42,7 +43,7 @@
         <a href="events.html" class="nav-link">Events</a>
         <a href="reports.html" class="nav-link">Reports</a>
         <a href="settings.html" class="nav-link active">Settings</a>
-        <a href="sensor.html" class="nav-link">Sensor</a>
+        <a href="sensor.html" class="nav-link" data-role="superadmin">Sensor</a>
         <a href="manage.html" class="nav-link">Manage</a>
         <button class="btn-logout" onclick="doLogout()">Logout</button>
       </div>
@@ -56,20 +57,19 @@
     <div class="card" style="margin-bottom:14px;" data-role="superadmin">
       <div class="section-title">Detection settings</div>
       <div class="field">
-        <label>Threshold (m/s²) — earthquake trigger</label>
-        <input type="number" id="inp-threshold" placeholder="Loading..." step="0.1" min="0.1" max="10"/>
+        <label>Alarm trigger threshold (m/s²) — per-axis deviation from calibrated baseline · 0.1–20</label>
+        <input type="number" id="inp-threshold" placeholder="Loading..." step="0.1" min="0.1" max="20"/>
       </div>
       <div class="field">
-        <label>Confirm samples — consecutive frames required</label>
-        <input type="number" id="inp-confirm" placeholder="Loading..." min="1" max="100"/>
-      </div>
-      <div class="field">
-        <label>Alert duration (seconds) — auto-deactivate window</label>
-        <input type="number" id="inp-duration" placeholder="Loading..." min="1" max="60"/>
-      </div>
-      <div class="field">
-        <label>Sustained shake (seconds) — required shaking before alarm</label>
+        <label>Sustained shaking (seconds) — shaking must last this long before the siren sounds · 1–30</label>
         <input type="number" id="inp-sustained" placeholder="Loading..." min="1" max="30"/>
+      </div>
+      <div class="field">
+        <label>Siren hold time (seconds) — siren stays on this long after shaking stops · 1–60</label>
+        <input type="number" id="inp-duration" placeholder="5 (firmware default)" min="1" max="60"/>
+      </div>
+      <div style="font-size:10.5px;color:#97a3b8;line-height:1.5;">
+        These tune a single-building prototype sensor. They are not calibrated against PHIVOLCS instruments.
       </div>
     </div>
 
@@ -95,7 +95,7 @@
 
     <button class="btn btn-primary" onclick="saveSettings()" data-role="superadmin">Save all settings</button>
     <div style="font-size:11px;color:#97a3b8;margin-top:8px;text-align:center;" data-role="superadmin">
-      Saving updates SQLite and sends detection settings to the ESP32 via MQTT
+      Saves the settings and sends them to the sensor unit
     </div>
   </div>
 
@@ -120,14 +120,14 @@
       <div class="field">
         <label>New Password</label>
         <div style="position:relative;">
-          <input type="password" id="inp-new-pass" placeholder="Enter current password" autocomplete="current-password" style="width:100%;padding-right:40px;"/>
+          <input type="password" id="inp-new-pass" placeholder="Enter new password" autocomplete="new-password" style="width:100%;padding-right:40px;"/>
           <span onclick="togglePass('inp-new-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
         </div>
       </div>
       <div class="field">
         <label>Confirm New Password</label>
         <div style="position:relative;">
-          <input type="password" id="inp-confirm-pass" placeholder="Enter current password" autocomplete="current-password" style="width:100%;padding-right:40px;"/>
+          <input type="password" id="inp-confirm-pass" placeholder="Re-type new password" autocomplete="new-password" style="width:100%;padding-right:40px;"/>
           <span onclick="togglePass('inp-confirm-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
         </div>
       </div>
@@ -139,7 +139,7 @@
       <div class="section-title">User Management</div>
       <div style="font-size:11px;color:#97a3b8;margin-bottom:12px;">
         Create and revoke Admin Dashboard accounts. <strong style="color:#ff8a3d;">Super Admin</strong> = IT (full control) &middot;
-        <strong style="color:#3b9dff;">Safety Admin</strong> = emergency response only.
+        <strong style="color:#3b9dff;">Building Safety Officer / Security</strong> = drills, headcount and building info only (no sensor settings).
       </div>
       <div class="field">
         <label>Username</label>
@@ -188,7 +188,8 @@
         </span>
       </div>
       <div style="font-size:11px;color:#97a3b8;margin-bottom:14px;">
-        Sends commands to ESP32 via MQTT — safe/cmd/* topics
+        <b>Start drill</b> turns ON the building siren and sends a DRILL notice to every registered phone.
+        Use only for an announced drill.
       </div>
 
       <button class="btn btn-outline" id="btn-calibrate" onclick="sendCalibrate()" data-role="superadmin">
@@ -213,15 +214,15 @@
       </button>
     </div>
 
-    <!-- Active config snapshot -->
-    <div class="card">
-      <div class="section-title">Active config snapshot</div>
+    <!-- Saved config snapshot (what the server last sent; the sensor does not echo it back) -->
+    <div class="card" data-role="superadmin">
+      <div class="section-title">Saved configuration <span style="font-size:10px;color:#97a3b8;font-weight:400;">(last values sent to the sensor)</span></div>
       <div class="config-snapshot">
-        <div class="config-row"><span class="config-key">THRESHOLD_MS2</span><span class="config-val" id="snap-threshold">—</span></div>
-        <div class="config-row"><span class="config-key">CONFIRM_SAMPLES</span><span class="config-val" id="snap-confirm">—</span></div>
-        <div class="config-row"><span class="config-key">ALERT_DURATION_MS</span><span class="config-val" id="snap-duration">—</span></div>
-        <div class="config-row"><span class="config-key">SENSOR_POLL_MS</span><span class="config-val">10</span></div>
-        <div class="config-row"><span class="config-key">MQTT_PUBLISH_MS</span><span class="config-val">200</span></div>
+        <div class="config-row"><span class="config-key">Trigger threshold</span><span class="config-val" id="snap-threshold">—</span></div>
+        <div class="config-row"><span class="config-key">Sustained shaking</span><span class="config-val" id="snap-sustained">—</span></div>
+        <div class="config-row"><span class="config-key">Siren hold time</span><span class="config-val" id="snap-duration">—</span></div>
+        <div class="config-row"><span class="config-key">Sampling (firmware)</span><span class="config-val">100 Hz</span></div>
+        <div class="config-row"><span class="config-key">Publish rate (firmware)</span><span class="config-val">5 Hz</span></div>
         <div class="config-row"><span class="config-key">NODE_ID</span><span class="config-val" id="snap-nodeid">SAFE_NODE_01</span></div>
         <div class="config-row"><span class="config-key">MQTT_BROKER</span><span class="config-val" id="snap-broker">HiveMQ Cloud · 8883/TLS</span></div>
       </div>
@@ -280,25 +281,23 @@ function showToast(msg, ok=true) {
 }
 
 // ── Snapshot update ───────────────────────────────────────────
-function updateSnapshot() {
-  const th  = document.getElementById('inp-threshold').value;
-  const cs  = document.getElementById('inp-confirm').value;
-  const ad  = document.getElementById('inp-duration').value;
-  document.getElementById('snap-threshold').textContent = th   || '—';
-  document.getElementById('snap-confirm').textContent   = cs   || '—';
-  document.getElementById('snap-duration').textContent  = ad ? (ad * 1000) + ' ms' : '—';
-  // network values are firmware constants (see Network settings card)
+// Shows SAVED values only (from GET /api/settings) — typing in a field no longer changes it,
+// so the card can't claim a value is "active" before it is saved.
+function updateSnapshot(s) {
+  s = s || {};
+  document.getElementById('snap-threshold').textContent = s.threshold ? s.threshold + ' m/s²' : '—';
+  document.getElementById('snap-sustained').textContent = s.sustained_shake ? s.sustained_shake + ' s' : '—';
+  document.getElementById('snap-duration').textContent  = s.alert_duration ? s.alert_duration + ' s' : '5 s (firmware default)';
 }
-document.querySelectorAll('input').forEach(el => el.addEventListener('input', updateSnapshot));
 
 // ── Load settings from SQLite via API ────────────────────────
 async function loadSettings() {
   try {
     const s = await fetch(`${API}/settings`).then(r => r.json());
     if (s.threshold)       document.getElementById('inp-threshold').value = s.threshold;
-    if (s.confirm_samples) document.getElementById('inp-confirm').value   = s.confirm_samples;
     if (s.sustained_shake) document.getElementById('inp-sustained').value = s.sustained_shake;
-    updateSnapshot();
+    if (s.alert_duration)  document.getElementById('inp-duration').value  = s.alert_duration;
+    updateSnapshot(s);
   } catch(e) {
     showToast('✗ Could not load settings — is the API server running?', false);
   }
@@ -313,26 +312,32 @@ async function checkStatus() {
     const text = document.getElementById('status-text');
     if (espOnline) {
       dot.className  = 'status-dot status-online';
-      text.textContent = 'ESP32 online';
+      text.textContent = 'Sensor unit online';
     } else {
       dot.className  = 'status-dot status-offline';
-      text.textContent = 'ESP32 offline';
+      text.textContent = 'Sensor unit offline';
     }
   } catch(e) {
-    document.getElementById('status-text').textContent = 'API offline';
+    espOnline = false;
+    document.getElementById('status-text').textContent = 'Server unreachable';
   }
 }
 
 // ── Save settings ─────────────────────────────────────────────
 async function saveSettings() {
-  const btn = document.querySelector('.btn-primary');
+  // Same ranges the firmware accepts (mqtt_task.cpp) — the server re-checks these too.
+  const RANGES = { 'inp-threshold': [0.1, 20, 'Trigger threshold'], 'inp-sustained': [1, 30, 'Sustained shaking'], 'inp-duration': [1, 60, 'Siren hold time'] };
+  for (const [id, [lo, hi, name]] of Object.entries(RANGES)) {
+    const v = document.getElementById(id).value;
+    if (v !== '' && (!Number.isFinite(+v) || +v < lo || +v > hi)) { showToast(`✗ ${name} must be ${lo}–${hi}`, false); return; }
+  }
+  const btn = document.querySelector('button[onclick="saveSettings()"]');
   btn.textContent = 'Saving...';
   btn.disabled = true;
 
   try {
     const data = {
       threshold:       document.getElementById('inp-threshold').value,
-      confirm_samples: document.getElementById('inp-confirm').value,
       alert_duration:  document.getElementById('inp-duration').value,
       sustained_shake: document.getElementById('inp-sustained').value,
       // node_id / broker / port are firmware constants — never sent from the dashboard
@@ -349,14 +354,14 @@ async function saveSettings() {
       body: JSON.stringify(data),
     });
 
-    if (!res.ok) throw new Error('Server error');
-
-    updateSnapshot();
-
-    if (espOnline) {
-      showToast('✓ Settings saved — detection settings sent to ESP32');
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok || !out.success) throw new Error(out.message || 'Server error');
+    loadSettings();
+    if (espOnline && out.sent !== false) {
+      showToast('✓ Settings saved and sent to the sensor unit');
     } else {
-      showToast('✓ Settings saved to database (ESP32 offline — will apply on next connect)');
+      // Firmware keeps settings in RAM; the server re-sends saved values when the node reports ONLINE.
+      showToast('⚠ Saved. Sensor unit is offline — values will be re-sent automatically when it reconnects', false);
     }
   } catch(e) {
     showToast('✗ Could not save settings: ' + e.message, false);
@@ -369,7 +374,7 @@ async function saveSettings() {
 // ── Remote commands ───────────────────────────────────────────
 async function sendCalibrate() {
   if (!espOnline) {
-    showToast('⚠ ESP32 is offline — command not sent', false);
+    showToast('⚠ Sensor unit is offline — command not sent', false);
     return;
   }
   const btn = document.getElementById('btn-calibrate');
@@ -389,8 +394,9 @@ async function sendCalibrate() {
 }
 
 async function sendDrill(active) {
+  if (active && !confirm('Start a DRILL now?\n\n• The building siren and beacon will turn ON\n• Every registered phone gets a DRILL notification\n\nOnly continue for an announced drill.')) return;
   if (!espOnline) {
-    showToast('⚠ ESP32 is offline — command not sent', false);
+    showToast('⚠ Sensor unit is offline — command not sent', false);
     return;
   }
   const btnId = active ? 'btn-drill-start' : 'btn-drill-stop';
@@ -419,7 +425,7 @@ async function sendDrill(active) {
 
 function confirmRestart() {
   if (!espOnline) {
-    showToast('⚠ ESP32 is offline — command not sent', false);
+    showToast('⚠ Sensor unit is offline — command not sent', false);
     return;
   }
   if (!confirm('Restart ESP32? This will cause a brief monitoring gap (~10 seconds).')) return;
@@ -427,6 +433,7 @@ function confirmRestart() {
 }
 
 function confirmWifiReset() {
+  if (!espOnline) { showToast('⚠ Sensor unit is offline — command not sent', false); return; }
   if (!confirm('This will clear WiFi credentials and restart ESP32. The SAFE-Setup hotspot will appear — connect to it to set new WiFi. Continue?')) return;
   sendWifiReset();
 }
@@ -540,7 +547,7 @@ async function changeAdmin() {
 }
 /* ── User Management (Super Admin only) ── */
 function umEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-function umRoleLabel(r){ return r==='superadmin' ? 'Super Admin' : r==='buildingadmin' ? 'Safety Admin' : r; }
+function umRoleLabel(r){ return r==='superadmin' ? 'Super Admin (IT)' : r==='buildingadmin' ? 'Building Safety Officer' : r; }
 
 async function loadUsers(){
   const tb = document.getElementById('um-tbody');

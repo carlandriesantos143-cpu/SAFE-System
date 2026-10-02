@@ -6,7 +6,7 @@
 <title>SAFE System — Manage</title>
 <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
 <link rel="stylesheet" href="safe.css"/>
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
 .section-title{font-size:11px;color:#97a3b8;margin-bottom:14px;}
@@ -39,7 +39,8 @@
 .upload-btn svg{width:14px;height:14px;stroke:#1e2739;}
 .remove-btn{width:100%;padding:6px;border-radius:8px;background:rgba(255,82,82,.14);color:#ff6b6b;font-size:11px;font-weight:500;border:none;cursor:pointer;font-family:inherit;margin-top:4px;}
 </style>
-</head>
+    <script src="safe-guard.js"></script>
+  </head>
 <body>
 <nav>
       <span class="nav-brand">SAFE System</span>
@@ -50,7 +51,7 @@
         <a href="events.html" class="nav-link">Events</a>
         <a href="reports.html" class="nav-link">Reports</a>
         <a href="settings.html" class="nav-link">Settings</a>
-        <a href="sensor.html" class="nav-link">Sensor</a>
+        <a href="sensor.html" class="nav-link" data-role="superadmin">Sensor</a>
         <a href="manage.html" class="nav-link active">Manage</a>
         <button class="btn-logout" onclick="doLogout()">Logout</button>
       </div>
@@ -175,19 +176,20 @@
 <!-- Headcount & Help Requests -->
 <div class="card" style="margin-top:14px;">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-    <div class="section-title" style="margin:0;">Accounted For — Who's Still Missing</div>
+    <div class="section-title" style="margin:0;">Not Yet Responded — SAFE Alert users only</div>
     <button class="btn btn-secondary" onclick="loadOccupants();loadHeadcount();" style="width:auto;height:30px;font-size:11px;padding:0 10px;">↻ Refresh</button>
   </div>
   <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
     <div style="flex:none;text-align:center;background:#161d2b;border-radius:8px;padding:12px 16px;min-width:120px;">
       <div style="font-size:22px;font-weight:700;color:#2fd08a;" id="un-accounted">— / —</div>
-      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Accounted / Registered</div>
+      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Responded / Registered in app</div>
     </div>
     <div style="flex:1;">
       <div style="height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;">
         <div id="un-bar" style="height:100%;width:0%;background:#2fd08a;transition:width .3s;"></div>
       </div>
-      <div style="font-size:11px;color:#97a3b8;margin-top:6px;">Registered occupants who have <strong style="color:#ff8a3d;">not yet responded</strong> safe or help — these are the people to physically check on.</div>
+      <div style="font-size:11px;color:#97a3b8;margin-top:6px;">App-registered occupants who have <strong style="color:#ff8a3d;">not yet responded</strong>. No response does <b>not</b> mean missing — they may have no phone, signal or battery.
+      Visitors and people without the app are never counted here. Always confirm with the <b>physical roll call</b> at the assembly area.</div>
     </div>
   </div>
   <div id="un-list">
@@ -197,11 +199,12 @@
 
 <div class="card" style="margin-top:14px;">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-    <div class="section-title" style="margin:0;">Headcount &amp; Help Requests</div>
+    <div class="section-title" style="margin:0;">App Responses &amp; Help Requests</div>
     <div style="display:flex;gap:6px;">
       <button class="btn btn-secondary" onclick="exportHeadcountCSV()" style="width:auto;height:30px;font-size:11px;padding:0 10px;white-space:nowrap;">↓ CSV</button>
       <button class="btn btn-secondary" onclick="loadHeadcount()" style="width:auto;height:30px;font-size:11px;padding:0 10px;">↻ Refresh</button>
-      <button class="btn btn-danger" onclick="clearHeadcount()" style="width:auto;height:30px;font-size:11px;padding:0 10px;">Clear all</button>
+      <button class="btn btn-primary" onclick="sendAllClear()" style="width:auto;height:30px;font-size:11px;padding:0 10px;white-space:nowrap;">✓ Announce All Clear</button>
+      <button class="btn btn-danger" onclick="clearHeadcount()" style="width:auto;height:30px;font-size:11px;padding:0 10px;">Clear list</button>
     </div>
   </div>
   <div style="display:flex;gap:10px;margin-bottom:14px;">
@@ -215,7 +218,7 @@
     </div>
     <div style="flex:1;background:#161d2b;border-radius:8px;padding:12px;text-align:center;">
       <div style="font-size:22px;font-weight:700;color:#ff8a3d;" id="hc-total">—</div>
-      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Total Reported</div>
+      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Total responses (app only)</div>
     </div>
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
@@ -309,7 +312,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+<script src="vendor/lucide.min.js"></script>
 <script>
 
 (function(){
@@ -603,13 +606,18 @@ loadContacts();
 renderFloorGrid();
 
 // ── Registered Occupants ──────────────────────────────────────────
+if (!window.lucide) window.lucide = { createIcons(){} };   // icon CDN unavailable → don't break handlers
 let allOccupants = [];
+// Occupant fields come from the PUBLIC register form — strip markup/quotes before they touch innerHTML
+// or inline onclick handlers (stored-XSS guard; the server now sanitizes too).
+function cleanStr(v){ return String(v).replace(/[<>"`]/g, '').replace(/'/g, '\u2019'); }
+function cleanRec(o){ const r = {}; for (const k in (o||{})) r[k] = typeof o[k] === 'string' ? cleanStr(o[k]) : o[k]; return r; }
 let occPage = 1;
 const OCC_PER_PAGE = 10;
 
 async function loadOccupants() {
   const rows = await fetch(`${API}/pwa/occupants`).then(r => r.json()).catch(() => []);
-  allOccupants = rows;
+  allOccupants = Array.isArray(rows) ? rows.map(cleanRec) : [];
   document.getElementById('occ-count').textContent = `${rows.length} registered`;
   filterOccupants();
   renderUnaccounted();
@@ -710,7 +718,7 @@ function renderUnaccounted() {
     return;
   }
   if (!missing.length) {
-    wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#2fd08a;font-size:12px;font-weight:600;">✅ Everyone registered has responded.</div>';
+    wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#2fd08a;font-size:12px;font-weight:600;">✅ Every app-registered occupant has responded. Still complete the physical roll call — visitors and non-app users are not counted.</div>';
     return;
   }
   missing.sort((a, b) =>
@@ -750,7 +758,8 @@ let respondedList = [];
 async function loadHeadcount() {
   const data = await fetch(`${API}/pwa/headcount`).then(r => r.json()).catch(() => null);
   if (!data) return;
-  respondedList = data.list || [];
+  data.list = (data.list || []).map(cleanRec);
+  respondedList = data.list;
   renderUnaccounted();
 
   document.getElementById('hc-safe').textContent  = data.safe  ?? 0;
@@ -824,8 +833,14 @@ async function deleteHeadcountRecord(id){
   if(res?.success){ showToast('\u2713 Record removed'); loadHeadcount(); }
   else showToast('\u2717 Could not remove record', false);
 }
+async function sendAllClear(){
+  if(!confirm('Announce ALL CLEAR?\n\n• Every registered phone gets an "All Clear" notification\n• The current Safe / Need Help list is cleared\n\nOnly do this after the Safety Officer has confirmed the building is safe and every Need Help request is resolved.')) return;
+  const res = await fetch(`${API}/pwa/allclear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
+  if(res?.success){ showToast('\u2713 All Clear sent to registered phones'); loadHeadcount(); }
+  else showToast('\u2717 Could not send All Clear', false);
+}
 async function clearHeadcount(){
-  if(!confirm('Clear ALL headcount records?\n\nThis wipes the current safe/help list for cleanup. NO notification is sent to occupants. (Use the All Clear action if you want to notify everyone.)')) return;
+  if(!confirm('Clear ALL headcount records?\n\nThis wipes the current safe/help list for cleanup. NO notification is sent to occupants. (Use "Announce All Clear" if you want to notify everyone.)')) return;
   const res = await fetch(`${API}/pwa/headcount/clear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
   if(res?.success){ showToast(`\u2713 Cleared ${res.cleared||0} records`); loadHeadcount(); }
   else showToast('\u2717 Could not clear headcount', false);

@@ -10,7 +10,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-com
 //   Offline app-shell cache — so SAFE Alert still opens when the
 //   network is down during an earthquake. Bump CACHE to invalidate.
 // ══════════════════════════════════════════
-const CACHE = 'safe-alert-v8';   // v8: DRRMO -> Building Safety Officer / Campus Security labels
+const CACHE = 'safe-alert-v9';   // v9: audit 3 — no cached live status, sensor-relative labels, guide mode
 const SHELL = [
   '/safe-alert/index.html', '/safe-alert/home.html', '/safe-alert/register.html',
   '/safe-alert/iamsafe.html', '/safe-alert/emergency.html', '/safe-alert/history.html',
@@ -18,6 +18,7 @@ const SHELL = [
   '/safe-alert/safe-alert.css', '/safe-alert/safe-alert.js', '/safe-alert/manifest.json',
   '/safe-alert/icon-192.png', '/safe-alert/icon-512.png',
   '/safe-alert/duck.png', '/safe-alert/cover.png', '/safe-alert/hold.png',
+  '/safe-alert/vendor/lucide.min.js',   // icons served locally — no CDN needed on defense day / offline
 ];
 
 self.addEventListener('install', e => {
@@ -54,7 +55,11 @@ self.addEventListener('fetch', e => {
   // NEVER intercept the service worker script itself — let the browser update it normally.
   if (sameOrigin && url.pathname === '/firebase-messaging-sw.js') return;
 
-  // PWA pages/assets (/safe-alert/*) and API GETs → network-first (fresh online, cached offline).
+  // LIVE state must never come from cache: an old /api/overview could show "Monitoring Active" while
+  // the phone is offline, or replay a cached EARTHQUAKE mode and fire a false alarm.
+  if (sameOrigin && /^\/api\/(overview|heartbeat|pwa\/status|pwa\/allclear)/.test(url.pathname)) return;
+  // PWA pages/assets (/safe-alert/*) and reference API GETs (contacts, building, floor plans, events)
+  // → network-first (fresh online, cached offline).
   if (sameOrigin && (url.pathname.startsWith('/safe-alert/') || url.pathname.startsWith('/api/'))) {
     e.respondWith(networkFirst(e.request));
     return;

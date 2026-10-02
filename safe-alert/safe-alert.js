@@ -3,6 +3,10 @@
 //   safe-alert.js
 // ══════════════════════════════════════════
 
+// Icon library comes from a CDN — if it failed to load (offline, first visit), keep every
+// lucide.createIcons() call harmless so buttons never get stuck mid-handler.
+if (typeof window !== 'undefined' && !window.lucide) window.lucide = { createIcons() {} };
+
 // ── Config ──────────────────────────────────────────────────
 const SAFE_CONFIG = {
 API: window.location.hostname === 'localhost'
@@ -219,9 +223,17 @@ _lastMode: sessionStorage.getItem('safe_last_mode') || null,
     if (this._timer) clearInterval(this._timer);
   },
 
+  connected: null,
+  _setConn(ok) {
+    if (this.connected === ok) return;
+    this.connected = ok;
+    // pages listen for this to tell "phone has no connection" apart from "sensor offline"
+    try { window.dispatchEvent(new CustomEvent('safe-conn', { detail: { ok } })); } catch (e) {}
+  },
   async poll(onUpdate) {
     const data = await API.get('/overview');
-    if (!data) return;
+    if (!data) { this._setConn(false); return; }
+    this._setConn(true);
     // A mode from a node that stopped reporting is history, not live state.
     // Without this, a stale EARTHQUAKE row keeps bouncing occupants to the alert screen.
     if (data.sensor && !data.sensor.online) data.sensor.mode = null;
@@ -290,17 +302,14 @@ const RegistrationGuard = {
   stop() { if (this._timer) { clearInterval(this._timer); this._timer = null; } },
 };
 
-// ── Intensity label ──────────────────────────────────────────
+// ── Shake level label (sensor-relative) ──────────────────────
+// Audit 3: was "Intensity I–VI+" — a single building sensor cannot report PHIVOLCS Intensity (PEIS).
+// Same bands as the admin dashboard (dashboard/safe-levels.js). Name kept for compatibility.
 function intensityLabel(peak) {
-  // Colors aligned with the admin severity scale:
-  // micro=green, minor=blue, light=yellow, moderate=orange, strong=red
-  const p = parseFloat(peak) || 0;
-  if (p < 0.5) return { label: 'Intensity I',   cls: 'badge-green'  };
-  if (p < 1.0) return { label: 'Intensity II',  cls: 'badge-green'  };
-  if (p < 1.5) return { label: 'Intensity III', cls: 'badge-blue'   };
-  if (p < 2.5) return { label: 'Intensity IV',  cls: 'badge-yellow' };
-  if (p < 4.0) return { label: 'Intensity V',   cls: 'badge-orange' };
-  return              { label: 'Intensity VI+', cls: 'badge-red'    };
+  const p = Math.abs(parseFloat(peak) || 0);
+  if (p < 1.5) return { label: 'Low shake',      short: 'Low',      cls: 'badge-blue'   };
+  if (p < 4.0) return { label: 'Elevated shake', short: 'Elevated', cls: 'badge-yellow' };
+  return              { label: 'High shake',     short: 'High',     cls: 'badge-red'    };
 }
 
 // ── Time formatting ──────────────────────────────────────────
@@ -309,7 +318,9 @@ function timeAgo(ts) {
   const diff = Math.floor((Date.now() - new Date(ts.replace(' ', 'T')).getTime()) / 1000);
   if (diff < 60)   return `${diff}s ago`;
   if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
-  return `${Math.floor(diff/3600)}h ago`;
+  if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
+  const d = Math.floor(diff/86400);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
 }
 
 function formatTs(ts) {
@@ -443,12 +454,50 @@ async function submitIAmSafe(isDrill = false) {
 
   stopContinuousVibrate();
   if (res?.success) {
+    clearPending('safe');
     vibrate([100, 50, 100]);
     showToast('✓ Safety confirmed — stay calm');
   } else {
-    showToast('Could not connect — try again');
+    queuePending('safe', body);
+    showToast('No connection — saved on this phone, will send automatically. Also report at the assembly area.', 6000);
+    return { success: false, queued: true };
   }
   return res;
+}
+
+// ── Offline queue for Safe / Help (one pending response per phone) ──
+function queuePending(kind, body) {
+  try {
+    const cur = JSON.parse(localStorage.getItem('safe_pending_status') || 'null');
+    if (cur && cur.kind === 'help' && kind === 'safe') return;   // never let "safe" overwrite an unsent HELP
+    localStorage.setItem('safe_pending_status', JSON.stringify({ kind, body, ts: Date.now() }));
+  } catch (e) {}
+}
+function clearPending(kind) {
+  try {
+    const cur = JSON.parse(localStorage.getItem('safe_pending_status') || 'null');
+    if (cur && (!kind || cur.kind === kind)) localStorage.removeItem('safe_pending_status');
+  } catch (e) {}
+}
+let _flushing = false;
+async function flushPending() {
+  if (_flushing) return;
+  let cur = null;
+  try { cur = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}
+  if (!cur || !cur.body) return;
+  if (Date.now() - (cur.ts || 0) > 6 * 3600 * 1000) { clearPending(); return; }   // too old to be meaningful
+  _flushing = true;
+  try {
+    const res = await API.post(cur.kind === 'help' ? '/pwa/help' : '/pwa/safe', { ...cur.body, device_token: DeviceToken.get() });
+    if (res && res.success) {
+      clearPending();
+      showToast(cur.kind === 'help' ? '✓ Your saved HELP request was delivered' : '✓ Your saved "I am safe" was delivered', 5000);
+    }
+  } finally { _flushing = false; }
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', flushPending);
+  window.addEventListener('load', () => { flushPending(); setInterval(flushPending, 15000); });
 }
 
 // ── Need Help submit ─────────────────────────────────────────
@@ -480,9 +529,16 @@ async function submitNeedHelp() {
   }
 
   stopContinuousVibrate();
-  vibrate([500, 100, 500]);
-  showToast(res?.success ? 'Help request sent to admin' : 'Could not connect — try again', 4000);
-  return res;
+  if (res?.success) {
+    clearPending('help');
+    vibrate([500, 100, 500]);
+    showToast('Help request sent to the Building Safety Officer', 5000);
+    return res;
+  }
+  queuePending('help', body);
+  vibrate([100, 100, 100, 100, 100]);
+  showToast('HELP NOT SENT — no connection. Call or shout for help, or use Emergency Contacts. Retrying automatically.', 9000);
+  return { success: false, queued: true };
 }
 
 // ── PWA Install Prompt ──────────────────────────────────────────
