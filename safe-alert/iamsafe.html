@@ -174,14 +174,14 @@ async function loadHeadcount() {
       markConfirmedUI('Your safety is recorded for this event.');
     }
 
-    // Privacy-respecting summary — individual details go to DRRMO / building responders only.
+    // Privacy-respecting summary — individual details go to Building Safety Officers / Campus Security only.
     document.getElementById('headcount-list').innerHTML = `
       <div style="text-align:center;padding:14px 8px;color:var(--slate);font-size:12px;line-height:1.6;">
         <div style="font-size:24px;font-weight:700;color:var(--ink,#e9eef7);">
           ${safe} <span style="font-size:13px;color:var(--slate);">safe</span>${help ? ` &middot; <span style="color:var(--red);">${help} need help</span>` : ''}
         </div>
-        <div style="margin-top:8px;">Individual names and contact details are visible to DRRMO / building
-        responders only, to protect everyone's privacy.</div>
+        <div style="margin-top:8px;">Individual names and contact details are visible to Building Safety Officers / Campus Security
+        personnel only, to protect everyone's privacy.</div>
       </div>`;
     lucide.createIcons();
   } catch (e) {

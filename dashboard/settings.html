@@ -129,11 +129,11 @@
       <div class="section-title">User Management</div>
       <div style="font-size:11px;color:#97a3b8;margin-bottom:12px;">
         Create and revoke Admin Dashboard accounts. <strong style="color:#ff8a3d;">Super Admin</strong> = IT (full control) &middot;
-        <strong style="color:#3b9dff;">DRRMO Admin</strong> = emergency response only.
+        <strong style="color:#3b9dff;">Safety Admin</strong> = emergency response only.
       </div>
       <div class="field">
         <label>Username</label>
-        <input type="text" id="um-username" placeholder="e.g. drrmo_officer" autocomplete="off"/>
+        <input type="text" id="um-username" placeholder="e.g. safety_officer" autocomplete="off"/>
       </div>
       <div class="field">
         <label>Password</label>
@@ -145,7 +145,7 @@
       <div class="field">
         <label>Role</label>
         <select id="um-role">
-          <option value="buildingadmin">DRRMO / Building Admin</option>
+          <option value="buildingadmin">Building Safety Officer / Security</option>
           <option value="superadmin">Super Admin (IT)</option>
         </select>
       </div>
@@ -536,7 +536,7 @@ async function changeAdmin() {
 }
 /* ── User Management (Super Admin only) ── */
 function umEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-function umRoleLabel(r){ return r==='superadmin' ? 'Super Admin' : r==='buildingadmin' ? 'DRRMO Admin' : r; }
+function umRoleLabel(r){ return r==='superadmin' ? 'Super Admin' : r==='buildingadmin' ? 'Safety Admin' : r; }
 
 async function loadUsers(){
   const tb = document.getElementById('um-tbody');
