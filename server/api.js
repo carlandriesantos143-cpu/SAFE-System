@@ -255,6 +255,9 @@ async function getSettings() {
 // Only these keys may ever leave the server via GET /api/settings.
 const CONFIG_KEYS = ['threshold','confirm_samples','alert_duration','sustained_shake',
   'node_id','broker_ip','mqtt_port'];
+// Only these may be changed via POST /api/settings — runtime detection settings that the
+// ESP32 accepts over safe/cmd/*. Node ID / broker / port are firmware constants (config.h).
+const WRITABLE_KEYS = ['threshold','confirm_samples','alert_duration','sustained_shake'];
 // Device-reported diagnostics (written only by mqtt-client.js, never by the UI).
 const DIAG_KEYS = ['esp_ip','rssi','free_heap','uptime','uptime_ts','fw_version','ssid',
   'baseline_x','baseline_y','baseline_z','cal_samples','i2c_errors','devid','diag_ts','esp_link'];
@@ -565,7 +568,7 @@ async function api(req, res, route) {
   if (route === '/api/settings' && req.method === 'POST') {
     const body = JSON.parse(await readBody(req));
     for (const [k,v] of Object.entries(body)) {
-      if (!CONFIG_KEYS.includes(k)) continue;        // cannot overwrite user_*, session_*, occupant_* …
+      if (!WRITABLE_KEYS.includes(k)) continue;      // runtime settings only — no user_*, session_*, broker, etc.
       await dbRun('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)', [k, String(v)]);
     }
     try {

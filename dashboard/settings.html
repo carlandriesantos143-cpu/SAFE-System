@@ -22,6 +22,13 @@
 .status-offline{background:#5d6b82;}
 </style>
 <style>
+/* Read-only network info (8-pt grid, tokens from safe.css) */
+.net-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.net-item{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 16px;}
+.net-item .k{display:block;font-size:11px;color:var(--text-mid);margin-bottom:4px;}
+.net-item .v{font-family:var(--mono);font-size:13px;color:var(--text-hi);}
+.net-note{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:11px;color:var(--text-mid);}
+.net-lock{display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:24px;border-radius:999px;font-size:11px;font-weight:600;background:var(--info-bg);color:var(--info);}
 </style>
   <script src="safe-guard.js"></script>
 </head>
@@ -69,23 +76,26 @@
     <!-- Network settings (Super Admin only) -->
     <div class="card" style="margin-bottom:14px;" data-role="superadmin">
       <div class="section-title">Network settings</div>
-      <div class="field">
-        <label>Node ID</label>
-        <input type="text" id="inp-nodeid" placeholder="Loading..."/>
+      <!-- Read-only: compiled into firmware/include/config.h (MQTT_CLIENT_ID, MQTT_BROKER_IP, MQTT_BROKER_PORT).
+           Changing the broker requires a firmware reflash — it is NOT editable from the dashboard. -->
+      <div class="net-grid">
+        <div class="net-item"><span class="k">Node ID</span><span class="v" id="net-nodeid">SAFE_NODE_01</span></div>
+        <div class="net-item"><span class="k">MQTT broker</span><span class="v">HiveMQ Cloud (TLS)</span></div>
+        <div class="net-item"><span class="k">Port</span><span class="v">8883</span></div>
+        <div class="net-item"><span class="k">Protocol</span><span class="v">MQTTS / TLS</span></div>
       </div>
-      <div class="field">
-        <label>MQTT broker IP (info only)</label>
-        <input type="text" id="inp-brokerip" placeholder="Loading..."/>
-      </div>
-      <div class="field">
-        <label>MQTT port (info only)</label>
-        <input type="number" id="inp-port" placeholder="Loading..."/>
+      <div class="net-note">
+        <span class="net-lock">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Firmware-defined
+        </span>
+        Set in config.h — changing the broker requires a firmware reflash.
       </div>
     </div>
 
     <button class="btn btn-primary" onclick="saveSettings()" data-role="superadmin">Save all settings</button>
     <div style="font-size:11px;color:#97a3b8;margin-top:8px;text-align:center;" data-role="superadmin">
-      Saving will update SQLite and send threshold/confirm_samples to ESP32 via MQTT
+      Saving updates SQLite and sends detection settings to the ESP32 via MQTT
     </div>
   </div>
 
@@ -212,8 +222,8 @@
         <div class="config-row"><span class="config-key">ALERT_DURATION_MS</span><span class="config-val" id="snap-duration">—</span></div>
         <div class="config-row"><span class="config-key">SENSOR_POLL_MS</span><span class="config-val">10</span></div>
         <div class="config-row"><span class="config-key">MQTT_PUBLISH_MS</span><span class="config-val">200</span></div>
-        <div class="config-row"><span class="config-key">NODE_ID</span><span class="config-val" id="snap-nodeid">—</span></div>
-        <div class="config-row"><span class="config-key">BROKER_IP</span><span class="config-val" id="snap-broker">—</span></div>
+        <div class="config-row"><span class="config-key">NODE_ID</span><span class="config-val" id="snap-nodeid">SAFE_NODE_01</span></div>
+        <div class="config-row"><span class="config-key">MQTT_BROKER</span><span class="config-val" id="snap-broker">HiveMQ Cloud · 8883/TLS</span></div>
       </div>
     </div>
   </div>
@@ -274,13 +284,10 @@ function updateSnapshot() {
   const th  = document.getElementById('inp-threshold').value;
   const cs  = document.getElementById('inp-confirm').value;
   const ad  = document.getElementById('inp-duration').value;
-  const ni  = document.getElementById('inp-nodeid').value;
-  const br  = document.getElementById('inp-brokerip').value;
   document.getElementById('snap-threshold').textContent = th   || '—';
   document.getElementById('snap-confirm').textContent   = cs   || '—';
   document.getElementById('snap-duration').textContent  = ad ? (ad * 1000) + ' ms' : '—';
-  document.getElementById('snap-nodeid').textContent    = ni   || '—';
-  document.getElementById('snap-broker').textContent    = br   || '—';
+  // network values are firmware constants (see Network settings card)
 }
 document.querySelectorAll('input').forEach(el => el.addEventListener('input', updateSnapshot));
 
@@ -291,9 +298,6 @@ async function loadSettings() {
     if (s.threshold)       document.getElementById('inp-threshold').value = s.threshold;
     if (s.confirm_samples) document.getElementById('inp-confirm').value   = s.confirm_samples;
     if (s.sustained_shake) document.getElementById('inp-sustained').value = s.sustained_shake;
-    if (s.node_id)         document.getElementById('inp-nodeid').value    = s.node_id;
-    if (s.broker_ip)       document.getElementById('inp-brokerip').value  = s.broker_ip;
-    if (s.mqtt_port)       document.getElementById('inp-port').value      = s.mqtt_port;
     updateSnapshot();
   } catch(e) {
     showToast('✗ Could not load settings — is the API server running?', false);
@@ -331,10 +335,10 @@ async function saveSettings() {
       confirm_samples: document.getElementById('inp-confirm').value,
       alert_duration:  document.getElementById('inp-duration').value,
       sustained_shake: document.getElementById('inp-sustained').value,
-      node_id:         document.getElementById('inp-nodeid').value,
-      broker_ip:       document.getElementById('inp-brokerip').value,
-      mqtt_port:       document.getElementById('inp-port').value,
+      // node_id / broker / port are firmware constants — never sent from the dashboard
     };
+    // send only fields that actually have a value (avoid overwriting with blanks)
+    Object.keys(data).forEach(k => { if (data[k] === '' || data[k] == null) delete data[k]; });
 
     const res = await fetch(`${API}/settings`, {
       method: 'POST',
@@ -350,7 +354,7 @@ async function saveSettings() {
     updateSnapshot();
 
     if (espOnline) {
-      showToast('✓ Settings saved — threshold & confirm_samples sent to ESP32');
+      showToast('✓ Settings saved — detection settings sent to ESP32');
     } else {
       showToast('✓ Settings saved to database (ESP32 offline — will apply on next connect)');
     }
