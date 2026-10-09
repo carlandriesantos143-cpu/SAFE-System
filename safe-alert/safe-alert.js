@@ -34,15 +34,15 @@ const Theme = {
     dark:  '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     light: '<svg viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8Z"/></svg>',
   },
-  get()  { try { return localStorage.getItem(this.KEY) || 'dark'; } catch { return 'dark'; } },
+  get()  { try { return localStorage.getItem(this.KEY) || 'light'; } catch { return 'light'; } },
   apply(t) {
     const theme = t || this.get();
     document.documentElement.setAttribute('data-theme', theme);
     try {
       const meta = document.querySelector('meta[name="theme-color"]');
       // only recolor the neutral (navy) chrome bars, never the red/amber/green alarm bars
-      if (meta && (meta.content === '#1A1D3B' || meta.content === '#0d1220' || meta.content === '#eef1f7'))
-        meta.content = theme === 'light' ? '#eef1f7' : '#0d1220';
+      if (meta && (meta.content === '#1A1D3B' || meta.content === '#0d1220' || meta.content === '#eef1f7' || meta.content === '#FFFFFF' || meta.content === '#111827'))
+        meta.content = theme === 'light' ? '#FFFFFF' : '#111827';
     } catch(e) {}
     this._syncButtons(theme);
   },

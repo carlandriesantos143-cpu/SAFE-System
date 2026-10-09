@@ -5,25 +5,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>SAFE Alert — Home</title>
 <link rel="manifest" href="manifest.json"/>
-<link rel="apple-touch-icon" href="apple-touch-icon.png"/>
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico"/>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"/>
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
-<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
 </head>
 <body>
 
 <!-- Header -->
 <div class="page-header navy">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-    <div style="font-family:var(--font-mono);font-size:14px;font-weight:700;letter-spacing:1px;">SAFE</div>
-    <div style="background:rgba(255,255,255,0.15);padding:4px 12px;border-radius:12px;font-size:10px;font-weight:600;" id="node-badge">SAFE_NODE_01</div>
+  <div class="hdr-row">
+    <div class="hdr-brand"><img src="icon-192.png" alt=""/>SAFE</div>
+    <div class="node-pill" id="node-badge">SAFE_NODE_01</div>
   </div>
-  <div style="background:rgba(255,255,255,0.1);border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:12px;">
+  <div class="status-tile" role="status" aria-live="polite">
     <div class="sdot" id="status-dot"></div>
     <div>
-      <div style="font-size:16px;font-weight:600;" id="status-text">Connecting...</div>
-      <div style="font-size:11px;opacity:.65;margin-top:2px;" id="status-sub">Saint Benedict Hall</div>
+      <div class="st-title" id="status-text">Connecting...</div>
+      <div class="st-sub" id="status-sub">Saint Benedict Hall</div>
     </div>
   </div>
 </div>
@@ -34,42 +37,42 @@
   <!-- Last event -->
   <div class="section-label">Last Alarm (building sensor)</div>
   <div class="card" id="last-event-card">
-    <div class="flex-between" style="margin-bottom:8px;">
-      <div class="flex gap-8">
-        <div class="ic ic-sm ic-amber"><i data-lucide="activity"></i></div>
-        <span style="font-size:13px;font-weight:600;" id="event-num">—</span>
+    <div class="evt-head">
+      <div class="flex gap-12">
+        <div class="ic ic-sm ic-slate"><i data-lucide="activity"></i></div>
+        <span class="evt-id" id="event-num">—</span>
       </div>
       <span class="badge badge-slate" id="event-intensity">—</span>
     </div>
     <div class="flex-between">
-      <span class="fs-12 text-slate" id="event-time">—</span>
-      <span class="fs-13 fw-700 text-navy" id="event-peak">—</span>
+      <span class="evt-meta" id="event-time">—</span>
+      <span class="evt-peak" id="event-peak">—</span>
     </div>
   </div>
 
   <!-- Quick actions -->
   <div class="section-label">Quick Actions</div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="location.href='alert.html?guide=1'">
-      <div class="ic ic-md ic-red" style="margin:0 auto 8px;"><i data-lucide="shield-alert"></i></div>
-      <div style="font-size:12px;font-weight:600;">Duck Cover Hold</div>
-      <div class="fs-10 text-slate mt-4">Safety guide</div>
-    </div>
-    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="Nav.go('emergency')">
-      <div class="ic ic-md ic-navy" style="margin:0 auto 8px;"><i data-lucide="phone-call"></i></div>
-      <div style="font-size:12px;font-weight:600;">Emergency</div>
-      <div class="fs-10 text-slate mt-4">Contacts</div>
-    </div>
-    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="Nav.go('exit')">
-      <div class="ic ic-md ic-slate" style="margin:0 auto 8px;"><i data-lucide="map"></i></div>
-      <div style="font-size:12px;font-weight:600;">Exit Map</div>
-      <div class="fs-10 text-slate mt-4">Evacuation route</div>
-    </div>
-    <div class="card mb-0" style="text-align:center;cursor:pointer;" onclick="Nav.go('iamsafe')">
-      <div class="ic ic-md ic-green" style="margin:0 auto 8px;"><i data-lucide="user-check"></i></div>
-      <div style="font-size:12px;font-weight:600;">I Am Safe</div>
-      <div class="fs-10 text-slate mt-4">Tell the Safety Officer</div>
-    </div>
+  <div class="qa-grid">
+    <button type="button" class="qa-tile" onclick="location.href='alert.html?guide=1'">
+      <div class="ic ic-sm ic-red"><i data-lucide="shield-alert"></i></div>
+      <div class="qa-t">Duck, Cover, Hold</div>
+      <div class="qa-s">Safety guidelines</div>
+    </button>
+    <button type="button" class="qa-tile" onclick="Nav.go('exit')">
+      <div class="ic ic-sm ic-navy"><i data-lucide="map"></i></div>
+      <div class="qa-t">Exit Map</div>
+      <div class="qa-s">Evacuation routes per floor</div>
+    </button>
+    <button type="button" class="qa-tile" onclick="Nav.go('emergency')">
+      <div class="ic ic-sm ic-slate"><i data-lucide="phone-call"></i></div>
+      <div class="qa-t">Emergency Contacts</div>
+      <div class="qa-s">911 · Campus Safety Office</div>
+    </button>
+    <button type="button" class="qa-tile" onclick="Nav.go('iamsafe')" aria-describedby="my-status-badge">
+      <div class="ic ic-sm ic-green"><i data-lucide="user-check"></i></div>
+      <div class="qa-t">My Safety Status</div>
+      <span class="badge badge-slate" id="my-status-badge">Checking…</span>
+    </button>
   </div>
 
   <!-- Profile info -->
@@ -91,11 +94,11 @@
     </div>
     <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <button onclick="editProfile()" style="background:none;border:none;color:var(--slate);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;">
-          <i data-lucide="edit-3" style="width:13px;height:13px;stroke:var(--slate);"></i>Edit profile
+        <button onclick="editProfile()" style="min-height:44px;background:none;border:none;color:var(--text-mid);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;">
+          <i data-lucide="edit-3" style="width:16px;height:16px;stroke:var(--text-mid);"></i>Edit profile
         </button>
-        <button onclick="deleteMyData()" style="background:none;border:none;color:var(--red,#e24b4a);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:6px;">
-          <i data-lucide="trash-2" style="width:13px;height:13px;stroke:var(--red,#e24b4a);"></i>Delete my data
+        <button onclick="deleteMyData()" style="min-height:44px;background:none;border:none;color:var(--red-dark);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;">
+          <i data-lucide="trash-2" style="width:16px;height:16px;stroke:var(--red-dark);"></i>Delete my data
         </button>
       </div>
     </div>
@@ -245,7 +248,23 @@ window.addEventListener('safe-conn', e => {
   const sub = document.getElementById('status-sub');
   if (sub) sub.textContent = 'The building siren still works without the app';
 });
+// "My Safety Status" tile — this device's OWN status only (aggregate /pwa/status; no other occupant data)
+async function loadMyStatus() {
+  const b = document.getElementById('my-status-badge'); if (!b) return;
+  const set = (cls, txt) => { b.className = 'badge ' + cls; b.textContent = txt; };
+  let pending = null;
+  try { pending = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}
+  const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
+  if (st && st.me && st.me.status === 'help') return set('badge-red', 'Help requested');
+  if (st && st.me && st.me.status === 'safe') return set('badge-green', '✓ Confirmed safe');
+  if (pending) return set('badge-amber', pending.kind === 'help' ? 'Help not sent yet' : 'Saved · sending');
+  if (!st) return set('badge-slate', 'Status unavailable');
+  set('badge-slate', 'No active check-in');
+}
+
 // Init
+loadMyStatus();
+setInterval(loadMyStatus, 15000);
 loadBuilding();
 StatusPoller.start(updateStatus);
 initFCM();

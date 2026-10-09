@@ -9,54 +9,124 @@
 <script src="vendor/lucide.min.js"></script>
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-.section-title{font-size:11px;color:#97a3b8;margin-bottom:14px;}
-.hc-chip{padding:5px 12px;border-radius:99px;background:#1e2739;border:0.5px solid rgba(255,255,255,.1);color:#97a3b8;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;}
-.hc-chip.on{background:rgba(255,138,61,.16);border-color:#ff8a3d;color:#ff8a3d;}
+.section-title{font-size:11px;color:#64748B;margin-bottom:14px;}
+.hc-chip{padding:5px 12px;border-radius:99px;background:#FFFFFF;border:0.5px solid #E2E8F0;color:#64748B;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;}
+.hc-chip.on{background:#F1F5F9;border-color:#0F172A;color:#0F172A;}
 .contact-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
 .contact-row:last-child{border:none;}
 .contact-actions{display:flex;gap:6px;margin-left:auto;}
 .icon-select{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
-.icon-opt{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:#1e2739;display:flex;align-items:center;justify-content:center;cursor:pointer;}
-.icon-opt.on{border-color:#ff8a3d;background:rgba(255,138,61,.14);}
-.icon-opt svg{width:16px;height:16px;stroke:#97a3b8;}
-.icon-opt.on svg{stroke:#ff8a3d;}
+.icon-opt{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.icon-opt.on{border-color:#0F172A;background:#F1F5F9;}
+.icon-opt svg{width:16px;height:16px;stroke:#64748B;}
+.icon-opt.on svg{stroke:#0F172A;}
 .floor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.floor-card{background:#161d2b;border-radius:12px;padding:14px;text-align:center;}
+.floor-card{background:#F8FAFC;border-radius:12px;padding:14px;text-align:center;}
 .floor-preview{width:100%;height:120px;border-radius:8px;object-fit:cover;margin-bottom:8px;display:none;}
-.floor-placeholder{width:100%;height:120px;border-radius:8px;background:#1e2739;display:flex;align-items:center;justify-content:center;margin-bottom:8px;}
-.floor-placeholder svg{width:28px;height:28px;stroke:#5d6b82;}
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:999;display:none;align-items:center;justify-content:center;}
+.floor-placeholder{width:100%;height:120px;border-radius:8px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;margin-bottom:8px;}
+.floor-placeholder svg{width:28px;height:28px;stroke:#64748B;}
+.modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,0.4);z-index:999;display:none;align-items:center;justify-content:center;}
 .modal-overlay.show{display:flex;}
-.modal{background:#1e2739;border-radius:16px;padding:24px;width:90%;max-width:440px;}
+.modal{background:#FFFFFF;border-radius:16px;padding:24px;width:90%;max-width:440px;}
 .modal-title{font-size:16px;font-weight:500;margin-bottom:16px;}
 .modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end;}
 .type-row{display:flex;gap:8px;margin-top:6px;}
-.type-btn{padding:6px 14px;border-radius:8px;border:1.5px solid var(--border);background:#1e2739;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;}
-.type-btn.on{background:#ff8a3d;border-color:#ff8a3d;color:#1e2739;}
-.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:9999;max-width:300px;color:#1e2739;}
+.type-btn{padding:6px 14px;border-radius:8px;border:1.5px solid var(--border);background:#FFFFFF;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;}
+.type-btn.on{background:#0F172A;border-color:#0F172A;color:#FFFFFF;}
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:9999;max-width:300px;color:#FFFFFF;}
 .toast.show{opacity:1;transform:translateY(0);}
-.upload-btn{width:100%;padding:8px;border-radius:8px;background:#ff8a3d;color:#1e2739;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;}
-.upload-btn svg{width:14px;height:14px;stroke:#1e2739;}
-.remove-btn{width:100%;padding:6px;border-radius:8px;background:rgba(255,82,82,.14);color:#ff6b6b;font-size:11px;font-weight:500;border:none;cursor:pointer;font-family:inherit;margin-top:4px;}
+.upload-btn{width:100%;padding:8px;border-radius:8px;background:#0F172A;color:#FFFFFF;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;}
+.upload-btn svg{width:14px;height:14px;stroke:#FFFFFF;}
+.remove-btn{width:100%;padding:6px;border-radius:8px;background:#FEF2F2;color:#DC2626;font-size:11px;font-weight:500;border:none;cursor:pointer;font-family:inherit;margin-top:4px;}
 </style>
     <script src="safe-guard.js"></script>
-  </head>
-<body>
-<nav>
-      <span class="nav-brand">SAFE System</span>
-      <button class="nav-hamburger" aria-label="Menu" onclick="document.getElementById('nav-links').classList.toggle('open')"><span></span><span></span><span></span></button>
-      <div class="nav-links" id="nav-links">
-        <a href="index.html" class="nav-link">Overview</a>
-        <a href="live.html" class="nav-link">Live Graph</a>
-        <a href="events.html" class="nav-link">Events</a>
-        <a href="reports.html" class="nav-link">Reports</a>
-        <a href="settings.html" class="nav-link">Settings</a>
-        <a href="sensor.html" class="nav-link" data-role="superadmin">Sensor</a>
-        <a href="manage.html" class="nav-link active">Manage</a>
-        <button class="btn-logout" onclick="doLogout()">Logout</button>
+    <script src="safe-shell.js" defer></script>
+    <style>
+/* Enterprise Light page overrides */
+.hc-chip{background:#FFFFFF;border:1px solid #CBD5E1;color:#334155;}
+.hc-chip.on{background:#0F172A;border-color:#0F172A;color:#FFFFFF;}
+.icon-opt{background:#FFFFFF;border:1px solid #CBD5E1;} .icon-opt svg{stroke:#64748B;}
+.icon-opt.on{border-color:#0F172A;background:#F1F5F9;} .icon-opt.on svg{stroke:#0F172A;}
+.floor-card{background:#FFFFFF;border:1px solid #E2E8F0;}
+.floor-placeholder{background:#F8FAFC;border:2px dashed #CBD5E1;color:#334155;}
+.floor-placeholder svg{stroke:#334155;}
+.upload-btn{background:#0F172A;color:#FFFFFF;} .upload-btn svg{stroke:#FFFFFF;}
+.remove-btn{background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;}
+.modal{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;color:#0F172A;}
+.modal-overlay{background:rgba(15,23,42,.4);}
+.type-btn{background:#FFFFFF;border:1px solid #CBD5E1;color:#334155;}
+.type-btn.on{background:#0F172A;border-color:#0F172A;color:#FFFFFF;}
+.toast{color:#FFFFFF;}
+#occ-search,#occ-filter-role,#occ-filter-dept,#add-role,#add-dept,#add-floor{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1;}
+</style>
+</head>
+<body class="app-shell">
+    <!-- ── SAFE shell: persistent sidebar (shared by every dashboard page) ── -->
+    <aside class="app-sidebar" id="app-sidebar" aria-label="Primary">
+      <div class="sb-brand">
+        <span class="sb-logo" aria-hidden="true"></span>
+        <div class="sb-name"><b>SAFE</b><span>Command Center</span></div>
       </div>
-    </nav>
-<main>
+
+      <div class="sb-nav" id="nav-links" role="navigation" aria-label="Main menu">
+        <span class="sb-label">Main menu</span>
+        <a href="index.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</a>
+        <a href="live.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Live Graph</a>
+        <a href="events.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Events</a>
+        <a href="reports.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Reports</a>
+        <a href="manage.html" class="sb-link active" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Manage</a>
+        <a href="sensor.html" class="sb-link" data-role="superadmin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg>Sensor Diagnostics</a>
+      </div>
+
+      <div class="sb-foot" id="sb-foot">
+        <div class="profile-pop" id="profile-pop" role="menu" aria-label="Account">
+          <div class="pp-head">
+            <b id="pp-user">—</b>
+            <span id="pp-email" hidden></span>
+            <span id="pp-role">—</span>
+          </div>
+          <div class="pp-div" role="separator"></div>
+          <a class="pp-item" role="menuitem" href="settings.html" data-role="superadmin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</a>
+          <button class="pp-item danger" role="menuitem" type="button" id="pp-logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Log out</button>
+        </div>
+        <button class="profile-card" id="profile-card" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-pop">
+          <span class="pc-avatar" id="pc-avatar" aria-hidden="true">—</span>
+          <span class="pc-meta">
+            <span class="pc-name" id="pc-name">—</span>
+            <span class="pc-role" id="pc-role">—</span>
+          </span>
+          <svg class="pc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+      </div>
+    </aside>
+    <div class="sb-scrim" id="sb-scrim" aria-hidden="true"></div>
+    <div class="app-main">
+      <!-- ── SAFE shell: 56px status header (fed by safe-shell.js) ── -->
+      <header class="app-header">
+        <div class="ah-left">
+          <button class="icon-btn ah-menu" id="sb-toggle" type="button" aria-label="Open menu" aria-controls="app-sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <span class="ah-dot" id="shell-dot" aria-hidden="true"></span>
+          <span class="bld">Saint Benedict Hall</span>
+          <span class="crumb">/ Manage</span>
+        </div>
+        <div class="ah-right">
+          <span class="ah-chip" id="shell-node" title="Sensor node ID">—</span>
+          <span class="ah-chip ah-opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>MQTT TLS 8883</span>
+          <span class="ah-chip"><span class="clock" id="shell-clock">--:--:--</span><span class="muted">PHT</span></span>
+          <span class="live-pill off" id="shell-pill" role="status"><span class="dot"></span><span id="shell-pill-txt">Connecting…</span></span>
+        </div>
+      </header>
+<main class="app-page">
 <div class="two-col">
 
   <!-- Left col -->
@@ -92,8 +162,8 @@
       <div class="floor-grid" id="floor-grid">
         <!-- Rendered by JS -->
       </div>
-      <div style="font-size:11px;color:#97a3b8;margin-top:10px;display:flex;align-items:center;gap:6px;">
-        <i data-lucide="info" style="width:12px;height:12px;stroke:#97a3b8;"></i>
+      <div style="font-size:11px;color:#64748B;margin-top:10px;display:flex;align-items:center;gap:6px;">
+        <i data-lucide="info" style="width:12px;height:12px;stroke:#64748B;"></i>
         Upload JPG or PNG. Max 2MB per floor. Displayed in PWA exit map.
       </div>
     </div>
@@ -112,10 +182,10 @@
         </button>
       </div>
 
-      <div style="font-size:11px;color:#97a3b8;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">National Hotlines</div>
+      <div style="font-size:11px;color:#64748B;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">National Hotlines</div>
       <div id="national-contacts"></div>
 
-      <div style="font-size:11px;color:#97a3b8;margin:14px 0 10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">Building Contacts</div>
+      <div style="font-size:11px;color:#64748B;margin:14px 0 10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">Building Contacts</div>
       <div id="building-contacts"></div>
 
       <button class="btn btn-primary" style="margin-top:14px;" onclick="saveContacts()">
@@ -132,39 +202,39 @@
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
     <div class="section-title" style="margin:0;">Registered Building Occupants</div>
     <div style="display:flex;align-items:center;gap:10px;">
-      <span style="font-size:11px;color:#97a3b8;" id="occ-count"></span>
+      <span style="font-size:11px;color:#64748B;" id="occ-count"></span>
       <button class="btn btn-secondary" onclick="openAddOccupant()" style="width:auto;height:30px;font-size:11px;padding:0 12px;white-space:nowrap;">+ Add Occupant</button>
     </div>
   </div>
   <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
     <input type="text" id="occ-search" placeholder="Search by name, ID, department..."
-      style="flex:1 1 180px;min-width:140px;height:36px;padding:0 12px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;"
+      style="flex:1 1 180px;min-width:140px;height:36px;padding:0 12px;background:#FFFFFF;color:#0F172A;border:0.5px solid #E2E8F0;border-radius:6px;font-size:12px;outline:none;"
       oninput="filterOccupants()"/>
-    <select id="occ-filter-role" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All roles</option></select>
-    <select id="occ-filter-dept" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#1e2739;color:#e9eef7;border:0.5px solid rgba(255,255,255,0.12);border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All departments</option></select>
+    <select id="occ-filter-role" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#FFFFFF;color:#0F172A;border:0.5px solid #E2E8F0;border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All roles</option></select>
+    <select id="occ-filter-dept" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#FFFFFF;color:#0F172A;border:0.5px solid #E2E8F0;border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All departments</option></select>
     <button class="btn btn-secondary" onclick="loadOccupants()" style="width:auto;height:36px;font-size:12px;padding:0 14px;">↻ Refresh</button>
     <button class="btn btn-secondary" onclick="exportOccupantsCSV()" style="width:auto;height:36px;font-size:12px;padding:0 14px;white-space:nowrap;">↓ CSV</button>
   </div>
   <div style="overflow-x:auto;">
 <table id="occ-table" style="width:100%;border-collapse:collapse;font-size:12px;">
       <thead>
-        <tr style="border-bottom:0.5px solid rgba(255,255,255,0.1);text-align:left;">
-          <th style="padding:8px 10px;color:#97a3b8;">#</th>
-          <th style="padding:8px 10px;color:#97a3b8;">ID</th>
-          <th style="padding:8px 10px;color:#97a3b8;">Full Name</th>
-          <th style="padding:8px 10px;color:#97a3b8;">Role</th>
-          <th style="padding:8px 10px;color:#97a3b8;">Department</th>
-          <th style="padding:8px 10px;color:#97a3b8;">Floor</th>
-          <th style="padding:8px 10px;color:#97a3b8;">Contact</th>
-          <th style="padding:8px 10px;color:#97a3b8;">Action</th>
+        <tr style="border-bottom:0.5px solid #E2E8F0;text-align:left;">
+          <th style="padding:8px 10px;color:#64748B;">#</th>
+          <th style="padding:8px 10px;color:#64748B;">ID</th>
+          <th style="padding:8px 10px;color:#64748B;">Full Name</th>
+          <th style="padding:8px 10px;color:#64748B;">Role</th>
+          <th style="padding:8px 10px;color:#64748B;">Department</th>
+          <th style="padding:8px 10px;color:#64748B;">Floor</th>
+          <th style="padding:8px 10px;color:#64748B;">Contact</th>
+          <th style="padding:8px 10px;color:#64748B;">Action</th>
         </tr>
       </thead>
       <tbody id="occ-tbody">
-        <tr><td colspan="8" style="text-align:center;padding:24px;color:#97a3b8;">Loading...</td></tr>
+        <tr><td colspan="8" style="text-align:center;padding:24px;color:#64748B;">Loading...</td></tr>
       </tbody>
     </table>
   </div>
-  <div id="occ-pagination" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;color:#97a3b8;">
+  <div id="occ-pagination" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;color:#64748B;">
     <span id="occ-page-info"></span>
     <div style="display:flex;gap:6px;">
       <button id="occ-prev" class="btn btn-secondary" style="width:auto;white-space:nowrap;height:30px;font-size:11px;padding:0 12px;" onclick="occChangePage(-1)">← Prev</button>
@@ -180,45 +250,51 @@
     <button class="btn btn-secondary" onclick="loadOccupants();loadHeadcount();" style="width:auto;height:30px;font-size:11px;padding:0 10px;">↻ Refresh</button>
   </div>
   <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
-    <div style="flex:none;text-align:center;background:#161d2b;border-radius:8px;padding:12px 16px;min-width:120px;">
-      <div style="font-size:22px;font-weight:700;color:#2fd08a;" id="un-accounted">— / —</div>
-      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Responded / Registered in app</div>
+    <div style="flex:none;text-align:center;background:#F8FAFC;border-radius:8px;padding:12px 16px;min-width:120px;">
+      <div style="font-size:22px;font-weight:700;color:#059669;" id="un-accounted">— / —</div>
+      <div style="font-size:11px;color:#64748B;margin-top:2px;">Responded / Registered in app</div>
     </div>
     <div style="flex:1;">
-      <div style="height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;">
-        <div id="un-bar" style="height:100%;width:0%;background:#2fd08a;transition:width .3s;"></div>
+      <div style="height:8px;border-radius:99px;background:#E2E8F0;overflow:hidden;">
+        <div id="un-bar" style="height:100%;width:0%;background:#059669;transition:width .3s;"></div>
       </div>
-      <div style="font-size:11px;color:#97a3b8;margin-top:6px;">App-registered occupants who have <strong style="color:#ff8a3d;">not yet responded</strong>. No response does <b>not</b> mean missing — they may have no phone, signal or battery.
+      <div style="font-size:11px;color:#64748B;margin-top:6px;">App-registered occupants who have <strong style="color:#0F172A;">not yet responded</strong>. No response does <b>not</b> mean missing — they may have no phone, signal or battery.
       Visitors and people without the app are never counted here. Always confirm with the <b>physical roll call</b> at the assembly area.</div>
     </div>
   </div>
   <div id="un-list">
-    <div style="text-align:center;padding:20px;color:#97a3b8;font-size:12px;">Loading…</div>
+    <div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">Loading…</div>
   </div>
 </div>
 
-<div class="card" style="margin-top:14px;">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-    <div class="section-title" style="margin:0;">App Responses &amp; Help Requests</div>
-    <div style="display:flex;gap:6px;">
-      <button class="btn btn-secondary" onclick="exportHeadcountCSV()" style="width:auto;height:30px;font-size:11px;padding:0 10px;white-space:nowrap;">↓ CSV</button>
-      <button class="btn btn-secondary" onclick="loadHeadcount()" style="width:auto;height:30px;font-size:11px;padding:0 10px;">↻ Refresh</button>
-      <button class="btn btn-primary" onclick="sendAllClear()" style="width:auto;height:30px;font-size:11px;padding:0 10px;white-space:nowrap;">✓ Announce All Clear</button>
-      <button class="btn btn-danger" onclick="clearHeadcount()" style="width:auto;height:30px;font-size:11px;padding:0 10px;">Clear list</button>
+<div class="card" id="hc-section" style="margin-top:14px;">
+  <div class="hc-actionbar">
+    <!-- Row 1: title + utility actions -->
+    <div class="hc-ab-head">
+      <div class="section-title" style="margin:0;">App Responses &amp; Help Requests</div>
+      <div class="hc-ab-util">
+        <button class="btn btn-secondary hc-btn" onclick="exportHeadcountCSV()">↓ CSV</button>
+        <button class="btn btn-secondary hc-btn" onclick="loadHeadcount()">↻ Refresh</button>
+      </div>
+    </div>
+    <!-- Row 2 (own row on phones): emergency actions -->
+    <div class="hc-ab-emergency">
+      <button class="btn btn-primary hc-btn" onclick="sendAllClear()">✓ Announce All Clear</button>
+      <button class="btn btn-danger hc-btn" onclick="clearHeadcount()">Clear list</button>
     </div>
   </div>
   <div style="display:flex;gap:10px;margin-bottom:14px;">
-    <div style="flex:1;background:rgba(47,208,138,.13);border-radius:8px;padding:12px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#2fd08a;" id="hc-safe">—</div>
-      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Safe</div>
+    <div style="flex:1;background:#ECFDF5;border-radius:8px;padding:12px;text-align:center;">
+      <div style="font-size:22px;font-weight:700;color:#059669;" id="hc-safe">—</div>
+      <div style="font-size:11px;color:#64748B;margin-top:2px;">Safe</div>
     </div>
-    <div style="flex:1;background:rgba(255,82,82,.14);border-radius:8px;padding:12px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#ff6b6b;" id="hc-help">—</div>
-      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Need Help</div>
+    <div style="flex:1;background:#FEF2F2;border-radius:8px;padding:12px;text-align:center;">
+      <div style="font-size:22px;font-weight:700;color:#DC2626;" id="hc-help">—</div>
+      <div style="font-size:11px;color:#64748B;margin-top:2px;">Need Help</div>
     </div>
-    <div style="flex:1;background:#161d2b;border-radius:8px;padding:12px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#ff8a3d;" id="hc-total">—</div>
-      <div style="font-size:11px;color:#97a3b8;margin-top:2px;">Total responses (app only)</div>
+    <div style="flex:1;background:#F8FAFC;border-radius:8px;padding:12px;text-align:center;">
+      <div style="font-size:22px;font-weight:700;color:#0F172A;" id="hc-total">—</div>
+      <div style="font-size:11px;color:#64748B;margin-top:2px;">Total responses (app only)</div>
     </div>
   </div>
   <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
@@ -227,13 +303,14 @@
       <button class="hc-chip" data-f="safe" onclick="setHcFilter('safe',this)">Safe</button>
       <button class="hc-chip" data-f="help" onclick="setHcFilter('help',this)">Needs Help</button>
     </div>
-    <span id="hc-updated" style="font-size:11px;color:#5d6b82;"></span>
+    <span id="hc-updated" style="font-size:11px;color:#64748B;"></span>
   </div>
   <div id="hc-list">
-    <div style="text-align:center;padding:20px;color:#97a3b8;font-size:12px;">No headcount data yet.</div>
+    <div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">No headcount data yet.</div>
   </div>
 </div>
 </main>
+    </div><!-- /.app-main -->
 
 <!-- Add/Edit Contact Modal -->
 <div class="modal-overlay" id="contact-modal">
@@ -286,15 +363,15 @@
     </div>
     <div class="field">
       <label>Role</label>
-      <select id="add-role" style="width:100%;height:38px;padding:0 10px;background:#161d2b;color:#e9eef7;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;"><option value="">Select role...</option></select>
+      <select id="add-role" style="width:100%;height:38px;padding:0 10px;background:#F8FAFC;color:#0F172A;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;"><option value="">Select role...</option></select>
     </div>
     <div class="field">
       <label>Department</label>
-      <select id="add-dept" style="width:100%;height:38px;padding:0 10px;background:#161d2b;color:#e9eef7;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;"><option value="">Select department...</option></select>
+      <select id="add-dept" style="width:100%;height:38px;padding:0 10px;background:#F8FAFC;color:#0F172A;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;"><option value="">Select department...</option></select>
     </div>
     <div class="field">
       <label>Floor</label>
-      <select id="add-floor" style="width:100%;height:38px;padding:0 10px;background:#161d2b;color:#e9eef7;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;">
+      <select id="add-floor" style="width:100%;height:38px;padding:0 10px;background:#F8FAFC;color:#0F172A;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;">
         <option value="">Select floor...</option>
         <option value="Ground Floor">Ground Floor</option>
         <option value="2nd Floor">2nd Floor</option>
@@ -352,7 +429,7 @@ window.fetch = function(url, opts) {
 function showToast(msg, ok=true) {
   const t = document.getElementById('toast');
   t.textContent = msg;
-  t.style.background = ok ? '#ff8a3d' : '#ff6b6b';
+  t.style.background = ok ? '#0F172A' : '#DC2626';
   t.className = 'toast show';
   setTimeout(() => t.className = 'toast', 3000);
 }
@@ -403,8 +480,8 @@ function renderContacts() {
   const national = contacts.filter(c => c.type === 'national');
   const building = contacts.filter(c => c.type === 'building');
 
-  document.getElementById('national-contacts').innerHTML = national.map(c => contactRow(c)).join('') || '<div style="font-size:12px;color:#97a3b8;padding:8px 0;">No national contacts.</div>';
-  document.getElementById('building-contacts').innerHTML = building.map(c => contactRow(c)).join('') || '<div style="font-size:12px;color:#97a3b8;padding:8px 0;">No building contacts.</div>';
+  document.getElementById('national-contacts').innerHTML = national.map(c => contactRow(c)).join('') || '<div style="font-size:12px;color:#64748B;padding:8px 0;">No national contacts.</div>';
+  document.getElementById('building-contacts').innerHTML = building.map(c => contactRow(c)).join('') || '<div style="font-size:12px;color:#64748B;padding:8px 0;">No building contacts.</div>';
   lucide.createIcons();
 }
 
@@ -412,18 +489,18 @@ function contactRow(c) {
   return `
     <div class="contact-row">
       <div class="ic ic-sm ic-navy" style="flex-shrink:0;">
-        <i data-lucide="${c.icon || 'phone'}" style="width:16px;height:16px;stroke:#ff8a3d;"></i>
+        <i data-lucide="${c.icon || 'phone'}" style="width:16px;height:16px;stroke:#0F172A;"></i>
       </div>
       <div style="flex:1;">
         <div style="font-size:13px;font-weight:500;">${c.name}</div>
-        <div style="font-size:12px;color:#97a3b8;font-family:'Courier New',monospace;">${c.number}</div>
+        <div style="font-size:12px;color:#64748B;font-family:'Courier New',monospace;">${c.number}</div>
       </div>
       <div class="contact-actions">
         <button onclick="editContact(${c.id})" style="background:none;border:none;cursor:pointer;padding:4px;">
-          <i data-lucide="edit-3" style="width:15px;height:15px;stroke:#97a3b8;"></i>
+          <i data-lucide="edit-3" style="width:15px;height:15px;stroke:#64748B;"></i>
         </button>
         <button onclick="deleteContact(${c.id})" style="background:none;border:none;cursor:pointer;padding:4px;">
-          <i data-lucide="trash-2" style="width:15px;height:15px;stroke:#ff6b6b;"></i>
+          <i data-lucide="trash-2" style="width:15px;height:15px;stroke:#DC2626;"></i>
         </button>
       </div>
     </div>`;
@@ -518,10 +595,10 @@ async function saveContacts() {
 function renderFloorGrid() {
   document.getElementById('floor-grid').innerHTML = FLOORS.map(f => `
     <div class="floor-card">
-      <div style="font-size:11px;font-weight:600;color:#97a3b8;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">${FLOOR_LABELS[f]}</div>
+      <div style="font-size:11px;font-weight:600;color:#64748B;margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">${FLOOR_LABELS[f]}</div>
       <img id="fp-img-${f}" class="floor-preview" src="" alt="Floor plan"/>
       <div class="floor-placeholder" id="fp-placeholder-${f}">
-        <i data-lucide="map" style="width:28px;height:28px;stroke:#5d6b82;"></i>
+        <i data-lucide="map" style="width:28px;height:28px;stroke:#64748B;"></i>
       </div>
       <button class="upload-btn" onclick="triggerUpload('${f}')">
         <i data-lucide="upload"></i>Upload
@@ -647,7 +724,7 @@ function renderOccupants(list) {
 
   const tbody = document.getElementById('occ-tbody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#97a3b8;">No occupants found.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748B;">No occupants found.</td></tr>';
     document.getElementById('occ-page-info').textContent = '';
     document.getElementById('occ-prev').disabled = true;
     document.getElementById('occ-next').disabled = true;
@@ -655,16 +732,16 @@ function renderOccupants(list) {
   }
 
   tbody.innerHTML = slice.map((o, i) => `
-    <tr style="border-bottom:0.5px solid rgba(255,255,255,0.08);transition:background .15s;" onmouseover="this.style.background='rgba(255,255,255,0.04)'" onmouseout="this.style.background=''">
-      <td style="padding:8px 10px;color:#97a3b8;">${start + i + 1}</td>
-      <td style="padding:8px 10px;font-family:monospace;font-weight:600;color:#ff8a3d;">${o.student_id || o.id || '—'}</td>
+    <tr style="border-bottom:0.5px solid #E2E8F0;transition:background .15s;" onmouseover="this.style.background='#E2E8F0'" onmouseout="this.style.background=''">
+      <td style="padding:8px 10px;color:#64748B;">${start + i + 1}</td>
+      <td style="padding:8px 10px;font-family:monospace;font-weight:600;color:#0F172A;">${o.student_id || o.id || '—'}</td>
       <td style="padding:8px 10px;font-weight:500;">${o.name || '—'}</td>
-      <td style="padding:8px 10px;color:#97a3b8;">${o.role || '—'}</td>
-      <td style="padding:8px 10px;color:#97a3b8;">${o.department || '—'}</td>
-      <td style="padding:8px 10px;color:#97a3b8;">${o.floor ? 'Floor ' + o.floor : '—'}</td>
-      <td style="padding:8px 10px;">${o.contact_number ? '<a href="tel:'+o.contact_number+'" style="color:#ff8a3d;text-decoration:none;font-family:monospace;">'+o.contact_number+'</a>' : '<span style="color:#5a6577;">—</span>'}</td>
+      <td style="padding:8px 10px;color:#64748B;">${o.role || '—'}</td>
+      <td style="padding:8px 10px;color:#64748B;">${o.department || '—'}</td>
+      <td style="padding:8px 10px;color:#64748B;">${o.floor ? 'Floor ' + o.floor : '—'}</td>
+      <td style="padding:8px 10px;">${o.contact_number ? '<a href="tel:'+o.contact_number+'" style="color:#0F172A;text-decoration:none;font-family:monospace;">'+o.contact_number+'</a>' : '<span style="color:#64748B;">—</span>'}</td>
       <td style="padding:8px 10px;">
-        <button onclick="deleteOccupant('${o.student_id || o.id}')" style="border:none;background:rgba(255,82,82,.14);color:#ff6b6b;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>
+        <button onclick="deleteOccupant('${o.student_id || o.id}')" style="border:none;background:#FEF2F2;color:#DC2626;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>
       </td>
     </tr>
   `).join('');
@@ -714,11 +791,11 @@ function renderUnaccounted() {
   const wrap = document.getElementById('un-list');
   if (!wrap) return;
   if (!total) {
-    wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#97a3b8;font-size:12px;">No registered occupants yet.</div>';
+    wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">No registered occupants yet.</div>';
     return;
   }
   if (!missing.length) {
-    wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#2fd08a;font-size:12px;font-weight:600;">✅ Every app-registered occupant has responded. Still complete the physical roll call — visitors and non-app users are not counted.</div>';
+    wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#059669;font-size:12px;font-weight:600;">✅ Every app-registered occupant has responded. Still complete the physical roll call — visitors and non-app users are not counted.</div>';
     return;
   }
   missing.sort((a, b) =>
@@ -728,13 +805,13 @@ function renderUnaccounted() {
   wrap.innerHTML = missing.map(o => {
     const c = (o.contact_number || o.contact || '').trim();
     const contact = c
-      ? `<a href="tel:${c}" style="font-family:monospace;font-size:12px;color:#ff8a3d;text-decoration:none;white-space:nowrap;">☎ ${c}</a>`
-      : `<span style="font-family:monospace;font-size:12px;color:#5a6577;white-space:nowrap;">no contact</span>`;
+      ? `<a href="tel:${c}" style="font-family:monospace;font-size:12px;color:#0F172A;text-decoration:none;white-space:nowrap;">☎ ${c}</a>`
+      : `<span style="font-family:monospace;font-size:12px;color:#64748B;white-space:nowrap;">no contact</span>`;
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-bottom:6px;border-radius:6px;background:rgba(255,138,61,.12);border-left:3px solid #ff8a3d;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-bottom:6px;border-radius:6px;background:#F1F5F9;border-left:3px solid #0F172A;">
         <div style="min-width:0;">
-          <div style="font-size:13px;font-weight:600;color:#e9eef7;">${o.name || '—'}</div>
-          <div style="font-size:11px;color:#97a3b8;margin-top:2px;">ID: ${o.student_id || o.id || '—'} · Floor ${o.floor || '?'} · ${o.department || '—'}</div>
+          <div style="font-size:13px;font-weight:600;color:#0F172A;">${o.name || '—'}</div>
+          <div style="font-size:11px;color:#64748B;margin-top:2px;">ID: ${o.student_id || o.id || '—'} · Floor ${o.floor || '?'} · ${o.department || '—'}</div>
         </div>
         ${contact}
       </div>`;
@@ -777,7 +854,7 @@ function renderHeadcount() {
   const list = hcFilter === 'all' ? hcAdminList : hcAdminList.filter(p => p.status === hcFilter);
   if (!list.length) {
     document.getElementById('hc-list').innerHTML =
-      `<div style="text-align:center;padding:20px;color:#97a3b8;font-size:12px;">${hcAdminList.length ? 'No records match this filter.' : 'No headcount data yet.'}</div>`;
+      `<div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">${hcAdminList.length ? 'No records match this filter.' : 'No headcount data yet.'}</div>`;
     return;
   }
   const totalPages = Math.max(1, Math.ceil(list.length / HC_ADMIN_PER_PAGE));
@@ -788,21 +865,21 @@ function renderHeadcount() {
   let html = slice.map(p => {
     const isHelp = p.status === 'help';
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;margin-bottom:6px;border-radius:6px;background:${isHelp ? 'rgba(255,82,82,.14)' : '#161d2b'};">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;margin-bottom:6px;border-radius:6px;background:${isHelp ? '#FEF2F2' : '#F8FAFC'};">
         <div>
-          <div style="font-size:13px;font-weight:600;color:${isHelp ? '#ff6b6b' : '#e9eef7'};">
+          <div style="font-size:13px;font-weight:600;color:${isHelp ? '#DC2626' : '#0F172A'};">
             ${isHelp ? '🆘 ' : '✅ '}${p.name || '—'}
           </div>
-          <div style="font-size:11px;color:#97a3b8;margin-top:2px;">
-            ID: ${p.student_id || '—'} · ${p.role||'—'} · Floor ${p.floor||'?'}${p.contact_number ? ' · <a href="tel:'+p.contact_number+'" style="color:#ff8a3d;text-decoration:none;">☎ '+p.contact_number+'</a>' : ''}
+          <div style="font-size:11px;color:#64748B;margin-top:2px;">
+            ID: ${p.student_id || '—'} · ${p.role||'—'} · Floor ${p.floor||'?'}${p.contact_number ? ' · <a href="tel:'+p.contact_number+'" style="color:#0F172A;text-decoration:none;">☎ '+p.contact_number+'</a>' : ''}
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:10px;">
-          <div style="font-size:11px;color:#97a3b8;text-align:right;">
-            <div style="font-weight:600;color:${isHelp ? '#ff6b6b' : '#2fd08a'};">${isHelp ? 'NEEDS HELP' : 'SAFE'}</div>
+          <div style="font-size:11px;color:#64748B;text-align:right;">
+            <div style="font-weight:600;color:${isHelp ? '#DC2626' : '#059669'};">${isHelp ? 'NEEDS HELP' : 'SAFE'}</div>
             <div>${p.timestamp ? new Date(p.timestamp).toLocaleTimeString() : ''}</div>
           </div>
-          <button onclick="deleteHeadcountRecord('${p.student_id}')" title="Remove record" style="border:none;background:rgba(255,255,255,.06);color:#97a3b8;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:15px;line-height:1;flex:none;">&times;</button>
+          <button onclick="deleteHeadcountRecord('${p.student_id}')" title="Remove record" style="border:none;background:#E2E8F0;color:#64748B;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:15px;line-height:1;flex:none;">&times;</button>
         </div>
       </div>
     `;
@@ -810,14 +887,14 @@ function renderHeadcount() {
 
   if (list.length > HC_ADMIN_PER_PAGE) {
     html += `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#97a3b8;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#64748B;">
         <span>Page ${hcAdminPage}/${totalPages} · ${list.length} total</span>
         <div style="display:flex;gap:6px;">
           <button onclick="hcAdminPage=Math.max(1,hcAdminPage-1);renderHeadcount();"
-            style="height:28px;padding:0 10px;border:0.5px solid rgba(255,255,255,0.1);border-radius:4px;white-space:nowrap;font-size:11px;cursor:pointer;background:#1e2739;"
+            style="height:28px;padding:0 10px;border:0.5px solid #E2E8F0;border-radius:4px;white-space:nowrap;font-size:11px;cursor:pointer;background:#FFFFFF;"
             ${hcAdminPage <= 1 ? 'disabled' : ''}>← Prev</button>
           <button onclick="hcAdminPage=Math.min(${totalPages},hcAdminPage+1);renderHeadcount();"
-            style="height:28px;padding:0 10px;border:0.5px solid rgba(255,255,255,0.1);border-radius:4px;white-space:nowrap;font-size:11px;cursor:pointer;background:#1e2739;"
+            style="height:28px;padding:0 10px;border:0.5px solid #E2E8F0;border-radius:4px;white-space:nowrap;font-size:11px;cursor:pointer;background:#FFFFFF;"
             ${hcAdminPage >= totalPages ? 'disabled' : ''}>Next →</button>
         </div>
       </div>

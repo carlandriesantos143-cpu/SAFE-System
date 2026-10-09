@@ -5,11 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>SAFE Alert — I Am Safe</title>
 <link rel="manifest" href="manifest.json"/>
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico"/>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"/>
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
-<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
 <style>
+.checkin-card{text-align:center;padding:24px 16px;}
+.checkin-q{font-size:18px;font-weight:700;margin-bottom:4px;}
+#confirm-sub{font-size:14px;color:var(--slate);margin-bottom:16px;line-height:1.5;}
+#confirm-sub.ok{color:var(--green-dark);font-weight:600;}
+#confirm-sub.err{color:var(--red-dark);font-weight:600;}
+.hc-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+.hc-ratio{font-size:13px;color:var(--text-mid);margin-top:4px;}
+.hc-ratio b{font-family:var(--font-mono);color:var(--text-hi);}
+.hc-note{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;color:var(--slate);line-height:1.6;}
 .contact-meta {
   font-size: 11px;
   color: var(--navy-mid);
@@ -35,29 +48,40 @@
 
 <div class="content">
 
-  <div class="card" style="text-align:center;margin-bottom:12px;">
-    <div class="ic ic-lg ic-green" style="margin:0 auto 10px;">
+  <div class="card checkin-card">
+    <div class="ic ic-lg ic-green" id="checkin-icon" style="margin:0 auto 16px;">
       <i data-lucide="user-check" style="width:32px;height:32px;"></i>
     </div>
-    <div style="font-size:15px;font-weight:600;margin-bottom:4px;">Are you safe?</div>
-    <div class="fs-12 text-slate" style="margin-bottom:14px;" id="confirm-sub">
+    <div class="checkin-q">Are you safe?</div>
+    <div id="confirm-sub" role="status" aria-live="polite">
       Tap to confirm your safety status
     </div>
     <button class="btn btn-green" id="btn-safe" onclick="handleSafe()">
       <i data-lucide="check"></i>I Am Safe
     </button>
-    <button class="btn btn-red-soft mt-8" id="btn-help" onclick="handleHelp()">
-      <i data-lucide="alert-circle" style="stroke:var(--red);"></i>I Need Help
+    <button class="btn btn-help btn-red-soft" id="btn-help" onclick="handleHelp()">
+      <i data-lucide="alert-circle"></i>I Need Help
     </button>
   </div>
 
   <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-      <div style="font-size:13px;font-weight:600;">App responses so far</div>
-      <div style="font-size:13px;font-weight:700;color:var(--green);" id="count-label">— / —</div>
+    <!-- Tier 1: participation ratio (aggregate counts only — RA 10173) -->
+    <div class="hc-head">
+      <div class="card-title">App responses</div>
+      <div class="metric" id="count-label">—</div>
     </div>
-    <div class="prog-wrap"><div class="prog-fill" id="prog-fill" style="width:0%;"></div></div>
-    <div class="fs-11 text-slate" id="prog-label" style="margin-bottom:12px;">Loading...</div>
+    <div class="hc-ratio" id="ratio-caption">Loading…</div>
+    <!-- Tier 2: segmented status bar, sized against ALL registered occupants -->
+    <div class="seg-bar" id="seg-bar" role="img" aria-label="Response status">
+      <span class="seg-safe prog-fill" id="prog-fill" style="width:0%;"></span>
+      <span class="seg-help" id="seg-help" style="width:0%;"></span>
+    </div>
+    <div class="seg-legend">
+      <span><i class="sw" style="background:var(--green)"></i>Safe <b id="leg-safe">—</b></span>
+      <span><i class="sw" style="background:var(--red)"></i>Need help <b id="leg-help">—</b></span>
+      <span><i class="sw" style="background:#CBD5E1"></i>No response yet <b id="leg-none">—</b></span>
+    </div>
+    <div class="fs-11 text-slate mt-8" id="prog-label">Loading...</div>
 
     <div id="headcount-list">
       <div style="text-align:center;padding:20px;color:var(--slate);font-size:13px;">
@@ -88,17 +112,27 @@ let currentEventKey = 'noevt';
 
 function markConfirmedUI(sub) {
   const b = document.getElementById('btn-safe');
-  b.innerHTML = '<i data-lucide="check-circle" style="stroke:#fff;"></i>Confirmed Safe';
+  b.innerHTML = '<i data-lucide="check-circle-2"></i>Confirmed Safe';
   b.disabled = true;
-  document.getElementById('confirm-sub').textContent = sub || 'You have confirmed your safety for this event.';
+  b.classList.add('is-confirmed');
+  const cs = document.getElementById('confirm-sub');
+  cs.textContent = sub || 'You have confirmed your safety for this event.';
+  cs.className = 'ok';
+  const ic = document.getElementById('checkin-icon');
+  if (ic) ic.innerHTML = '<i data-lucide="check-circle-2" style="width:32px;height:32px;"></i>';
   if (window.lucide) lucide.createIcons();
 }
 function resetConfirmUI() {
   const b = document.getElementById('btn-safe');
   if (b.dataset.sending === '1') return;           // don't stomp a send in progress
-  b.innerHTML = '<i data-lucide="check" style="stroke:#fff;"></i>I Am Safe';
+  b.innerHTML = '<i data-lucide="check"></i>I Am Safe';
   b.disabled = false;
-  document.getElementById('confirm-sub').textContent = 'Tap to confirm your safety status';
+  b.classList.remove('is-confirmed');
+  const cs = document.getElementById('confirm-sub');
+  cs.textContent = 'Tap to confirm your safety status';
+  cs.className = '';
+  const ic = document.getElementById('checkin-icon');
+  if (ic) ic.innerHTML = '<i data-lucide="user-check" style="width:32px;height:32px;"></i>';
   if (window.lucide) lucide.createIcons();
 }
 function refreshConfirmState(data) {
@@ -114,7 +148,9 @@ async function handleSafe() {
   const btn = document.getElementById('btn-safe');
   btn.dataset.sending = '1';
   btn.disabled = true;
-  btn.innerHTML = '<i data-lucide="loader" style="stroke:#fff;"></i>Sending...';
+  btn.innerHTML = '<i data-lucide="loader"></i>Sending…';
+  document.getElementById('confirm-sub').textContent = 'Sending your check-in…';
+  document.getElementById('confirm-sub').className = '';
   lucide.createIcons();
 
   const res = await submitIAmSafe(false);
@@ -125,6 +161,7 @@ async function handleSafe() {
     markConfirmedUI();
   } else {
     resetConfirmUI();
+    document.getElementById('confirm-sub').className = 'err';
     document.getElementById('confirm-sub').textContent = res && res.queued
       ? 'No connection — saved on this phone and will send automatically. Also report at the assembly area.'
       : 'Could not reach the server — please try again.';
@@ -136,16 +173,22 @@ async function handleSafe() {
 async function handleHelp() {
   const btn = document.getElementById('btn-help');
   btn.disabled = true;
-  btn.innerHTML = '<i data-lucide="loader" style="stroke:var(--red);"></i>Sending...';
+  btn.innerHTML = '<i data-lucide="loader"></i>Sending…';
   lucide.createIcons();
 
   const res = await submitNeedHelp();
   if (res && res.success) {
-    btn.innerHTML = '<i data-lucide="alert-circle" style="stroke:var(--red);"></i>Help Request Sent';
+    btn.classList.add('is-sent');
+    btn.innerHTML = '<i data-lucide="check-circle-2"></i>Help Request Sent';
+    const cs = document.getElementById('confirm-sub');
+    cs.className = 'err';
+    cs.textContent = 'The Building Safety Officer has your help request. Stay where you are if it is safe.';
   } else {
     // NEVER show "sent" when it wasn't — the person must know to call/shout instead
     btn.disabled = false;
-    btn.innerHTML = '<i data-lucide="alert-circle" style="stroke:var(--red);"></i>NOT SENT — tap to retry';
+    btn.classList.remove('is-sent');
+    btn.innerHTML = '<i data-lucide="alert-circle"></i>NOT SENT — tap to retry';
+    document.getElementById('confirm-sub').className = 'err';
     document.getElementById('confirm-sub').textContent = 'No connection. Call or shout for help, or open Emergency Contacts.';
   }
   lucide.createIcons();
@@ -169,12 +212,28 @@ async function loadHeadcount() {
       return;
     }
     const total = st.total || 0, safe = st.safe || 0, help = st.help || 0;
-    const pct   = total > 0 ? Math.round((safe / total) * 100) : 0;
+    // Denominator = every occupant registered in SAFE Alert (aggregate count from the server).
+    // Bars are sized against it, so one early reply never paints a misleading "100% safe" bar.
+    const reg = Number.isFinite(+st.registered_total) && +st.registered_total > 0 ? Math.max(+st.registered_total, total) : null;
 
     // total = people who RESPONDED in the app (not everyone in the building)
-    document.getElementById('count-label').textContent = `${total} response${total === 1 ? '' : 's'}`;
-    document.getElementById('prog-fill').style.width    = `${pct}%`;
-    document.getElementById('prog-label').textContent   = total ? `${safe} of ${total} responses say safe` : 'No responses yet';
+    document.getElementById('count-label').textContent = reg ? `${total} / ${reg}` : `${total}`;
+    document.getElementById('ratio-caption').innerHTML = reg
+      ? `<b>${total}</b> of <b>${reg}</b> registered occupants responded`
+      : `<b>${total}</b> app response${total === 1 ? '' : 's'} so far`;
+    const segBar = document.getElementById('seg-bar');
+    if (reg) {
+      segBar.style.display = '';
+      document.getElementById('prog-fill').style.width = `${(safe / reg) * 100}%`;
+      document.getElementById('seg-help').style.width  = `${(help / reg) * 100}%`;
+      segBar.setAttribute('aria-label', `Safe ${safe}, need help ${help}, no response ${reg - total} of ${reg} registered`);
+    } else {
+      segBar.style.display = 'none';   // no denominator → show counts only, never a misleading full bar
+    }
+    document.getElementById('leg-safe').textContent = safe;
+    document.getElementById('leg-help').textContent = help;
+    document.getElementById('leg-none').textContent = reg ? (reg - total) : '—';
+    document.getElementById('prog-label').textContent = total ? `${safe} of ${total} responses say safe` : 'No responses yet';
 
     // Server reports only MY status for the current event.
     if (currentEventKey !== 'noevt' && st.me && st.me.status === 'safe') {
@@ -184,11 +243,8 @@ async function loadHeadcount() {
 
     // Privacy-respecting summary — individual details go to Building Safety Officers / Campus Security only.
     document.getElementById('headcount-list').innerHTML = `
-      <div style="text-align:center;padding:14px 8px;color:var(--slate);font-size:12px;line-height:1.6;">
-        <div style="font-size:24px;font-weight:700;color:var(--ink,#e9eef7);">
-          ${safe} <span style="font-size:13px;color:var(--slate);">safe</span>${help ? ` &middot; <span style="color:var(--red);">${help} need help</span>` : ''}
-        </div>
-        <div style="margin-top:8px;">Counts only people who registered in SAFE Alert and responded — it is <b>not</b> a full building headcount.
+      <div class="hc-note">
+        <div>Counts only people who registered in SAFE Alert and responded — it is <b>not</b> a full building headcount.
         Visitors and people without the app are not included; the Safety Officer still does a roll call at the assembly area.
         Names and contact numbers are visible to Building Safety Officers / Campus Security only.</div>
       </div>`;

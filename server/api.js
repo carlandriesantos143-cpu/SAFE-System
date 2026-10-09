@@ -796,7 +796,11 @@ async function api(req, res, route) {
     let me = null;
     const sid = await ownerId(tok);
     if (sid) { const mine = list.find(p => String(p.student_id) === String(sid)); if (mine) me = { status: mine.status }; }
-    return json(res, { registered: await isRegisteredDevice(tok), total: list.length, safe, help, me });
+    // registered_total: aggregate COUNT of registered occupants (no names/IDs/contacts) — lets the PWA
+    // size its roll-call bar against everyone registered instead of only those who already replied.
+    const regRows = await dbAll("SELECT COUNT(*) AS n FROM settings WHERE key LIKE 'occupant_%'");
+    const registered_total = regRows[0]?.n || 0;
+    return json(res, { registered: await isRegisteredDevice(tok), total: list.length, safe, help, me, registered_total });
   }
 
   // GET /api/pwa/occupants

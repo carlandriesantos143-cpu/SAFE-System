@@ -8,195 +8,334 @@
     <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico" />
     <script src="vendor/chart.umd.min.js"></script>
     <style>
-      /* Overview-specific layout */
-      .ov-mid{display:grid;grid-template-columns:1.28fr 1fr;gap:16px;margin-bottom:16px;}
-      .ov-bot{display:grid;grid-template-columns:1fr 1.55fr;gap:16px;}
-      .wf-wrap{position:relative;height:230px;}
-      .wf-wrap canvas{position:absolute;inset:0;}
-      .donut-wrap{position:relative;width:190px;height:190px;margin:4px auto 6px;}
-      .donut-wrap{max-width:100%;}
-      .donut-wrap canvas,#donut-chart{max-width:100%!important;height:auto!important;}
-      .donut-legend .row{gap:8px;}
-      .donut-legend .row .ct{margin-left:auto;}
-      .donut-legend .row .pc{width:34px;}
-      .donut-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;}
-      .donut-center .n{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--text-hi);line-height:1;}
-      .donut-center .l{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:var(--text-low);font-weight:600;margin-top:4px;}
-      @media (max-width:1080px){.ov-mid,.ov-bot{grid-template-columns:1fr;}}
-      .ov-mid>.card,.ov-bot>.card{min-width:0;}  /* let 1fr tracks shrink below content so donut card + recent-events table never overflow; table scrolls inside .table-wrap */
+      /* Overview-only overrides (Enterprise Light) */
+      #k-sensor-val{font-size:14px!important;font-family:var(--mono);font-weight:600;}
+      #events-tbody td.mono{color:var(--text-hi)!important;font-weight:600;}
+      #events-table th:nth-child(3),#events-tbody td:nth-child(3),
+      #events-table th:nth-child(5),#events-tbody td:nth-child(5){text-align:right;}
+      #level-note{margin-top:16px;font-size:12px;line-height:1.5;color:var(--text-low);}
+      .wf-read #wf-rx{color:var(--info-ink);} .wf-read #wf-ry{color:var(--y);} .wf-read #wf-rz{color:var(--z);}
     </style>
       <script src="safe-guard.js"></script>
+    <script src="safe-shell.js" defer></script>
     <script src="safe-levels.js"></script>
+    <script>
+      /* Enterprise Light: page-scoped level colors (L1 slate · L2 amber · L3 red) and
+         a Chart.js theme plugin. Both are additive: no existing function is modified. */
+      (function(){
+        var LIGHT = { low:'#64748B', elevated:'#B45309', high:'#B91C1C' };
+        (window.SAFE_LEVEL_BUCKETS || []).forEach(function(b){ if(LIGHT[b.key]) b.color = LIGHT[b.key]; });
+        if(!window.Chart) return;
+        var AXL = ['#0284C7','#BE185D','#6D28D9'];   // X sky · Y rose · Z violet (CVD-calibrated)
+        window.Chart.register({
+          id:'safeLightTheme',
+          beforeInit:function(c){
+            var o = c.config.options || {}, d = c.config.data || {}, t = c.config.type;
+            o.plugins = o.plugins || {};
+            var tt = o.plugins.tooltip = o.plugins.tooltip || {};
+            tt.backgroundColor='#0F172A'; tt.borderColor='#0F172A'; tt.titleColor='#CBD5E1'; tt.bodyColor='#FFFFFF';
+            tt.cornerRadius=8; tt.padding=8;
+            if(t==='line'){
+              (d.datasets||[]).forEach(function(ds,i){
+                var col = AXL[i] || ds.borderColor;
+                ds.borderColor=col; ds.pointBackgroundColor=col; ds.pointBorderColor='#FFFFFF';
+                ds.fill=false; ds.borderWidth=1.5; ds.tension=.25;
+              });
+              var y = o.scales && o.scales.y;
+              if(y){
+                y.grid = y.grid || {}; y.grid.color='#E2E8F0';
+                y.ticks = y.ticks || {}; y.ticks.color='#64748B';
+                y.ticks.font = { family:"'IBM Plex Mono', ui-monospace, monospace", size:11 };
+              }
+            } else if(t==='doughnut'){
+              (d.datasets||[]).forEach(function(ds){ ds.borderColor='#FFFFFF'; ds.borderWidth=2; ds.hoverOffset=4; });
+            }
+          },
+          afterUpdate:function(c){
+            if(!c.canvas || c.canvas.id!=='history-chart') return;
+            var ids=['wf-rx','wf-ry','wf-rz'], lab=['X','Y','Z'];
+            (c.data.datasets||[]).forEach(function(ds,i){
+              var el=document.getElementById(ids[i]); if(!el) return;
+              var v=+ds.data[ds.data.length-1];
+              el.textContent = lab[i]+' '+(Number.isFinite(v) ? (v>=0?'+':'')+v.toFixed(2) : '—');
+            });
+          }
+        });
+      })();
+    </script>
   </head>
-  <body>
-    <nav>
-      <span class="nav-brand">SAFE System</span>
-      <button class="nav-hamburger" aria-label="Menu" onclick="document.getElementById('nav-links').classList.toggle('open')"><span></span><span></span><span></span></button>
-      <div class="nav-links" id="nav-links">
-        <a href="index.html" class="nav-link active">Overview</a>
-        <a href="live.html" class="nav-link">Live Graph</a>
-        <a href="events.html" class="nav-link">Events</a>
-        <a href="reports.html" class="nav-link">Reports</a>
-        <a href="settings.html" class="nav-link">Settings</a>
-        <a href="sensor.html" class="nav-link" data-role="superadmin">Sensor</a>
-        <a href="manage.html" class="nav-link">Manage</a>
-        <button class="btn-logout" onclick="doLogout()">Logout</button>
+  <body class="app-shell">
+    <!-- ── SAFE shell: persistent sidebar (shared by every dashboard page) ── -->
+    <aside class="app-sidebar" id="app-sidebar" aria-label="Primary">
+      <div class="sb-brand">
+        <span class="sb-logo" aria-hidden="true"></span>
+        <div class="sb-name"><b>SAFE</b><span>Command Center</span></div>
       </div>
-    </nav>
 
-    <main>
-      <!-- Page header -->
-      <div class="page-head">
-        <div>
-          <div class="h-title">Overview</div>
-          <div class="h-sub">Saint Benedict Hall · shake-detection node <span class="mono" id="h-node">—</span></div>
+      <div class="sb-nav" id="nav-links" role="navigation" aria-label="Main menu">
+        <span class="sb-label">Main menu</span>
+        <a href="index.html" class="sb-link active" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</a>
+        <a href="live.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Live Graph</a>
+        <a href="events.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Events</a>
+        <a href="reports.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Reports</a>
+        <a href="manage.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Manage</a>
+        <a href="sensor.html" class="sb-link" data-role="superadmin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg>Sensor Diagnostics</a>
+      </div>
+
+      <div class="sb-foot" id="sb-foot">
+        <div class="profile-pop" id="profile-pop" role="menu" aria-label="Account">
+          <div class="pp-head">
+            <b id="pp-user">—</b>
+            <span id="pp-email" hidden></span>
+            <span id="pp-role">—</span>
+          </div>
+          <div class="pp-div" role="separator"></div>
+          <a class="pp-item" role="menuitem" href="settings.html" data-role="superadmin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</a>
+          <button class="pp-item danger" role="menuitem" type="button" id="pp-logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Log out</button>
         </div>
-        <div class="head-right">
-          <span class="live-pill off" id="live-pill"><span class="dot"></span><span id="live-txt">Offline</span></span>
-          <span class="clock" id="clock">--:--:--</span>
-          <button class="icon-btn" id="refresh-btn" aria-label="Refresh" title="Refresh">
+        <button class="profile-card" id="profile-card" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-pop">
+          <span class="pc-avatar" id="pc-avatar" aria-hidden="true">—</span>
+          <span class="pc-meta">
+            <span class="pc-name" id="pc-name">—</span>
+            <span class="pc-role" id="pc-role">—</span>
+          </span>
+          <svg class="pc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+      </div>
+    </aside>
+    <div class="sb-scrim" id="sb-scrim" aria-hidden="true"></div>
+
+    <div class="app-main">
+      <!-- ── 56px status header ── -->
+      <header class="app-header">
+        <div class="ah-left">
+          <button class="icon-btn ah-menu" id="sb-toggle" type="button" aria-label="Open menu" aria-controls="app-sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <span class="ah-dot" id="ah-dot" aria-hidden="true"></span>
+          <span class="bld">Saint Benedict Hall</span>
+          <span class="crumb">/ Overview</span>
+        </div>
+        <div class="ah-right">
+          <span class="ah-chip" id="h-node" title="Sensor node ID">—</span>
+          <span class="ah-chip ah-opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>MQTT TLS 8883</span>
+          <span class="ah-chip"><span class="clock" id="clock">--:--:--</span><span class="muted">PHT</span></span>
+          <span class="live-pill off" id="live-pill" role="status"><span class="dot"></span><span id="live-txt">Offline</span></span>
+          <button class="icon-btn" id="refresh-btn" type="button" aria-label="Refresh" title="Refresh">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
           </button>
         </div>
-      </div>
+      </header>
 
-      <!-- Hero status strip -->
-      <div class="hero row-gap" id="hero">
-        <div class="state">
-          <div class="beacon"><i></i></div>
-          <div>
-            <div class="eyebrow" id="hero-eyebrow">System status</div>
-            <div class="big" id="hero-title">Connecting…</div>
-            <div class="sub" id="hero-sub">Waiting for ESP32 heartbeat</div>
-          </div>
-        </div>
-        <div class="hero-div"></div>
-        <div class="hero-meta">
-          <div class="hm"><span class="k">Mode</span><span class="v" id="hm-mode">—</span></div>
-          <div class="hm"><span class="k">Last ping</span><span class="v" id="hm-ping">—</span></div>
-          <div class="hm"><span class="k">Trigger threshold</span><span class="v" id="hm-thr">—</span></div>
-          <div class="hm"><span class="k">Sensor bus</span><span class="v" id="hm-i2c">—</span></div>
-        </div>
-      </div>
-
-      <!-- KPI row -->
-      <div class="kpis row-gap">
-        <div class="kpi k-green">
-          <div class="top">
-            <span class="label">Sensor</span>
-            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span>
-          </div>
-          <div class="val" id="k-sensor-val">—</div>
-          <div class="foot" id="k-sensor-foot">Last ping: —</div>
-        </div>
-        <div class="kpi k-blue">
-          <div class="top">
-            <span class="label">Alarm events</span>
-            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
-          </div>
-          <div class="val" id="k-total-val">—</div>
-          <div class="foot" id="k-total-foot">No events yet</div>
-        </div>
-        <div class="kpi k-orange">
-          <div class="top">
-            <span class="label">Highest peak (sensor)</span>
-            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
-          </div>
-          <div class="val" id="k-peak-val">—<span class="u">m/s²</span></div>
-          <div class="foot" id="k-peak-foot"><span class="skeleton">Awaiting data</span></div>
-        </div>
-        <div class="kpi k-purple">
-          <div class="top">
-            <span class="label">Node uptime</span>
-            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="1.5"/><rect x="2" y="14" width="20" height="7" rx="1.5"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/></svg></span>
-          </div>
-          <div class="val" id="k-uptime-val">—</div>
-          <div class="foot" id="k-uptime-foot">Broker: —</div>
-        </div>
-      </div>
-
-      <!-- Live waveform -->
-      <div class="card chart-card">
-        <div class="panel-h">
-          <span class="t"><span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2 6 4-14 2 8h6"/></svg></span>Live 3-axis waveform</span>
-          <span class="meta" id="wf-meta">Last 60 samples · deviation from baseline · ±threshold band</span>
-        </div>
-        <div class="wf-wrap">
-          <div id="chart-placeholder" class="no-data" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-            <div class="no-data-icon">📡</div>
-            Waiting for sensor data…
-          </div>
-          <canvas id="history-chart" style="display:none"></canvas>
-        </div>
-        <div class="legend">
-          <div class="legend-item"><span class="legend-dot" style="background:var(--x)"></span>X axis</div>
-          <div class="legend-item"><span class="legend-dot" style="background:var(--y)"></span>Y axis</div>
-          <div class="legend-item"><span class="legend-dot" style="background:var(--z)"></span>Z axis</div>
-          <div class="legend-item"><span class="legend-dot" style="background:var(--crit);opacity:.7"></span>±<span class="mono" id="legend-thr">—</span> limit</div>
-        </div>
-      </div>
-
-      <!-- Latest event + Node health -->
-      <div class="ov-mid">
-        <div class="evt-hero" id="evt-hero">
-          <div class="eh-top">
-            <span class="eh-tag"><span class="pd"></span>Latest event</span>
-            <span id="eh-badge"></span>
-          </div>
-          <div id="eh-body">
-            <div class="no-data" style="padding:26px 0"><div class="no-data-icon">🔍</div>No alarm events recorded yet</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="panel-h">
-            <span class="t"><span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg></span>Node health</span>
-            <span class="badge grey" id="diag-badge"><span class="dot"></span>—</span>
-          </div>
-          <div class="health" id="diag-body">
-            <div class="hr-row"><span class="hk">Wi-Fi signal</span><span class="hv skeleton">—</span></div>
-            <div class="hr-row"><span class="hk">Free heap</span><span class="hv skeleton">—</span></div>
-            <div class="hr-row"><span class="hk">MQTT broker</span><span class="hv skeleton">—</span></div>
-            <div class="hr-row"><span class="hk">Firmware</span><span class="hv skeleton">—</span></div>
-            <div class="hr-row"><span class="hk">ESP IP</span><span class="hv skeleton">—</span></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Intensity distribution + Recent events -->
-      <div class="ov-bot">
-        <div class="card">
-          <div class="panel-h">
-            <span class="t"><span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg></span>Shake level (sensor-relative)</span>
-          </div>
-          <div id="donut-empty" class="no-data" style="padding:30px 0"><div class="no-data-icon">📊</div>No events to chart yet</div>
-          <div id="donut-block" style="display:none">
-            <div class="donut-wrap">
-              <canvas id="donut-chart"></canvas>
-              <div class="donut-center"><span class="n" id="donut-total">0</span><span class="l">Events</span></div>
+      <main class="app-content" id="overview">
+        <!-- System status strip (alarm / drill / offline states) -->
+        <section class="hero" id="hero" aria-live="polite">
+          <div class="state">
+            <div class="beacon" aria-hidden="true"><i></i></div>
+            <div>
+              <div class="eyebrow" id="hero-eyebrow">System status</div>
+              <div class="big" id="hero-title">Connecting…</div>
+              <div class="sub" id="hero-sub">Waiting for ESP32 heartbeat</div>
             </div>
-            <div class="donut-legend" id="donut-legend"></div>
-            <div class="meta" id="level-note" style="margin-top:10px;font-size:10.5px;line-height:1.5;color:var(--text-low)"></div>
+          </div>
+          <div class="hero-div"></div>
+          <div class="hero-meta">
+            <div class="hm"><span class="k">Mode</span><span class="v" id="hm-mode">—</span></div>
+            <div class="hm"><span class="k">Last ping</span><span class="v" id="hm-ping">—</span></div>
+            <div class="hm"><span class="k">Trigger threshold</span><span class="v" id="hm-thr">—</span></div>
+            <div class="hm"><span class="k">Sensor bus</span><span class="v" id="hm-i2c">—</span></div>
+          </div>
+        </section>
+
+        <!-- Row 1: Quick actions (Operational | Hardware) -->
+        <section class="qa-bar" aria-label="Quick actions">
+          <div class="qa-row">
+            <div class="qa-title"><b>Quick actions</b><span>Saint Benedict Hall · <span class="mono" id="qa-node">—</span></span></div>
+            <div class="qa-groups">
+              <div class="qa-group" role="group" aria-label="Operational controls" data-role="buildingadmin">
+                <span class="qa-label">Operational</span>
+                <button class="btn btn-amber" id="qa-drill" type="button" data-action="drill" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>Start Drill</button>
+                <button class="btn btn-em" id="qa-allclear" type="button" data-action="allclear" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>Broadcast All-Clear</button>
+              </div>
+              <div class="qa-group" role="group" aria-label="Hardware controls" data-role="superadmin">
+                <span class="qa-sep" aria-hidden="true"></span>
+                <span class="qa-label">Hardware</span>
+                <button class="btn btn-n" id="qa-calibrate" type="button" data-action="calibrate" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/></svg>Recalibrate</button>
+                <button class="btn btn-n" id="qa-restart" type="button" data-action="restart" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Restart ESP32</button>
+              </div>
+            </div>
+          </div>
+          <div class="qa-confirm" id="qa-confirm" role="alertdialog" aria-labelledby="qa-confirm-title" aria-describedby="qa-confirm-text">
+            <div><b id="qa-confirm-title">—</b><span id="qa-confirm-text"></span></div>
+            <div class="acts">
+              <button class="btn btn-n" id="qa-cancel" type="button">Cancel</button>
+              <button class="btn btn-ink" id="qa-go" type="button">Confirm</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Row 2: KPI cards -->
+        <div class="g12" role="group" aria-label="Key indicators">
+          <div class="kpi s3">
+            <div class="top">
+              <span class="label">Alarm events · 365d</span>
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+            </div>
+            <div class="val" id="k-total-val">—</div>
+            <div class="foot" id="k-total-foot">No events yet</div>
+          </div>
+          <div class="kpi s3">
+            <div class="top">
+              <span class="label">Highest peak</span>
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+            </div>
+            <div class="val" id="k-peak-val">—<span class="u">m/s²</span></div>
+            <div class="foot" id="k-peak-foot"><span class="skeleton">Awaiting data</span></div>
+          </div>
+          <div class="kpi s3">
+            <div class="top">
+              <span class="label">Node uptime</span>
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            </div>
+            <div class="val" id="k-uptime-val">—</div>
+            <div class="foot" id="k-uptime-foot">Broker: —</div>
+          </div>
+          <div class="kpi s3">
+            <div class="top">
+              <span class="label">Unaccounted occupants</span>
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="8" x2="23" y2="8"/></svg></span>
+            </div>
+            <div class="val" id="k-unacc-val">—</div>
+            <div class="foot" id="k-unacc-foot">Awaiting roll call data</div>
           </div>
         </div>
 
-        <div class="card">
-          <div class="panel-h">
-            <span class="t"><span class="p-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"/><path d="m6.5 6.5 2.5 2.5"/><path d="M2 12h4"/><circle cx="12" cy="14" r="7"/><path d="M12 14l3-2"/></svg></span>Recent events</span>
-            <a href="events.html" class="meta" style="color:var(--accent)">View all →</a>
-          </div>
-          <div id="events-placeholder" class="no-data"><div class="no-data-icon">🔍</div>No alarm events recorded yet</div>
-                    <div class="table-wrap">
-<table id="events-table" style="display:none">
-            <thead>
-              <tr><th>Event</th><th>Date &amp; time</th><th>Peak (m/s²)</th><th>Level</th><th>Alarm on</th></tr>
-            </thead>
-            <tbody id="events-tbody"></tbody>
-          </table>
-          </div>
+        <!-- Row 3: Live waveform (8) + Safety headcount (4) -->
+        <div class="g12">
+          <section class="card wf-card s8" aria-label="Live 3-axis waveform">
+            <div class="panel-h">
+              <div><span class="t">Live 3-axis waveform</span><span class="sub" id="wf-meta">Last 60 samples · deviation from baseline · ±threshold band</span></div>
+              <div class="wf-legend">
+                <span><span class="legend-dot" style="background:var(--x)"></span>X axis</span>
+                <span><span class="legend-dot" style="background:var(--y)"></span>Y axis</span>
+                <span><span class="legend-dot" style="background:var(--z)"></span>Z axis</span>
+                <span><span class="legend-dash"></span>±<span class="mono" id="legend-thr">—</span> limit</span>
+              </div>
+            </div>
+            <div class="wf-wrap">
+              <div id="chart-placeholder" class="no-data" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <div class="no-data-icon">📡</div>
+                Waiting for sensor data…
+              </div>
+              <canvas id="history-chart" style="display:none" role="img" aria-label="Live acceleration traces for X, Y and Z axes"></canvas>
+            </div>
+            <div class="wf-foot">
+              <div class="wf-read"><span id="wf-rx">X —</span><span id="wf-ry">Y —</span><span id="wf-rz">Z —</span></div>
+              <span class="mono" id="wf-stream" style="font-size:12px;color:var(--text-low)">—</span>
+            </div>
+          </section>
+
+          <section class="card hc-card s4" aria-label="Safety headcount">
+            <div class="panel-h">
+              <div><span class="t">Safety headcount</span><span class="sub" id="hc-sub">SAFE Alert roll call</span></div>
+            </div>
+            <div>
+              <div class="hc-big"><span class="n" id="hc-accounted">—</span><span class="d">/ <span id="hc-registered">—</span></span></div>
+              <span class="hc-cap">occupants accounted for · <span class="mono" id="hc-pct">—</span></span>
+            </div>
+            <div class="hc-bar" id="hc-bar" role="img" aria-label="Headcount breakdown unavailable">
+              <span id="hc-bar-safe" style="background:var(--good)"></span>
+              <span id="hc-bar-help" style="background:var(--crit)"></span>
+              <span id="hc-bar-unacc" style="background:var(--warn)"></span>
+            </div>
+            <div class="hc-rows">
+              <div class="hc-row"><span class="sw" style="background:var(--good)"></span><span class="nm">Safe</span><span class="ct" id="hc-safe">—</span><span class="pc" id="hc-safe-pc">—</span></div>
+              <div class="hc-row"><span class="sw" style="background:var(--crit)"></span><span class="nm">Needs help</span><span class="ct" id="hc-help" style="color:var(--crit-ink)">—</span><span class="pc" id="hc-help-pc">—</span></div>
+              <div class="hc-row"><span class="sw" style="background:var(--warn)"></span><span class="nm">Unaccounted</span><span class="ct" id="hc-unacc">—</span><span class="pc" id="hc-unacc-pc">—</span></div>
+            </div>
+          </section>
         </div>
-      </div>
-    </main>
+
+        <!-- Row 4: Recent seismic events (8) + Node diagnostics (4) -->
+        <div class="g12">
+          <section class="card s8" aria-label="Recent seismic events">
+            <div class="panel-h">
+              <div><span class="t">Recent seismic events</span><span class="sub">Sensor-relative levels · L1 &lt; 1.5 · L2 1.5–4.0 · L3 ≥ 4.0 m/s²</span></div>
+              <a href="events.html" style="font-weight:600">View all</a>
+            </div>
+            <div id="events-placeholder" class="no-data"><div class="no-data-icon">🔍</div>No alarm events recorded yet</div>
+            <div class="table-wrap">
+              <table id="events-table" style="display:none">
+                <thead>
+                  <tr><th>Event #</th><th>Date / time</th><th>Peak m/s²</th><th>Level</th><th>Duration</th></tr>
+                </thead>
+                <tbody id="events-tbody" class="mono"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card s4" aria-label="Node diagnostics">
+            <div class="panel-h">
+              <div><span class="t">Node diagnostics</span><span class="sub">ESP32 · ADXL345</span></div>
+              <span class="badge grey" id="diag-badge"><span class="dot"></span>—</span>
+            </div>
+            <div class="health">
+              <div class="hr-row"><span class="hk">Sensor</span><span class="hv"><span id="k-sensor-val">—</span></span></div>
+              <div class="hr-row"><span class="hk">Heartbeat</span><span class="hv" id="k-sensor-foot">Last ping: —</span></div>
+            </div>
+            <div class="health" id="diag-body" style="border-top:1px solid var(--border)">
+              <div class="hr-row"><span class="hk">Wi-Fi signal</span><span class="hv skeleton">—</span></div>
+              <div class="hr-row"><span class="hk">Free heap</span><span class="hv skeleton">—</span></div>
+              <div class="hr-row"><span class="hk">MQTT broker</span><span class="hv skeleton">—</span></div>
+              <div class="hr-row"><span class="hk">Firmware</span><span class="hv skeleton">—</span></div>
+              <div class="hr-row"><span class="hk">ESP IP</span><span class="hv skeleton">—</span></div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Row 5: Latest event (8) + Shake-level distribution (4) — retained data panels -->
+        <div class="g12" style="align-items:start">
+          <div class="evt-hero s8" id="evt-hero">
+            <div class="eh-top">
+              <span class="eh-tag"><span class="pd"></span>Latest event</span>
+              <span id="eh-badge"></span>
+            </div>
+            <div id="eh-body">
+              <div class="no-data" style="padding:24px 0"><div class="no-data-icon">🔍</div>No alarm events recorded yet</div>
+            </div>
+          </div>
+
+          <section class="card s4" aria-label="Shake level distribution">
+            <div class="panel-h">
+              <div><span class="t">Shake level</span><span class="sub">Sensor-relative · all recorded events</span></div>
+            </div>
+            <div id="donut-empty" class="no-data" style="padding:32px 0"><div class="no-data-icon">📊</div>No events to chart yet</div>
+            <div id="donut-block" style="display:none">
+              <div class="donut-wrap">
+                <canvas id="donut-chart"></canvas>
+                <div class="donut-center"><span class="n" id="donut-total">0</span><span class="l">Events</span></div>
+              </div>
+              <div class="donut-legend" id="donut-legend"></div>
+              <div class="meta" id="level-note"></div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="qa-toast" role="status" aria-live="polite"></div>
 
     <script>
       /* ── Auth guard + token-attached fetch (unchanged contract) ── */
@@ -210,8 +349,8 @@
         };
       })();
       function doLogout(){
-        sessionStorage.removeItem('safe_token'); sessionStorage.removeItem('safe_user');
-        window.location.href = 'login.html';
+        sessionStorage.removeItem('safe_token'); sessionStorage.removeItem('safe_role'); sessionStorage.removeItem('safe_user');
+        window.location.replace('login.html');
       }
       const API = window.location.hostname === 'localhost'
         ? 'http://localhost:8080/api'
@@ -554,6 +693,185 @@
 
       refresh();
       setInterval(refresh, 2000);
+    </script>
+
+    <script>
+      /* ── Enterprise Light add-ons ─────────────────────────────────────────────
+         Additive only. Reuses API, fetch (token-attached) and refresh() from the script
+         above; does not redefine or wrap any of them. Server RBAC (requiredRole) remains
+         the real control; data-role attributes only gate the UI via safe-guard.js. */
+      (function(){
+        const $ = id => document.getElementById(id);
+        const S = { online:false, reachable:true, mode:'', responses:0, busy:false };
+
+        /* ── Toast ── */
+        let toastT = null;
+        function toast(msg, ok){
+          const t = $('qa-toast'); if(!t) return;
+          t.textContent = msg; t.classList.toggle('err', ok === false); t.classList.add('show');
+          clearTimeout(toastT); toastT = setTimeout(()=> t.classList.remove('show'), 3600);
+        }
+
+        /* Profile card, logout popover and mobile drawer: handled by safe-shell.js */
+
+        /* ── Quick actions (existing endpoints; server enforces role per route) ── */
+        async function post(path, body){
+          const r = await fetch(`${API}${path}`, {
+            method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body || {})
+          });
+          let d = {}; try { d = await r.json(); } catch(e){}
+          if(!r.ok && d.success === undefined) d = { success:false, message: d.error || ('HTTP ' + r.status) };
+          return d;
+        }
+        const ACTIONS = {
+          drill: {
+            title:'Start a drill now?',
+            text:'The building siren and beacon turn on, and every registered phone receives a DRILL notification. Continue only for an announced drill.',
+            go:'Start drill', ok:'Drill started · SAFE Alert roll call open',
+            run: ()=> post('/cmd/drill', { active:true })
+          },
+          allclear: {
+            title:'Broadcast the All-Clear?',
+            text:'Every registered phone receives the All-Clear notification and the current roll-call responses are cleared. An active drill is stopped first.',
+            go:'Broadcast All-Clear', ok:'All-Clear broadcast to Saint Benedict Hall',
+            run: async ()=> {
+              if(S.mode === 'DRILL'){ const d = await post('/cmd/drill', { active:false }); if(!d.success) return d; }
+              return post('/pwa/allclear', {});
+            }
+          },
+          calibrate: {
+            title:'Recalibrate the sensor baseline?',
+            text:'Keep the sensor enclosure still while the ADXL345 baseline is re-measured.',
+            go:'Recalibrate', ok:'Calibration command sent',
+            run: ()=> post('/cmd/calibrate', {})
+          },
+          restart: {
+            title:'Restart SAFE node?',
+            text:'Monitoring pauses briefly (about 10 s) while the ESP32 reboots and reconnects to the MQTT broker.',
+            go:'Restart node', ok:'Restart command sent · node rebooting',
+            run: ()=> post('/cmd/restart', {})
+          }
+        };
+        let pending = null, lastTrigger = null;
+        const confirmBox = $('qa-confirm');
+        function openConfirm(kind, trigger){
+          const a = ACTIONS[kind]; if(!a) return;
+          pending = kind; lastTrigger = trigger || null;
+          $('qa-confirm-title').textContent = a.title;
+          $('qa-confirm-text').textContent = a.text;
+          $('qa-go').textContent = a.go;
+          confirmBox.classList.add('open');
+          $('qa-cancel').focus();
+        }
+        function closeConfirm(){
+          confirmBox.classList.remove('open'); pending = null;
+          if(lastTrigger && !lastTrigger.disabled) lastTrigger.focus();
+        }
+        document.querySelectorAll('.qa-bar [data-action]').forEach(b =>
+          b.addEventListener('click', ()=> openConfirm(b.dataset.action, b)));
+        $('qa-cancel').addEventListener('click', closeConfirm);
+        $('qa-go').addEventListener('click', async ()=> {
+          const kind = pending, a = ACTIONS[kind]; if(!a) return;
+          closeConfirm(); S.busy = true; applyButtons();
+          try {
+            const d = await a.run();
+            if(d && d.success) toast(a.ok); else toast('Failed: ' + ((d && d.message) || 'no response'), false);
+          } catch(e){ toast('Could not send command: ' + e.message, false); }
+          finally { S.busy = false; applyButtons(); refresh(); refreshHeadcount(); }
+        });
+
+        function setDis(id, dis){
+          const el = $(id); if(!el) return;
+          // never re-enable a control that safe-guard.js stripped for a non-superadmin viewer
+          const stripped = document.documentElement.hasAttribute('data-viewer-role') && el.closest('[data-role="superadmin"]');
+          el.disabled = !!(dis || stripped || S.busy);
+        }
+        function applyButtons(){
+          const on = S.online, m = S.mode;
+          setDis('qa-drill',     !on || m==='DRILL' || m==='EARTHQUAKE' || m==='CALIBRATING');
+          setDis('qa-allclear',  !S.reachable || !(m==='DRILL' || m==='EARTHQUAKE' || S.responses > 0));
+          setDis('qa-calibrate', !on || m==='DRILL' || m==='EARTHQUAKE' || m==='CALIBRATING');
+          setDis('qa-restart',   !on || m==='EARTHQUAKE');
+        }
+
+        /* ── State sync: read what refresh() already rendered (no extra /api/overview calls) ── */
+        let syncQueued = false;
+        function syncState(){
+          syncQueued = false;
+          const lp = $('live-pill'), lt = ($('live-txt').textContent || '');
+          S.online = !lp.classList.contains('off');
+          S.reachable = !/unreachable/i.test(lt);
+          const b = document.body.classList;
+          const hm = ($('hm-mode').textContent || '').trim().toUpperCase();
+          S.mode = b.contains('alert') ? 'EARTHQUAKE' : b.contains('drill') ? 'DRILL' : (hm === '—' ? '' : hm);
+          $('ah-dot').className = 'ah-dot ' + (!S.online ? '' : S.mode==='EARTHQUAKE' ? 'crit' : S.mode==='DRILL' ? 'warn' : 'ok');
+          $('qa-node').textContent = $('h-node').textContent || '—';
+          const ping = ($('hm-ping').textContent || '—');
+          $('wf-stream').textContent = S.online ? `Streaming · last ping ${ping}` : (S.reachable ? 'Stream paused · sensor offline' : 'Stream paused · server unreachable');
+          applyButtons();
+        }
+        function queueSync(){ if(!syncQueued){ syncQueued = true; requestAnimationFrame(syncState); } }
+        const mo = new MutationObserver(queueSync);
+        mo.observe(document.body, { attributes:true, attributeFilter:['class'] });
+        mo.observe($('live-pill'), { attributes:true, attributeFilter:['class'] });
+        ['live-txt','hm-mode','hm-ping','h-node'].forEach(id =>
+          mo.observe($(id), { childList:true, characterData:true, subtree:true }));
+        syncState();
+
+        /* ── Safety headcount (GET /api/pwa/headcount + registered count) ──
+           RA 10173 data minimisation: only aggregate counts are rendered; no names or
+           contact numbers from these responses ever reach the DOM. */
+        let registered = null;
+        async function loadRegistered(){
+          try {
+            const r = await fetch(`${API}/pwa/occupants`);
+            if(!r.ok) throw new Error('HTTP ' + r.status);
+            const a = await r.json();
+            registered = Array.isArray(a) ? a.length : null;
+          } catch(e){ registered = null; }
+        }
+        const pct = (n, d) => d > 0 ? (n / d * 100).toFixed(1) + '%' : '—';
+        function renderHeadcount(hc){
+          const ok = hc && Number.isFinite(+hc.safe) && Number.isFinite(+hc.help) && registered != null;
+          S.responses = hc ? (+hc.total || 0) : 0;
+          if(!ok){
+            ['hc-accounted','hc-registered','hc-pct','hc-safe','hc-help','hc-unacc','hc-safe-pc','hc-help-pc','hc-unacc-pc','k-unacc-val']
+              .forEach(id => $(id).textContent = '—');
+            ['hc-bar-safe','hc-bar-help','hc-bar-unacc'].forEach(id => $(id).style.width = '0');
+            $('hc-sub').textContent = 'Roll call data unavailable';
+            $('k-unacc-foot').textContent = 'Roll call data unavailable';
+            applyButtons(); return;
+          }
+          const safe = +hc.safe, help = +hc.help, acc = safe + help;
+          const den = Math.max(registered, acc), unacc = Math.max(0, den - acc);
+          $('hc-accounted').textContent = acc;
+          $('hc-registered').textContent = den;
+          $('hc-pct').textContent = pct(acc, den);
+          $('hc-safe').textContent = safe;   $('hc-safe-pc').textContent = pct(safe, den);
+          $('hc-help').textContent = help;   $('hc-help-pc').textContent = pct(help, den);
+          $('hc-unacc').textContent = unacc; $('hc-unacc-pc').textContent = pct(unacc, den);
+          $('hc-bar-safe').style.width  = den ? (safe  / den * 100) + '%' : '0';
+          $('hc-bar-help').style.width  = den ? (help  / den * 100) + '%' : '0';
+          $('hc-bar-unacc').style.width = den ? (unacc / den * 100) + '%' : '0';
+          $('hc-bar').setAttribute('aria-label', `Safe ${safe}, needs help ${help}, unaccounted ${unacc} of ${den}`);
+          const live = S.responses > 0;
+          $('hc-sub').textContent = live
+            ? `${S.mode==='DRILL' ? 'Drill roll call' : 'Roll call'} · responses live · ${den} registered`
+            : `No active roll call · ${den} registered`;
+          $('k-unacc-val').textContent = live ? unacc : '—';
+          $('k-unacc-foot').textContent = live ? `of ${den} registered${unacc ? ' · follow up' : ''}` : `No active roll call · ${den} registered`;
+          applyButtons();
+        }
+        async function refreshHeadcount(){
+          let hc = null;
+          try { const r = await fetch(`${API}/pwa/headcount`); if(r.ok) hc = await r.json(); } catch(e){}
+          renderHeadcount(hc);
+        }
+        window.refreshHeadcount = refreshHeadcount;
+        loadRegistered().then(refreshHeadcount);
+        setInterval(refreshHeadcount, 5000);
+        setInterval(loadRegistered, 60000);
+      })();
     </script>
   </body>
 </html>

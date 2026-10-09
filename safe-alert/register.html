@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>SAFE Alert — Profile Setup</title>
 <link rel="manifest" href="manifest.json"/>
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico"/>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"/>
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
-<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
 <style>
-/* Scoped custom selection styles for pills rendering */
-.pill-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
-.pill { padding: 7px 13px; border-radius: 8px; background:var(--surface-2); border: 1.5px solid var(--border); font-size: 11px; color: var(--slate); cursor: pointer; font-weight: 500; transition: all .15s; }
-.pill.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+/* Selection pills use the shared neutral-slate style in safe-alert.css (amber = Warning/Drill only). */
 </style>
 </head>
 <body>
@@ -32,6 +33,7 @@
       <i data-lucide="user" style="stroke:var(--slate);"></i>
       <input type="text" id="inp-name" placeholder="e.g. Juan dela Cruz"/>
     </div>
+    <div class="field-error" id="err-name" role="alert" hidden></div>
   </div>
 
   <div class="field">
@@ -40,6 +42,7 @@
       <i data-lucide="credit-card" style="stroke:var(--slate);"></i>
       <input type="text" id="inp-id" placeholder="e.g. 2021-00123"/>
     </div>
+    <div class="field-error" id="err-id" role="alert" hidden></div>
   </div>
 
   <div class="field">
@@ -48,24 +51,27 @@
       <i data-lucide="phone" style="stroke:var(--slate);"></i>
       <input type="tel" id="inp-contact" placeholder="e.g. 09XX-XXX-XXXX" required/>
     </div>
+    <div class="field-error" id="err-contact" role="alert" hidden></div>
   </div>
 
   <div class="field">
     <div class="field-label">Role / Position <span class="field-required">*</span></div>
     <div class="pill-row" id="role-pills">
-      <span style="font-size:12px; color:var(--slate);">Loading roles...</span>
+      <span style="font-size:13px; color:var(--slate);">Loading roles...</span>
     </div>
+    <div class="field-error" id="err-role" role="alert" hidden></div>
   </div>
 
   <div class="field">
     <div class="field-label">Department / College <span class="field-required">*</span></div>
     <div class="field-input" style="padding:0;">
       <i data-lucide="graduation-cap" style="stroke:var(--slate);margin-left:14px;"></i>
-      <select id="inp-dept" style="flex:1;border:none;outline:none;font-size:13px;font-family:var(--font-body);background:transparent;color:var(--navy);padding:11px 14px 11px 8px;appearance:none;">
+      <select id="inp-dept" style="flex:1;border:none;outline:none;font-size:15px;font-family:var(--font-body);background:transparent;color:var(--navy);padding:0 16px 0 8px;appearance:none;">
         <option value="">Loading departments...</option>
       </select>
       <i data-lucide="chevron-down" style="stroke:var(--slate);margin-right:14px;"></i>
     </div>
+    <div class="field-error" id="err-dept" role="alert" hidden></div>
   </div>
 
   <div class="field">
@@ -86,23 +92,25 @@
       <div class="pill" data-val="4th Floor">4th</div>
       <div class="pill" data-val="5th Floor">5th</div>
     </div>
+    <div class="field-error" id="err-floor" role="alert" hidden></div>
   </div>
 
-  <div id="form-error" style="display:none;background:var(--red-light);color:var(--red);border-left:3px solid var(--red);border-radius:8px;padding:10px 14px;font-size:12px;margin-bottom:14px;"></div>
+  <div id="form-error" class="notice notice-err" role="alert" style="display:none;"></div>
 
   <!-- Data Privacy Notice + Consent (RA 10173) -->
-  <div style="background:var(--surface-2,#f4f6fa);border:1px solid rgba(0,0,0,.06);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:11.5px;color:var(--slate);line-height:1.55;">
+  <div class="consent-box" id="consent-box">
     <strong style="color:var(--navy);">Data Privacy Notice.</strong> SAFE collects your name, ID, contact number,
     department, and floor <strong>only</strong> to account for your safety during an earthquake or drill at
     Saint Benedict Hall. Your contact details are shown only to authorized Building Safety Officers / Campus Security &mdash; never
     to other occupants. Your Safe / Need Help responses are cleared when the building announces All Clear (or after 24 hours at most).
     Your profile stays until you delete it from the Home screen or a Building Safety Officer removes it, in line with the
     Data Privacy Act of 2012 (RA 10173). You may withdraw consent and delete your data anytime.
-    <label style="display:flex;align-items:flex-start;gap:8px;margin-top:10px;cursor:pointer;color:var(--navy);font-weight:600;">
-      <input type="checkbox" id="inp-consent" style="margin-top:1px;width:16px;height:16px;flex:none;accent-color:var(--navy);"/>
+    <label style="display:flex;align-items:flex-start;gap:12px;margin-top:16px;cursor:pointer;color:var(--navy);font-weight:600;font-size:13px;">
+      <input type="checkbox" id="inp-consent" style="margin-top:1px;width:20px;height:20px;flex:none;accent-color:var(--navy);"/>
       <span>I have read and agree to the collection and use of my information for emergency response.</span>
     </label>
   </div>
+  <div class="field-error" id="err-consent" role="alert" hidden style="margin-bottom:16px;"></div>
 
   <button class="btn btn-navy" onclick="saveProfile()" id="btn-save">
     <i data-lucide="save"></i>Save Profile
@@ -122,7 +130,7 @@ if (EDIT_MODE) {
 // Self-erased → confirm the data was deleted.
 if (new URLSearchParams(location.search).get('erased') === '1') {
   const banner = document.createElement('div');
-  banner.style.cssText = 'background:rgba(47,208,138,.14);color:#1f9e5a;border-left:3px solid #2fd08a;border-radius:8px;padding:11px 14px;font-size:12.5px;line-height:1.5;margin-bottom:14px;';
+  banner.className = 'notice notice-ok';
   banner.textContent = 'Your data has been deleted from the SAFE system and this device. You can register again anytime to receive earthquake alerts.';
   const content = document.querySelector('.content');
   if (content) content.insertBefore(banner, content.firstChild);
@@ -132,7 +140,7 @@ if (new URLSearchParams(location.search).get('erased') === '1') {
 if (new URLSearchParams(location.search).get('removed') === '1') {
   const h = document.querySelector('.page-header h1'); if (h) h.textContent = 'Register Again';
   const banner = document.createElement('div');
-  banner.style.cssText = 'background:rgba(255,82,82,.14);color:#ff8f8f;border-left:3px solid #ff5252;border-radius:8px;padding:11px 14px;font-size:12.5px;line-height:1.5;margin-bottom:14px;';
+  banner.className = 'notice notice-err';
   banner.textContent = 'Your registration was removed by an administrator. Please set up your profile again to keep receiving earthquake alerts and to appear in the emergency headcount.';
   const content = document.querySelector('.content');
   if (content) content.insertBefore(banner, content.firstChild);
@@ -198,28 +206,59 @@ document.querySelectorAll('#floor-pills .pill').forEach(pill => {
   });
 });
 
-function showError(msg) {
-  const el = document.getElementById('form-error'); el.textContent = msg; el.style.display = 'block';
+// Inline validation: the message sits directly under the field that needs fixing.
+const FIELD_ERR = {
+  name:    { box: () => document.getElementById('inp-name').closest('.field-input'),    focus: 'inp-name' },
+  id:      { box: () => document.getElementById('inp-id').closest('.field-input'),      focus: 'inp-id' },
+  contact: { box: () => document.getElementById('inp-contact').closest('.field-input'), focus: 'inp-contact' },
+  role:    { box: () => document.getElementById('role-pills') },
+  dept:    { box: () => document.getElementById('inp-dept').closest('.field-input'),    focus: 'inp-dept' },
+  floor:   { box: () => document.getElementById('floor-pills') },
+  consent: { box: () => document.getElementById('consent-box'),                         focus: 'inp-consent' },
+};
+function clearFieldError(key) {
+  const e = document.getElementById('err-' + key); if (e) { e.hidden = true; e.textContent = ''; }
+  const b = FIELD_ERR[key] && FIELD_ERR[key].box(); if (b) b.classList.remove('invalid');
 }
+function clearErrors() {
+  Object.keys(FIELD_ERR).forEach(clearFieldError);
+  document.getElementById('form-error').style.display = 'none';
+}
+function showError(msg, key) {
+  const e = key && document.getElementById('err-' + key);
+  if (!e) { const el = document.getElementById('form-error'); el.textContent = msg; el.style.display = 'block'; return; }
+  e.textContent = msg; e.hidden = false;
+  const b = FIELD_ERR[key].box(); if (b) b.classList.add('invalid');
+  const target = FIELD_ERR[key].focus ? document.getElementById(FIELD_ERR[key].focus) : b;
+  if (target) {
+    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (FIELD_ERR[key].focus) target.focus({ preventScroll: true });
+  }
+}
+// Clear a field's message as soon as the person fixes it
+[['inp-name','name','input'],['inp-id','id','input'],['inp-contact','contact','input'],['inp-dept','dept','change'],['inp-consent','consent','change']]
+  .forEach(([id, key, ev]) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, () => clearFieldError(key)); });
+document.getElementById('role-pills').addEventListener('click', e => { if (e.target.closest('.pill')) clearFieldError('role'); });
+document.getElementById('floor-pills').addEventListener('click', e => { if (e.target.closest('.pill')) clearFieldError('floor'); });
 
 async function saveProfile() {
-  document.getElementById('form-error').style.display = 'none';
+  clearErrors();
   const name = document.getElementById('inp-name').value.trim();
   const id = document.getElementById('inp-id').value.trim();
   const contact = document.getElementById('inp-contact').value.trim();
   const dept = document.getElementById('inp-dept').value;
 
-  if (!name) return showError('Please enter your full name.');
-  if (!id) return showError('Please enter your Student / Employee ID.');
-  if (!contact) return showError('Please enter your Contact Number.');
+  if (!name) return showError('Please enter your full name.', 'name');
+  if (!id) return showError('Please enter your Student / Employee ID.', 'id');
+  if (!contact) return showError('Please enter your contact number.', 'contact');
   // Lenient PH mobile check: accepts 0917…, 917…(no leading 0), +63917…, and spaces/dashes.
   const digits = contact.replace(/\D/g, '');
   if (!/^(0?9\d{9}|639\d{9})$/.test(digits))
-    return showError('Please enter a valid PH mobile number (e.g. 0917 123 4567).');
-  if (!selectedRoleValue) return showError('Please select your role.');
-  if (!dept) return showError('Please select your department.');
-  if (!selectedFloorValue) return showError('Please select your floor.');
-  if (!document.getElementById('inp-consent').checked) return showError('Please agree to the Data Privacy Notice to continue.');
+    return showError('Please enter a valid PH mobile number (e.g. 0917 123 4567).', 'contact');
+  if (!selectedRoleValue) return showError('Please select your role.', 'role');
+  if (!dept) return showError('Please select your department.', 'dept');
+  if (!selectedFloorValue) return showError('Please select your floor.', 'floor');
+  if (!document.getElementById('inp-consent').checked) return showError('Please agree to the Data Privacy Notice to continue.', 'consent');
 
   const profilePayload = {
     name,

@@ -7,19 +7,19 @@
 <link rel="stylesheet" href="safe.css"/>
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
-.section-title{font-size:11px;color:#97a3b8;margin-bottom:14px;}
-.config-snapshot{background:#161d2b;border-radius:8px;padding:16px;font-size:12px;line-height:2.2;color:#e9eef7;font-family:'Courier New',monospace;}
-.config-row{display:flex;justify-content:space-between;border-bottom:0.5px solid rgba(255,255,255,0.07);padding:2px 0;}
+.section-title{font-size:11px;color:#64748B;margin-bottom:14px;}
+.config-snapshot{background:#F8FAFC;border-radius:8px;padding:16px;font-size:12px;line-height:2.2;color:#0F172A;font-family:'Courier New',monospace;}
+.config-row{display:flex;justify-content:space-between;border-bottom:0.5px solid #E2E8F0;padding:2px 0;}
 .config-row:last-child{border:none;}
-.config-key{color:#97a3b8;}
-.config-val{color:#6c7bff;font-weight:500;}
-.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:999;max-width:300px;color:#1e2739;}
+.config-key{color:#64748B;}
+.config-val{color:#0284C7;font-weight:500;}
+.toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:999;max-width:300px;color:#FFFFFF;}
 .toast.show{opacity:1;transform:translateY(0);}
 .btn-group{display:flex;gap:8px;margin-bottom:8px;}
 .btn-half{flex:1;}
 .status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
-.status-online{background:#2fd08a;}
-.status-offline{background:#5d6b82;}
+.status-online{background:#059669;}
+.status-offline{background:#64748B;}
 </style>
 <style>
 /* Read-only network info (8-pt grid, tokens from safe.css) */
@@ -31,24 +31,84 @@
 .net-lock{display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:24px;border-radius:999px;font-size:11px;font-weight:600;background:var(--info-bg);color:var(--info);}
 </style>
   <script src="safe-guard.js"></script>
+    <script src="safe-shell.js" defer></script>
   <style>html[data-viewer-role="buildingadmin"] .two-col{grid-template-columns:1fr;max-width:640px;}</style>
+  <style>
+/* Enterprise Light page overrides */
+.config-snapshot{background:#F1F5F9;border:1px solid #E2E8F0;color:#0F172A;font-family:var(--mono);}
+.config-row{border-bottom:1px solid #E2E8F0;}
+.config-key{color:#64748B;} .config-val{color:#0F172A;font-weight:600;}
+.toast{color:#FFFFFF;}
+.status-online{background:#059669;} .status-offline{background:#94A3B8;}
+</style>
 </head>
-<body>
-<nav>
-      <span class="nav-brand">SAFE System</span>
-      <button class="nav-hamburger" aria-label="Menu" onclick="document.getElementById('nav-links').classList.toggle('open')"><span></span><span></span><span></span></button>
-      <div class="nav-links" id="nav-links">
-        <a href="index.html" class="nav-link">Overview</a>
-        <a href="live.html" class="nav-link">Live Graph</a>
-        <a href="events.html" class="nav-link">Events</a>
-        <a href="reports.html" class="nav-link">Reports</a>
-        <a href="settings.html" class="nav-link active">Settings</a>
-        <a href="sensor.html" class="nav-link" data-role="superadmin">Sensor</a>
-        <a href="manage.html" class="nav-link">Manage</a>
-        <button class="btn-logout" onclick="doLogout()">Logout</button>
+<body class="app-shell" data-page-role="superadmin">
+    <!-- ── SAFE shell: persistent sidebar (shared by every dashboard page) ── -->
+    <aside class="app-sidebar" id="app-sidebar" aria-label="Primary">
+      <div class="sb-brand">
+        <span class="sb-logo" aria-hidden="true"></span>
+        <div class="sb-name"><b>SAFE</b><span>Command Center</span></div>
       </div>
-    </nav>
-<main>
+
+      <div class="sb-nav" id="nav-links" role="navigation" aria-label="Main menu">
+        <span class="sb-label">Main menu</span>
+        <a href="index.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</a>
+        <a href="live.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Live Graph</a>
+        <a href="events.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Events</a>
+        <a href="reports.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Reports</a>
+        <a href="manage.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Manage</a>
+        <a href="sensor.html" class="sb-link" data-role="superadmin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg>Sensor Diagnostics</a>
+      </div>
+
+      <div class="sb-foot" id="sb-foot">
+        <div class="profile-pop" id="profile-pop" role="menu" aria-label="Account">
+          <div class="pp-head">
+            <b id="pp-user">—</b>
+            <span id="pp-email" hidden></span>
+            <span id="pp-role">—</span>
+          </div>
+          <div class="pp-div" role="separator"></div>
+          <a class="pp-item active" aria-current="page" role="menuitem" href="settings.html" data-role="superadmin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</a>
+          <button class="pp-item danger" role="menuitem" type="button" id="pp-logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Log out</button>
+        </div>
+        <button class="profile-card" id="profile-card" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-pop">
+          <span class="pc-avatar" id="pc-avatar" aria-hidden="true">—</span>
+          <span class="pc-meta">
+            <span class="pc-name" id="pc-name">—</span>
+            <span class="pc-role" id="pc-role">—</span>
+          </span>
+          <svg class="pc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+      </div>
+    </aside>
+    <div class="sb-scrim" id="sb-scrim" aria-hidden="true"></div>
+    <div class="app-main">
+      <!-- ── SAFE shell: 56px status header (fed by safe-shell.js) ── -->
+      <header class="app-header">
+        <div class="ah-left">
+          <button class="icon-btn ah-menu" id="sb-toggle" type="button" aria-label="Open menu" aria-controls="app-sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <span class="ah-dot" id="shell-dot" aria-hidden="true"></span>
+          <span class="bld">Saint Benedict Hall</span>
+          <span class="crumb">/ Settings</span>
+        </div>
+        <div class="ah-right">
+          <span class="ah-chip" id="shell-node" title="Sensor node ID">—</span>
+          <span class="ah-chip ah-opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>MQTT TLS 8883</span>
+          <span class="ah-chip"><span class="clock" id="shell-clock">--:--:--</span><span class="muted">PHT</span></span>
+          <span class="live-pill off" id="shell-pill" role="status"><span class="dot"></span><span id="shell-pill-txt">Connecting…</span></span>
+        </div>
+      </header>
+<main class="app-page">
 <div class="two-col">
 
   <!-- Left col -->
@@ -68,7 +128,7 @@
         <label>Siren hold time (seconds) — siren stays on this long after shaking stops · 1–60</label>
         <input type="number" id="inp-duration" placeholder="5 (firmware default)" min="1" max="60"/>
       </div>
-      <div style="font-size:10.5px;color:#97a3b8;line-height:1.5;">
+      <div style="font-size:10.5px;color:#64748B;line-height:1.5;">
         These tune a single-building prototype sensor. They are not calibrated against PHIVOLCS instruments.
       </div>
     </div>
@@ -94,7 +154,7 @@
     </div>
 
     <button class="btn btn-primary" onclick="saveSettings()" data-role="superadmin">Save all settings</button>
-    <div style="font-size:11px;color:#97a3b8;margin-top:8px;text-align:center;" data-role="superadmin">
+    <div style="font-size:11px;color:#64748B;margin-top:8px;text-align:center;" data-role="superadmin">
       Saves the settings and sends them to the sensor unit
     </div>
   </div>
@@ -103,8 +163,8 @@
     <!-- Admin account (Super Admin only) -->
     <div class="card" style="margin-bottom:14px;" data-role="superadmin">
       <div class="section-title">Admin Account</div>
-      <div style="font-size:11px;color:#97a3b8;margin-bottom:12px;">
-        Currently logged in as: <strong id="current-admin-user" style="color:#ff8a3d;">—</strong>
+      <div style="font-size:11px;color:#64748B;margin-bottom:12px;">
+        Currently logged in as: <strong id="current-admin-user" style="color:#0F172A;">—</strong>
       </div>
       <div class="field">
         <label>New Username</label>
@@ -114,21 +174,21 @@
         <label>Current Password (required to change)</label>
         <div style="position:relative;">
           <input type="password" id="inp-cur-pass" placeholder="Enter current password" autocomplete="current-password" style="width:100%;padding-right:40px;"/>
-          <span onclick="togglePass('inp-cur-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
+          <span onclick="togglePass('inp-cur-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#64748B;">Show</span>
         </div>
       </div>
       <div class="field">
         <label>New Password</label>
         <div style="position:relative;">
           <input type="password" id="inp-new-pass" placeholder="Enter new password" autocomplete="new-password" style="width:100%;padding-right:40px;"/>
-          <span onclick="togglePass('inp-new-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
+          <span onclick="togglePass('inp-new-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#64748B;">Show</span>
         </div>
       </div>
       <div class="field">
         <label>Confirm New Password</label>
         <div style="position:relative;">
           <input type="password" id="inp-confirm-pass" placeholder="Re-type new password" autocomplete="new-password" style="width:100%;padding-right:40px;"/>
-          <span onclick="togglePass('inp-confirm-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
+          <span onclick="togglePass('inp-confirm-pass',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#64748B;">Show</span>
         </div>
       </div>
       <button class="btn btn-primary" onclick="changeAdmin()">Update Credentials</button>
@@ -137,9 +197,9 @@
     <!-- User Management (Super Admin only) -->
     <div class="card" style="margin-bottom:14px;" data-role="superadmin">
       <div class="section-title">User Management</div>
-      <div style="font-size:11px;color:#97a3b8;margin-bottom:12px;">
-        Create and revoke Admin Dashboard accounts. <strong style="color:#ff8a3d;">Super Admin</strong> = IT (full control) &middot;
-        <strong style="color:#3b9dff;">Building Safety Officer / Security</strong> = drills, headcount and building info only (no sensor settings).
+      <div style="font-size:11px;color:#64748B;margin-bottom:12px;">
+        Create and revoke Admin Dashboard accounts. <strong style="color:#0F172A;">Super Admin</strong> = IT (full control) &middot;
+        <strong style="color:#0284C7;">Building Safety Officer / Security</strong> = drills, headcount and building info only (no sensor settings).
       </div>
       <div class="field">
         <label>Username</label>
@@ -149,7 +209,7 @@
         <label>Password</label>
         <div style="position:relative;">
           <input type="password" id="um-password" placeholder="Set a strong password (min 6 chars)" autocomplete="new-password" style="width:100%;padding-right:40px;"/>
-          <span onclick="togglePass('um-password',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#97a3b8;">Show</span>
+          <span onclick="togglePass('um-password',this)" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:12px;color:#64748B;">Show</span>
         </div>
       </div>
       <div class="field">
@@ -165,13 +225,13 @@
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
         <thead>
           <tr style="text-align:left;">
-            <th style="padding:6px 8px;color:#97a3b8;font-weight:600;">Username</th>
-            <th style="padding:6px 8px;color:#97a3b8;font-weight:600;">Role</th>
-            <th style="padding:6px 8px;color:#97a3b8;font-weight:600;text-align:right;">Action</th>
+            <th style="padding:6px 8px;color:#64748B;font-weight:600;">Username</th>
+            <th style="padding:6px 8px;color:#64748B;font-weight:600;">Role</th>
+            <th style="padding:6px 8px;color:#64748B;font-weight:600;text-align:right;">Action</th>
           </tr>
         </thead>
         <tbody id="um-tbody">
-          <tr><td colspan="3" style="padding:14px 8px;color:#97a3b8;">Loading&hellip;</td></tr>
+          <tr><td colspan="3" style="padding:14px 8px;color:#64748B;">Loading&hellip;</td></tr>
         </tbody>
       </table>
     </div>
@@ -187,7 +247,7 @@
           <span id="status-text">Checking...</span>
         </span>
       </div>
-      <div style="font-size:11px;color:#97a3b8;margin-bottom:14px;">
+      <div style="font-size:11px;color:#64748B;margin-bottom:14px;">
         <b>Start drill</b> turns ON the building siren and sends a DRILL notice to every registered phone.
         Use only for an announced drill.
       </div>
@@ -216,7 +276,7 @@
 
     <!-- Saved config snapshot (what the server last sent; the sensor does not echo it back) -->
     <div class="card" data-role="superadmin">
-      <div class="section-title">Saved configuration <span style="font-size:10px;color:#97a3b8;font-weight:400;">(last values sent to the sensor)</span></div>
+      <div class="section-title">Saved configuration <span style="font-size:10px;color:#64748B;font-weight:400;">(last values sent to the sensor)</span></div>
       <div class="config-snapshot">
         <div class="config-row"><span class="config-key">Trigger threshold</span><span class="config-val" id="snap-threshold">—</span></div>
         <div class="config-row"><span class="config-key">Sustained shaking</span><span class="config-val" id="snap-sustained">—</span></div>
@@ -231,6 +291,7 @@
 
 </div>
 </main>
+    </div><!-- /.app-main -->
 <div class="toast" id="toast"></div>
 
 <script>
@@ -275,7 +336,7 @@ let espOnline = false;
 function showToast(msg, ok=true) {
   const t = document.getElementById('toast');
   t.textContent = msg;
-  t.style.background = ok ? '#ff8a3d' : '#ff6b6b';
+  t.style.background = ok ? '#0F172A' : '#DC2626';
   t.className = 'toast show';
   setTimeout(() => t.className = 'toast', 3000);
 }
@@ -556,24 +617,24 @@ async function loadUsers(){
     const users = await fetch(`${API}/auth/users`).then(r => r.ok ? r.json() : Promise.reject(r.status));
     const me = sessionStorage.getItem('safe_user') || '';
     if (!Array.isArray(users) || !users.length){
-      tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#97a3b8;">No accounts yet.</td></tr>'; return;
+      tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#64748B;">No accounts yet.</td></tr>'; return;
     }
     tb.innerHTML = users.map(u => {
       const isMe = u.username === me;
       const badge = u.role === 'superadmin' ? 'badge orange' : 'badge info';
       const safeName = umEsc(u.username);
       const jsName = safeName.replace(/'/g, "\\'");
-      return `<tr style="border-top:1px solid rgba(255,255,255,0.07);">
-        <td style="padding:9px 8px;color:#e9eef7;font-weight:600;">${safeName}${isMe ? ' <span style="color:#97a3b8;font-weight:400;">(you)</span>' : ''}</td>
+      return `<tr style="border-top:1px solid #E2E8F0;">
+        <td style="padding:9px 8px;color:#0F172A;font-weight:600;">${safeName}${isMe ? ' <span style="color:#64748B;font-weight:400;">(you)</span>' : ''}</td>
         <td style="padding:9px 8px;"><span class="${badge}"><span class="dot"></span>${umRoleLabel(u.role)}</span></td>
         <td style="padding:9px 8px;text-align:right;">
           ${isMe
-            ? '<span style="color:#5d6b82;font-size:11px;">—</span>'
+            ? '<span style="color:#64748B;font-size:11px;">—</span>'
             : `<button class="btn btn-danger" style="width:auto;height:30px;padding:0 12px;font-size:11px;" onclick="deleteUser('${jsName}')">Delete</button>`}
         </td></tr>`;
     }).join('');
   } catch(e){
-    tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#ff8b8b;">Could not load users (Super Admin only).</td></tr>';
+    tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#B91C1C;">Could not load users (Super Admin only).</td></tr>';
   }
 }
 

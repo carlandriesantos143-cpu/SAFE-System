@@ -31,16 +31,16 @@
       }
       .filter-bar input {
         height: 34px;
-        border: 0.5px solid rgba(255,255,255, 0.6);
+        border: 0.5px solid #CBD5E1;
         border-radius: 6px;
         padding: 0 12px;
         font-family: inherit;
         font-size: 12px;
-        background: #1e2739;
+        background: #FFFFFF;
         outline: none;
       }
       .filter-bar input:focus {
-        border-color: #6c7bff;
+        border-color: #0284C7;
       }
       .search-input {
         width: 200px;
@@ -50,14 +50,14 @@
       }
       .sep {
         font-size: 12px;
-        color: #97a3b8;
+        color: #64748B;
       }
       .export-btn {
         margin-left: auto;
         height: 34px;
         padding: 0 16px;
-        background: #ff8a3d;
-        color: #1e2739;
+        background: #0F172A;
+        color: #FFFFFF;
         border: none;
         border-radius: 6px;
         font-family: inherit;
@@ -72,37 +72,99 @@
         padding: 2px 8px;
         border-radius: 4px;
         font-size: 11px;
-        background: rgba(255,138,61,.14);
-        color: #6c7bff;
+        background: #F1F5F9;
+        color: #0284C7;
       }
       .footer-row {
         display: flex;
         justify-content: flex-end;
         margin-top: 10px;
         font-size: 11px;
-        color: #97a3b8;
+        color: #64748B;
       }
     </style>
     <style></style>
       <script src="safe-guard.js"></script>
+    <script src="safe-shell.js" defer></script>
     <script src="safe-levels.js"></script>
-  </head>
-  <body>
-    <nav>
-      <span class="nav-brand">SAFE System</span>
-      <button class="nav-hamburger" aria-label="Menu" onclick="document.getElementById('nav-links').classList.toggle('open')"><span></span><span></span><span></span></button>
-      <div class="nav-links" id="nav-links">
-        <a href="index.html" class="nav-link">Overview</a>
-        <a href="live.html" class="nav-link">Live Graph</a>
-        <a href="events.html" class="nav-link active">Events</a>
-        <a href="reports.html" class="nav-link">Reports</a>
-        <a href="settings.html" class="nav-link">Settings</a>
-        <a href="sensor.html" class="nav-link" data-role="superadmin">Sensor</a>
-        <a href="manage.html" class="nav-link">Manage</a>
-        <button class="btn-logout" onclick="doLogout()">Logout</button>
+    <style>
+/* Enterprise Light page overrides */
+.filter-bar input{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 16px;background:#FFFFFF;color:#0F172A;font-size:14px;color-scheme:light;}
+.filter-bar input::placeholder{color:#94A3B8;}
+.filter-bar input:focus{border-color:#0F172A;box-shadow:0 0 0 1px #0F172A;}
+.export-btn{height:40px;padding:0 16px;background:#0F172A;color:#FFFFFF;border-radius:8px;font-size:14px;font-weight:600;}
+.export-btn:hover{opacity:1;background:#1E293B;}
+.peis-badge{background:#F0F9FF;color:#0369A1;}
+#events-table,#events-table td{background:#FFFFFF;color:#0F172A;}
+</style>
+</head>
+  <body class="app-shell">
+    <!-- ── SAFE shell: persistent sidebar (shared by every dashboard page) ── -->
+    <aside class="app-sidebar" id="app-sidebar" aria-label="Primary">
+      <div class="sb-brand">
+        <span class="sb-logo" aria-hidden="true"></span>
+        <div class="sb-name"><b>SAFE</b><span>Command Center</span></div>
       </div>
-    </nav>
-    <main>
+
+      <div class="sb-nav" id="nav-links" role="navigation" aria-label="Main menu">
+        <span class="sb-label">Main menu</span>
+        <a href="index.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>Overview</a>
+        <a href="live.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>Live Graph</a>
+        <a href="events.html" class="sb-link active" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Events</a>
+        <a href="reports.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Reports</a>
+        <a href="manage.html" class="sb-link">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Manage</a>
+        <a href="sensor.html" class="sb-link" data-role="superadmin">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="15" x2="23" y2="15"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="15" x2="4" y2="15"/></svg>Sensor Diagnostics</a>
+      </div>
+
+      <div class="sb-foot" id="sb-foot">
+        <div class="profile-pop" id="profile-pop" role="menu" aria-label="Account">
+          <div class="pp-head">
+            <b id="pp-user">—</b>
+            <span id="pp-email" hidden></span>
+            <span id="pp-role">—</span>
+          </div>
+          <div class="pp-div" role="separator"></div>
+          <a class="pp-item" role="menuitem" href="settings.html" data-role="superadmin">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68 1.65 1.65 0 0 0 10 3.17V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Settings</a>
+          <button class="pp-item danger" role="menuitem" type="button" id="pp-logout">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Log out</button>
+        </div>
+        <button class="profile-card" id="profile-card" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="profile-pop">
+          <span class="pc-avatar" id="pc-avatar" aria-hidden="true">—</span>
+          <span class="pc-meta">
+            <span class="pc-name" id="pc-name">—</span>
+            <span class="pc-role" id="pc-role">—</span>
+          </span>
+          <svg class="pc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+      </div>
+    </aside>
+    <div class="sb-scrim" id="sb-scrim" aria-hidden="true"></div>
+    <div class="app-main">
+      <!-- ── SAFE shell: 56px status header (fed by safe-shell.js) ── -->
+      <header class="app-header">
+        <div class="ah-left">
+          <button class="icon-btn ah-menu" id="sb-toggle" type="button" aria-label="Open menu" aria-controls="app-sidebar" aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <span class="ah-dot" id="shell-dot" aria-hidden="true"></span>
+          <span class="bld">Saint Benedict Hall</span>
+          <span class="crumb">/ Events</span>
+        </div>
+        <div class="ah-right">
+          <span class="ah-chip" id="shell-node" title="Sensor node ID">—</span>
+          <span class="ah-chip ah-opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>MQTT TLS 8883</span>
+          <span class="ah-chip"><span class="clock" id="shell-clock">--:--:--</span><span class="muted">PHT</span></span>
+          <span class="live-pill off" id="shell-pill" role="status"><span class="dot"></span><span id="shell-pill-txt">Connecting…</span></span>
+        </div>
+      </header>
+    <main class="app-page">
       <div class="stats-row">
         <div class="card">
           <div class="stat-big" id="stat-total">—</div>
@@ -147,7 +209,7 @@
         <div class="card-label" style="margin-bottom: 10px">
           Alarm events log — sustained shaking above the trigger threshold
         </div>
-        <div style="font-size:10.5px;color:#97a3b8;margin:-4px 0 10px" id="level-note"></div>
+        <div style="font-size:10.5px;color:#64748B;margin:-4px 0 10px" id="level-note"></div>
         <div id="events-placeholder" class="no-data">
           <div class="no-data-icon">🔍</div>
           No alarm events recorded yet.<br />
@@ -175,6 +237,7 @@
         <div class="footer-row" id="footer-count" style="display: none"></div>
       </div>
     </main>
+    </div><!-- /.app-main -->
     <script>
       (function () {
         var t = sessionStorage.getItem("safe_token");
@@ -263,8 +326,8 @@
         document.getElementById("footer-count").innerHTML =
           `Showing ${start + 1}–${Math.min(start + EVT_PER_PAGE, events.length)} of ${events.length} &nbsp;|&nbsp;
           Page ${evtPage}/${totalPages} &nbsp;
-          <button onclick="evtChangePage(-1, currentFiltered)" style="margin-left:8px;border:0.5px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 10px;font-size:11px;white-space:nowrap;cursor:pointer;background:#1e2739;" ${evtPage <= 1 ? "disabled" : ""}>← Prev</button>
-          <button onclick="evtChangePage(1, currentFiltered)"  style="margin-left:4px;border:0.5px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 10px;font-size:11px;white-space:nowrap;cursor:pointer;background:#1e2739;" ${evtPage >= totalPages ? "disabled" : ""}>Next →</button>`;
+          <button onclick="evtChangePage(-1, currentFiltered)" style="margin-left:8px;border:0.5px solid #E2E8F0;border-radius:4px;padding:3px 10px;font-size:11px;white-space:nowrap;cursor:pointer;background:#FFFFFF;" ${evtPage <= 1 ? "disabled" : ""}>← Prev</button>
+          <button onclick="evtChangePage(1, currentFiltered)"  style="margin-left:4px;border:0.5px solid #E2E8F0;border-radius:4px;padding:3px 10px;font-size:11px;white-space:nowrap;cursor:pointer;background:#FFFFFF;" ${evtPage >= totalPages ? "disabled" : ""}>Next →</button>`;
       }
 
       let currentFiltered = [];
