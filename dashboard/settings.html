@@ -234,6 +234,13 @@
           <tr><td colspan="3" style="padding:14px 8px;color:#64748B;">Loading&hellip;</td></tr>
         </tbody>
       </table>
+      <div class="pager" id="um-pager" hidden>
+        <span class="pager-info" id="um-page-info">Page 1 of 1</span>
+        <div class="pager-btns">
+          <button type="button" class="btn btn-secondary hc-btn" id="um-prev" onclick="umChangePage(-1)">← Previous</button>
+          <button type="button" class="btn btn-secondary hc-btn" id="um-next" onclick="umChangePage(1)">Next →</button>
+        </div>
+      </div>
     </div>
 
   <!-- Right col -->
@@ -610,16 +617,39 @@ async function changeAdmin() {
 function umEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function umRoleLabel(r){ return r==='superadmin' ? 'Super Admin (IT)' : r==='buildingadmin' ? 'Building Safety Officer' : r; }
 
+// Client-side pagination for the accounts table (UM_PER_PAGE rows per page)
+const UM_PER_PAGE = 10;
+let umPage = 1, umUsers = [];
+function umChangePage(dir){ umPage = Math.max(1, umPage + dir); renderUsers(); }
 async function loadUsers(){
   const tb = document.getElementById('um-tbody');
   if (!tb) return;
   try {
     const users = await fetch(`${API}/auth/users`).then(r => r.ok ? r.json() : Promise.reject(r.status));
+    umUsers = Array.isArray(users) ? users : [];
+    renderUsers();
+  } catch(e){
+    document.getElementById('um-pager').hidden = true;
+    tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#B91C1C;">Could not load users (Super Admin only).</td></tr>';
+  }
+}
+function renderUsers(){
+  const tb = document.getElementById('um-tbody');
+  const pg = document.getElementById('um-pager');
+  const users = umUsers;
+  {
     const me = sessionStorage.getItem('safe_user') || '';
-    if (!Array.isArray(users) || !users.length){
+    if (!users.length){
+      pg.hidden = true;
       tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#64748B;">No accounts yet.</td></tr>'; return;
     }
-    tb.innerHTML = users.map(u => {
+    const pages = Math.max(1, Math.ceil(users.length / UM_PER_PAGE));
+    if (umPage > pages) umPage = pages;
+    pg.hidden = users.length <= UM_PER_PAGE;
+    document.getElementById('um-page-info').textContent = `Page ${umPage} of ${pages} · ${users.length} accounts`;
+    document.getElementById('um-prev').disabled = umPage <= 1;
+    document.getElementById('um-next').disabled = umPage >= pages;
+    tb.innerHTML = users.slice((umPage - 1) * UM_PER_PAGE, umPage * UM_PER_PAGE).map(u => {
       const isMe = u.username === me;
       const badge = u.role === 'superadmin' ? 'badge orange' : 'badge info';
       const safeName = umEsc(u.username);
@@ -633,8 +663,6 @@ async function loadUsers(){
             : `<button class="btn btn-danger" style="width:auto;height:30px;padding:0 12px;font-size:11px;" onclick="deleteUser('${jsName}')">Delete</button>`}
         </td></tr>`;
     }).join('');
-  } catch(e){
-    tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#B91C1C;">Could not load users (Super Admin only).</td></tr>';
   }
 }
 

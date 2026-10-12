@@ -37,17 +37,13 @@
   <!-- Last event -->
   <div class="section-label">Last Alarm (building sensor)</div>
   <div class="card" id="last-event-card">
+    <!-- Human-readable shake level is the focus; the raw sensor reading is a small caption -->
     <div class="evt-head">
-      <div class="flex gap-12">
-        <div class="ic ic-sm ic-slate"><i data-lucide="activity"></i></div>
-        <span class="evt-id" id="event-num">—</span>
-      </div>
-      <span class="badge badge-slate" id="event-intensity">—</span>
-    </div>
-    <div class="flex-between">
+      <span class="evt-meta" id="event-num">—</span>
       <span class="evt-meta" id="event-time">—</span>
-      <span class="evt-peak" id="event-peak">—</span>
     </div>
+    <div class="level-hero badge-slate" id="event-intensity">No alarm recorded</div>
+    <div class="level-caption" id="event-peak">Building sensor reading will appear here</div>
   </div>
 
   <!-- Quick actions -->
@@ -209,6 +205,7 @@ function updateStatus(data) {
 
   if (online) {
     dot.style.animation  = '';   // restore the pulse if we were offline before
+    dot.style.borderColor = '';
     dot.style.background = mode === 'EARTHQUAKE' ? 'var(--red)'
                          : mode === 'DRILL'       ? 'var(--amber)'
                          : 'var(--green)';
@@ -217,8 +214,9 @@ function updateStatus(data) {
                     : mode === 'CALIBRATING' ? 'Calibrating...'
                     : 'Monitoring Active';
   } else {
-    dot.style.background = 'var(--slate)';
-    dot.style.animation  = 'none';
+    dot.style.background  = 'var(--dot-offline)';
+    dot.style.borderColor = 'var(--dot-offline-ring)';
+    dot.style.animation   = 'none';
     // The server answered, so the PHONE is online — it is the building sensor that is silent.
     txt.textContent      = 'Sensor offline — app alerts paused';
   }
@@ -231,11 +229,11 @@ function updateStatus(data) {
     );
     const { label, cls } = intensityLabel(peak);
     document.getElementById('event-num').textContent   = `Alarm #${lastEv.id || lastEv.event_num}`;
-    document.getElementById('event-peak').textContent  = `${peak.toFixed(1)} m/s² (sensor)`;
+    document.getElementById('event-peak').textContent  = `Peak reading ${peak.toFixed(1)} m/s² · building sensor`;
     document.getElementById('event-time').textContent  = timeAgo(lastEv.timestamp);
     const badge = document.getElementById('event-intensity');
     badge.textContent = label;
-    badge.className   = `badge ${cls}`;
+    badge.className   = `level-hero ${cls}`;
   }
 }
 
@@ -243,7 +241,7 @@ function updateStatus(data) {
 window.addEventListener('safe-conn', e => {
   if (e.detail.ok) { loadBuilding(); return; }
   const dot = document.getElementById('status-dot'), txt = document.getElementById('status-text');
-  dot.style.background = 'var(--slate)'; dot.style.animation = 'none';
+  dot.style.background = 'var(--dot-offline)'; dot.style.borderColor = 'var(--dot-offline-ring)'; dot.style.animation = 'none';
   txt.textContent = 'No connection — check your internet';
   const sub = document.getElementById('status-sub');
   if (sub) sub.textContent = 'The building siren still works without the app';

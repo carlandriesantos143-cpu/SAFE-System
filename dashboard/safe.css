@@ -318,7 +318,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,.n
    ========================================================================== */
 body.app-shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr);min-height:100vh;}
 .app-sidebar{
-  position:sticky;top:0;height:100vh;width:var(--sidebar-w);background:var(--surface);
+  position:sticky;top:0;height:100vh;height:100dvh;width:var(--sidebar-w);background:var(--surface);
   border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:120;align-self:start;
 }
 .sb-brand{height:var(--header-h);padding:0 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--border);flex:none;}
@@ -326,13 +326,13 @@ body.app-shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr)
 .sb-name{display:flex;flex-direction:column;line-height:1.2;}
 .sb-name b{font-size:14px;font-weight:700;letter-spacing:.04em;}
 .sb-name span{font-size:12px;color:var(--text-low);}
-.sb-nav{flex:1 1 auto;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:4px;}
+.sb-nav{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px;display:flex;flex-direction:column;gap:4px;}
 .sb-nav .sb-label{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-low);padding:0 8px 8px;}
 .sb-link{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px;border-radius:8px;color:var(--text-mid);font-weight:500;transition:background-color .12s,color .12s;}
 .sb-link svg{width:16px;height:16px;flex:none;}
 .sb-link:hover{background:var(--hover);color:var(--text-hi);}
 .sb-link.active{background:var(--surface-2);color:var(--text-hi);font-weight:600;}
-.sb-foot{position:relative;padding:16px;border-top:1px solid var(--border);flex:none;}
+.sb-foot{position:relative;margin-top:auto;flex-shrink:0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border);background:var(--surface);}
 
 /* Profile card + drop-up popover */
 .profile-card{
@@ -449,7 +449,8 @@ body.app-shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr)
 }
 @media (max-width:960px){
   body.app-shell{grid-template-columns:minmax(0,1fr);}
-  .app-sidebar{position:fixed;left:0;top:0;bottom:0;transform:translateX(-100%);transition:transform .2s ease;}
+  .app-sidebar{position:fixed;left:0;top:0;bottom:auto;height:100vh;height:100dvh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;transform:translateX(-100%);transition:transform .2s ease;}
+  .app-sidebar .sb-nav{flex:1;overflow-y:auto;}
   body.sb-open .app-sidebar{transform:translateX(0);}
   body.sb-open .sb-scrim{display:block;position:fixed;inset:0;background:rgba(15,23,42,.32);z-index:115;}
   .ah-menu{display:grid;}
@@ -535,3 +536,45 @@ body.app-shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr)
 .sb-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:#FFFFFF;}
 @keyframes sbPulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.45);}50%{box-shadow:0 0 0 6px rgba(220,38,38,0);}}
 @media (max-width:640px){.help-toasts{top:64px;right:16px;}}
+
+
+/* ==========================================================================
+   Status header: one baseline for refresh button + every status badge
+   ========================================================================== */
+.app-header{align-items:center;}
+.ah-left,.ah-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.ah-right>*{flex:none;}
+.ah-right .ah-chip,.ah-right .live-pill,.ah-right .icon-btn{height:32px;box-sizing:border-box;margin:0;vertical-align:middle;}
+.ah-right .icon-btn{width:32px;display:inline-flex;align-items:center;justify-content:center;}
+.ah-chip .clock{line-height:1;}
+@media (max-width:640px){
+  .app-header{flex-direction:column;align-items:stretch;gap:8px;}
+  .ah-right{justify-content:flex-start;}
+  .ah-chip .muted{display:none;}
+}
+
+/* Client-side pagination bar (Manage "Not yet responded", Settings accounts) */
+.pager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);}
+.pager[hidden]{display:none;}
+.pager-info{font-size:12px;color:var(--text-low);}
+.pager-btns{display:flex;gap:8px;}
+.pager .hc-btn:disabled{opacity:.45;cursor:not-allowed;}
+.field-hint{margin-top:8px;font-size:12px;color:var(--text-low);}
+.field-hint[hidden]{display:none;}
+.field input.is-readonly{background:var(--surface-2);color:var(--text-mid);cursor:not-allowed;}
+/* Mobile drawer open → park help toasts (the pulsing Manage badge stays visible; toasts return on close) */
+body.sb-open .help-toasts{visibility:hidden;}
+
+/* Refresh / action buttons: visible "working" state while a request runs */
+.btn .rf-ico{display:inline-block;line-height:1;}
+.btn.is-busy{cursor:progress;}
+.btn.is-busy:disabled{opacity:.75;}
+.btn.is-busy .rf-ico{animation:spin .7s linear infinite;}
+
+/* Help-toast stack cap: 2 toasts + one "+N more" pill (safe-shell.js) */
+.help-more{pointer-events:auto;align-self:stretch;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;
+  border:1px solid #FECACA;border-radius:8px;background:#FEF2F2;color:#B91C1C;font:inherit;font-size:13px;font-weight:600;cursor:pointer;
+  box-shadow:0 8px 24px rgba(15,23,42,.08);}
+.help-more:hover{background:#FEE2E2;}
+.help-more:focus-visible{outline:2px solid #DC2626;outline-offset:2px;}
+.help-more[hidden]{display:none;}

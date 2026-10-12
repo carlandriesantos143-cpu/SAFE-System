@@ -131,7 +131,17 @@
     function saveSet(k, a) { try { sessionStorage.setItem(k, JSON.stringify(a.slice(-200))); } catch (e) {} }
     var ACK = 'safe_help_ack', CHIMED = 'safe_help_chimed';
     var acked = loadSet(ACK), chimed = loadSet(CHIMED);
-    var shown = {};   // key -> toast element
+    /* Stack cap: at most MAX_VISIBLE toasts on screen (oldest unanswered request first, FIFO triage).
+       Every other active, not-dismissed request is folded into ONE "+N more" pill, so 50 simultaneous
+       help calls never cover the dashboard. Dismissing a toast pulls the next queued request into view;
+       resolved requests (removed / Clear list / All Clear) drop out and the stack resets. */
+    var MAX_VISIBLE = 2;
+    var shown = {};   // key -> toast element (visible ones only)
+    var queue = [];   // active, not-dismissed requests, oldest first: [{ key, p }]
+    var more = document.createElement('button');
+    more.type = 'button'; more.className = 'help-more'; more.hidden = true;
+    more.addEventListener('click', function () { goToManage(); });
+    stack.appendChild(more);
 
     /* Web Audio chime: 880 Hz then 1175 Hz, ~300 ms total, no audio file.
        Browsers only allow sound after the first click/keypress on the page; until then the toast still shows. */
@@ -163,7 +173,23 @@
     }
     function ack(key) {
       if (acked.indexOf(key) < 0) { acked.push(key); saveSet(ACK, acked); }
-      var el = shown[key]; if (el) { el.remove(); delete shown[key]; }
+      queue = queue.filter(function (q) { return q.key !== key; });
+      render();                                   // next queued request slides into the freed slot
+    }
+    function render() {
+      var visible = queue.slice(0, MAX_VISIBLE), keep = {};
+      visible.forEach(function (q, i) {
+        keep[q.key] = true;
+        var el = shown[q.key] || (shown[q.key] = makeToast(q.p, q.key));
+        var meta = el.querySelector('.ht-meta');
+        if (meta) meta.textContent = 'Needs help · ' + ago(q.p.timestamp) + ' · tap to open Manage';
+        if (stack.children[i] !== el) stack.insertBefore(el, stack.children[i] || more);
+      });
+      Object.keys(shown).forEach(function (k) { if (!keep[k]) { shown[k].remove(); delete shown[k]; } });
+      var extra = queue.length - visible.length;
+      more.hidden = extra <= 0;
+      more.textContent = extra > 0 ? '+' + extra + ' more help request' + (extra === 1 ? '' : 's') + ' · View all in Manage' : '';
+      more.setAttribute('aria-label', extra + ' more active help requests. Open Manage.');
     }
     function goToManage() {
       if (/manage\.html$/.test(location.pathname)) {
@@ -206,24 +232,16 @@
           badge.textContent = n > 0 ? String(n) : '';
           badge.setAttribute('aria-label', n + ' active help request' + (n === 1 ? '' : 's'));
 
-          var active = {}, fresh = 0;
-          helps.forEach(function (p) {
-            var k = keyOf(p); active[k] = true;
-            if (acked.indexOf(k) >= 0 || shown[k]) return;
-            shown[k] = makeToast(p, k);
-            stack.insertBefore(shown[k], stack.firstChild);
-            if (chimed.indexOf(k) < 0) { chimed.push(k); fresh++; }
+          var fresh = 0;
+          queue = helps
+            .map(function (p) { return { key: keyOf(p), p: p }; })
+            .filter(function (q) { return acked.indexOf(q.key) < 0; })
+            .sort(function (a, b) { return (Date.parse(a.p.timestamp) || 0) - (Date.parse(b.p.timestamp) || 0); });
+          queue.forEach(function (q) {                 // chime for every NEW request, queued ones included
+            if (chimed.indexOf(q.key) < 0) { chimed.push(q.key); fresh++; }
           });
           if (fresh) { saveSet(CHIMED, chimed); chime(); }
-          // keep every toast until a person dismisses it; just mark ones the list no longer contains
-          Object.keys(shown).forEach(function (k) {
-            var el = shown[k];
-            el.classList.toggle('stale', !active[k]);
-            var meta = el.querySelector('.ht-meta');
-            if (meta) meta.textContent = active[k]
-              ? 'Needs help · ' + ago(meta.dataset.ts) + ' · tap to open Manage'
-              : 'No longer in the active list (cleared or All Clear) · tap × to dismiss';
-          });
+          render();                                    // resolved / cleared requests drop out here
         })
         .catch(function () {});
     }

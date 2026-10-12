@@ -152,7 +152,8 @@ async function loadFloorPlan(floor) {
   lucide.createIcons();
 
   // Custom upload (admin override) wins; otherwise fall back to the bundled default SVG.
-  const data = await API.get(`/manage/floorplan/${floor}`);
+  // ?t= busts any HTTP/CDN cache so a fresh admin upload shows immediately; the SW keeps an offline copy.
+  const data = await API.get(`/manage/floorplan/${floor}?t=${Date.now()}`);
   const custom = data?.image || null;
   floorCache[floor] = { src: custom || DEFAULT_FLOORPLANS[floor] || null, custom: !!custom };
   renderFloor(floor, floorCache[floor]);

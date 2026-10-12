@@ -20,6 +20,14 @@ body{background:var(--red);min-height:100vh;}
 .pulse-icon{animation:alertpulse 1s infinite;}
 @keyframes shakebg{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
 .shake{animation:shakebg .4s infinite;}
+/* Safety Guide (alert.html?guide=1): content flows from the top with a 16px rhythm — no dead middle gap */
+body.guide-mode .alert-wrap{justify-content:flex-start;gap:16px;padding-bottom:24px;}
+body.guide-mode .alarm-spacer{display:none;}
+body.guide-mode .alert-actions{padding:0 16px;gap:12px;}
+/* Buttons use the Quick Action card tokens (surface, 1px border, ink text) instead of translucent ghosts */
+body.guide-mode .alert-actions .btn-ghost{background:var(--surface);color:var(--text-hi);border:1px solid var(--border-hi);font-size:16px;padding:0 16px;}
+body.guide-mode .alert-actions .btn-ghost svg{stroke:var(--text-hi);}
+body.guide-mode .alert-actions .btn-ghost:active{background:var(--surface-2);}
 </style>
 </head>
 <body>
@@ -84,11 +92,11 @@ body{background:var(--red);min-height:100vh;}
     </div>
   </div>
 
-  <!-- Spacer -->
-  <div style="flex:1;"></div>
+  <!-- Spacer (real alarm only: keeps actions in thumb reach; removed in guide mode) -->
+  <div class="alarm-spacer" style="flex:1;"></div>
 
   <!-- Actions -->
-  <div style="padding:16px;display:flex;flex-direction:column;gap:8px;">
+  <div class="alert-actions" style="padding:16px;display:flex;flex-direction:column;gap:8px;">
     <button class="btn btn-white" style="color:var(--red);" onclick="handleIAmSafe()">
       <i data-lucide="user-check" style="stroke:var(--red);"></i>I Am Safe
     </button>
@@ -109,6 +117,7 @@ Nav.requireProfile();
 // Opening the safety guide must NEVER look or sound like a real alarm.
 const GUIDE = new URLSearchParams(location.search).get('guide') === '1';
 if (GUIDE) {
+  document.body.classList.add('guide-mode');
   document.querySelector('.alert-wrap').style.background = '#1A1D3B';   // fixed navy — theme vars invert in light mode
   document.getElementById('hero-title').innerHTML = 'SAFETY<br>GUIDE';
   document.getElementById('hero-title').classList.remove('shake');

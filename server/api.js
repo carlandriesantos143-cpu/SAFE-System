@@ -216,8 +216,9 @@ async function sendFCMNotification(title, body, data = {}) {
 }
 
 // ── HTTP helpers ────────────────────────────────────────────────────────────
-function json(res, data, status=200) {
+function json(res, data, status=200, extraHeaders={}) {
   res.writeHead(status, {
+    ...extraHeaders,
     'Content-Type':'application/json',
     'Access-Control-Allow-Origin':'*',
     'Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS',
@@ -967,6 +968,14 @@ async function api(req, res, route) {
   // POST /api/manage/building
   if (route === '/api/manage/building' && req.method === 'POST') {
     const body = JSON.parse(await readBody(req));
+    // Building-name integrity: only a Super Admin may rename the building. A Building Safety Officer
+    // can still update the address, safety-office and assembly-area fields.
+    if (!req.session || req.session.role !== 'superadmin') {
+      const cur = await dbAll("SELECT value FROM settings WHERE key='building_info'");
+      let curName = 'Saint Benedict Hall';
+      try { if (cur[0]?.value) curName = JSON.parse(cur[0].value).name || curName; } catch {}
+      body.name = curName;
+    }
     await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES ('building_info',?)",
       [JSON.stringify(body)]);
     return json(res, { success: true });
@@ -994,9 +1003,11 @@ async function api(req, res, route) {
   // GET /api/manage/floorplan/:floor
   if (route.startsWith('/api/manage/floorplan/') && req.method === 'GET') {
     const floor = route.replace('/api/manage/floorplan/', '');
-    const rows  = await dbAll("SELECT value FROM settings WHERE key=?", [`floorplan_${floor}`]);
-    if (!rows[0]?.value) return json(res, { image: null });
-    return json(res, { image: rows[0].value });
+    const rows  = await dbAll("SELECT key, value FROM settings WHERE key IN (?, ?)", [`floorplan_${floor}`, `floorplan_ver_${floor}`]);
+    const img = rows.find(r => r.key === `floorplan_${floor}`)?.value || null;
+    const ver = rows.find(r => r.key === `floorplan_ver_${floor}`)?.value || null;
+    // Never let a browser/CDN keep a stale plan: the PWA's service worker handles the offline copy.
+    return json(res, { image: img, updated_at: img ? ver : null }, 200, { 'Cache-Control': 'no-store' });
   }
 
   // POST /api/manage/floorplan/:floor
@@ -1006,6 +1017,8 @@ async function api(req, res, route) {
     if (!body.image) return json(res, { success: false, message: 'No image provided' }, 400);
     await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)",
       [`floorplan_${floor}`, body.image]);
+    await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)",
+      [`floorplan_ver_${floor}`, new Date().toISOString()]);   // version stamp for cache busting
     console.log(`[MANAGE] Floor plan saved: ${floor}`);
     return json(res, { success: true });
   }
@@ -1013,7 +1026,7 @@ async function api(req, res, route) {
   // DELETE /api/manage/floorplan/:floor  (persist floor-plan removal)
   if (route.startsWith('/api/manage/floorplan/') && req.method === 'DELETE') {
     const floor = route.replace('/api/manage/floorplan/', '');
-    await dbRun('DELETE FROM settings WHERE key = ?', [`floorplan_${floor}`]);
+    await dbRun('DELETE FROM settings WHERE key IN (?, ?)', [`floorplan_${floor}`, `floorplan_ver_${floor}`]);
     console.log(`[MANAGE] Floor plan removed: ${floor}`);
     return json(res, { success: true });
   }
@@ -1049,10 +1062,8 @@ async function api(req, res, route) {
   // GET /api/pwa/departments
   if (route === '/api/pwa/departments') {
     return json(res, [
-      'College of Radiologic Technology (CRT)',
       'College of Physical Therapy (CPT)',
       'College of Computer Studies (CCS)',
-      'RADTECH Program',
       'Administration',
       'Others'
     ]);

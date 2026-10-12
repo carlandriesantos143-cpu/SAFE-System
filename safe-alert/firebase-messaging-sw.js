@@ -10,7 +10,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-com
 //   Offline app-shell cache — so SAFE Alert still opens when the
 //   network is down during an earthquake. Bump CACHE to invalidate.
 // ══════════════════════════════════════════
-const CACHE = 'safe-alert-v11';  // v11: precache default SVG floor plans · v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
+const CACHE = 'safe-alert-v12';  // v12: floor-plan network-first + cache-busting, light UI, favicons · v11: precache default SVG floor plans · v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
 const SHELL = [
   '/safe-alert/index.html', '/safe-alert/home.html', '/safe-alert/register.html',
   '/safe-alert/iamsafe.html', '/safe-alert/emergency.html', '/safe-alert/history.html',
@@ -23,6 +23,7 @@ const SHELL = [
   '/safe-alert/assets/floorplans/floor-ground.svg', '/safe-alert/assets/floorplans/floor-2.svg',
   '/safe-alert/assets/floorplans/floor-3.svg', '/safe-alert/assets/floorplans/floor-4.svg',
   '/safe-alert/assets/floorplans/floor-5.svg',
+  '/safe-alert/assets/favicon.ico', '/safe-alert/assets/favicon-32x32.png', '/safe-alert/assets/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', e => {
@@ -62,6 +63,18 @@ self.addEventListener('fetch', e => {
   // LIVE state must never come from cache: an old /api/overview could show "Monitoring Active" while
   // the phone is offline, or replay a cached EARTHQUAKE mode and fire a false alarm.
   if (sameOrigin && /^\/api\/(overview|heartbeat|pwa\/status|pwa\/allclear)/.test(url.pathname)) return;
+
+  // Floor plans: always fetch the newest upload (the page adds a ?t= cache-buster), store ONE copy per floor
+  // under the query-less URL, and serve that copy when offline. The bundled SVGs stay the last fallback.
+  if (sameOrigin && url.pathname.startsWith('/api/manage/floorplan/')) {
+    const key = new Request(url.origin + url.pathname);
+    e.respondWith(
+      fetch(e.request, { cache: 'no-store' })
+        .then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(key, cp)); } return r; })
+        .catch(() => caches.match(key).then(c => c || Response.error()))
+    );
+    return;
+  }
   // PWA pages/assets (/safe-alert/*) and reference API GETs (contacts, building, floor plans, events)
   // → network-first (fresh online, cached offline).
   if (sameOrigin && (url.pathname.startsWith('/safe-alert/') || url.pathname.startsWith('/api/'))) {

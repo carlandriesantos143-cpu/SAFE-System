@@ -138,6 +138,7 @@
       <div class="field">
         <label>Building Name</label>
         <input type="text" id="bld-name" placeholder="e.g. Saint Benedict Hall"/>
+        <div class="field-hint" id="bld-name-hint" hidden>Building name is managed by the Super Admin (IT) and is view-only for your role.</div>
       </div>
       <div class="field">
         <label>Address</label>
@@ -151,7 +152,7 @@
         <label>Assembly Area</label>
         <input type="text" id="bld-assembly" placeholder="e.g. Open ground, East side"/>
       </div>
-      <button class="btn btn-primary" onclick="saveBuilding()">
+      <button type="button" class="btn btn-primary" onclick="saveBuilding(this)">
         Save Building Info
       </button>
     </div>
@@ -188,7 +189,7 @@
       <div style="font-size:11px;color:#64748B;margin:14px 0 10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">Building Contacts</div>
       <div id="building-contacts"></div>
 
-      <button class="btn btn-primary" style="margin-top:14px;" onclick="saveContacts()">
+      <button type="button" class="btn btn-primary" style="margin-top:14px;" onclick="saveContacts(this)">
         Save All Contacts
       </button>
     </div>
@@ -202,7 +203,7 @@
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
     <div class="section-title" style="margin:0;">Registered Building Occupants</div>
     <div style="display:flex;align-items:center;gap:10px;">
-      <span style="font-size:11px;color:#64748B;" id="occ-count"></span>
+      <span style="font-size:11px;color:#64748B;" id="occ-count" aria-live="polite"></span>
       <button class="btn btn-secondary" onclick="openAddOccupant()" style="width:auto;height:30px;font-size:11px;padding:0 12px;white-space:nowrap;">+ Add Occupant</button>
     </div>
   </div>
@@ -212,7 +213,7 @@
       oninput="filterOccupants()"/>
     <select id="occ-filter-role" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#FFFFFF;color:#0F172A;border:0.5px solid #E2E8F0;border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All roles</option></select>
     <select id="occ-filter-dept" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#FFFFFF;color:#0F172A;border:0.5px solid #E2E8F0;border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All departments</option></select>
-    <button class="btn btn-secondary" onclick="loadOccupants()" style="width:auto;height:36px;font-size:12px;padding:0 14px;">↻ Refresh</button>
+    <button type="button" class="btn btn-secondary" onclick="refreshOccupants(this)" style="width:auto;height:36px;font-size:12px;padding:0 14px;"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
     <button class="btn btn-secondary" onclick="exportOccupantsCSV()" style="width:auto;height:36px;font-size:12px;padding:0 14px;white-space:nowrap;">↓ CSV</button>
   </div>
   <div style="overflow-x:auto;">
@@ -247,7 +248,7 @@
 <div class="card" style="margin-top:14px;">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
     <div class="section-title" style="margin:0;">Not Yet Responded — SAFE Alert users only</div>
-    <button class="btn btn-secondary" onclick="loadOccupants();loadHeadcount();" style="width:auto;height:30px;font-size:11px;padding:0 10px;">↻ Refresh</button>
+    <button type="button" class="btn btn-secondary" onclick="refreshUnaccounted(this)" style="width:auto;height:30px;font-size:11px;padding:0 10px;"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
   </div>
   <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
     <div style="flex:none;text-align:center;background:#F8FAFC;border-radius:8px;padding:12px 16px;min-width:120px;">
@@ -265,6 +266,13 @@
   <div id="un-list">
     <div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">Loading…</div>
   </div>
+  <div class="pager" id="un-pager" hidden>
+    <span class="pager-info" id="un-page-info">Page 1 of 1</span>
+    <div class="pager-btns">
+      <button type="button" class="btn btn-secondary hc-btn" id="un-prev" onclick="unChangePage(-1)">← Previous</button>
+      <button type="button" class="btn btn-secondary hc-btn" id="un-next" onclick="unChangePage(1)">Next →</button>
+    </div>
+  </div>
 </div>
 
 <div class="card" id="hc-section" style="margin-top:14px;">
@@ -274,13 +282,13 @@
       <div class="section-title" style="margin:0;">App Responses &amp; Help Requests</div>
       <div class="hc-ab-util">
         <button class="btn btn-secondary hc-btn" onclick="exportHeadcountCSV()">↓ CSV</button>
-        <button class="btn btn-secondary hc-btn" onclick="loadHeadcount()">↻ Refresh</button>
+        <button type="button" class="btn btn-secondary hc-btn" onclick="refreshHeadcount(this)"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
       </div>
     </div>
     <!-- Row 2 (own row on phones): emergency actions -->
     <div class="hc-ab-emergency">
-      <button class="btn btn-primary hc-btn" onclick="sendAllClear()">✓ Announce All Clear</button>
-      <button class="btn btn-danger hc-btn" onclick="clearHeadcount()">Clear list</button>
+      <button type="button" class="btn btn-primary hc-btn" onclick="sendAllClear(this)">✓ Announce All Clear</button>
+      <button type="button" class="btn btn-danger hc-btn" onclick="clearHeadcount(this)">Clear list</button>
     </div>
   </div>
   <div style="display:flex;gap:10px;margin-bottom:14px;">
@@ -382,7 +390,7 @@
     </div>
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeAddOccupant()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveOccupant()">Add Occupant</button>
+      <button type="button" class="btn btn-primary" onclick="saveOccupant(this)">Add Occupant</button>
     </div>
   </div>
 </div>
@@ -391,6 +399,7 @@
 
 <script src="vendor/lucide.min.js"></script>
 <script>
+if (!window.lucide) window.lucide = { createIcons(){} };   // icon file unavailable → never break a handler
 
 (function(){
   var t = sessionStorage.getItem('safe_token');
@@ -434,6 +443,22 @@ function showToast(msg, ok=true) {
   setTimeout(() => t.className = 'toast', 3000);
 }
 
+// ── Button feedback: spin/disable while a request runs; blocks double-clicks ──
+async function withBusy(btn, task) {
+  if (btn && btn.dataset.busy === '1') return false;
+  if (btn) { btn.dataset.busy = '1'; btn.classList.add('is-busy'); btn.disabled = true; btn.setAttribute('aria-busy', 'true'); }
+  const t0 = Date.now(); let ok = false;
+  try { ok = (await task()) !== false; } catch (e) { console.warn('[manage]', e); ok = false; }
+  const wait = Math.max(0, 450 - (Date.now() - t0));            // keep the spin visible long enough to notice
+  if (btn) await new Promise(r => setTimeout(r, wait));
+  if (btn) { btn.dataset.busy = ''; btn.classList.remove('is-busy'); btn.disabled = false; btn.removeAttribute('aria-busy'); }
+  return ok;
+}
+function escAttr(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+async function getJSON(url) {                                     // null on network/HTTP error (401/403/500…)
+  try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch (e) { return null; }
+}
+
 // ── State ─────────────────────────────────────────────────────
 let contacts = [];
 let selectedIcon = 'phone';
@@ -454,7 +479,8 @@ async function loadBuilding() {
   document.getElementById('bld-assembly').value  = data.assembly || '';
 }
 
-async function saveBuilding() {
+async function saveBuilding(btn) { return withBusy(btn, saveBuildingNow); }
+async function saveBuildingNow() {
   const data = {
     name:     document.getElementById('bld-name').value.trim(),
     address:  document.getElementById('bld-address').value.trim(),
@@ -466,13 +492,14 @@ async function saveBuilding() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   }).then(r => r.json()).catch(() => null);
-  if (res?.success) showToast('✓ Building info saved');
-  else showToast('✗ Could not save building info', false);
+  if (res?.success) { showToast('✓ Building info saved'); return true; }
+  showToast('✗ Could not save building info', false); return false;
 }
 
 // ── Contacts ──────────────────────────────────────────────────
 async function loadContacts() {
-  contacts = await fetch(`${API}/manage/contacts`).then(r => r.json()).catch(() => []);
+  const got = await getJSON(`${API}/manage/contacts`);
+  contacts = Array.isArray(got) ? got : [];
   renderContacts();
 }
 
@@ -581,14 +608,15 @@ function saveContact() {
   showToast('Contact updated — click Save to confirm');
 }
 
-async function saveContacts() {
+async function saveContacts(btn) { return withBusy(btn, saveContactsNow); }
+async function saveContactsNow() {
   const res = await fetch(`${API}/manage/contacts`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(contacts),
   }).then(r => r.json()).catch(() => null);
-  if (res?.success) showToast('✓ Contacts saved');
-  else showToast('✗ Could not save contacts', false);
+  if (res?.success) { showToast('✓ Contacts saved'); return true; }
+  showToast('✗ Could not save contacts', false); return false;
 }
 
 // ── Floor Plans ───────────────────────────────────────────────
@@ -634,6 +662,7 @@ function triggerUpload(floor) {
 
 function uploadFloorPlan(floor, input) {
   const file = input.files[0];
+  input.value = '';                    // allow re-selecting the same file later
   if (!file) return;
   if (file.size > 2 * 1024 * 1024) {
     showToast('⚠ Image too large — max 2MB', false);
@@ -688,19 +717,32 @@ let allOccupants = [];
 // Occupant fields come from the PUBLIC register form — strip markup/quotes before they touch innerHTML
 // or inline onclick handlers (stored-XSS guard; the server now sanitizes too).
 function cleanStr(v){ return String(v).replace(/[<>"`]/g, '').replace(/'/g, '\u2019'); }
-function cleanRec(o){ const r = {}; for (const k in (o||{})) r[k] = typeof o[k] === 'string' ? cleanStr(o[k]) : o[k]; return r; }
+function cleanRec(o){ const r = {}; for (const k in (o||{})) r[k] = typeof o[k] === 'string' ? cleanStr(o[k]) : o[k];
+  r._rawId = String((o && (o.student_id || o.id)) || ''); return r; }   // exact ID for API calls (display copy is sanitized)
 let occPage = 1;
 const OCC_PER_PAGE = 10;
 
-async function loadOccupants() {
-  const rows = await fetch(`${API}/pwa/occupants`).then(r => r.json()).catch(() => []);
-  allOccupants = Array.isArray(rows) ? rows.map(cleanRec) : [];
-  document.getElementById('occ-count').textContent = `${rows.length} registered`;
-  filterOccupants();
+let occLoaded = false;
+// opts.manual → toast on failure · opts.keepPage → stay on the current page (e.g. after a Remove)
+async function loadOccupants(opts = {}) {
+  const rows = await getJSON(`${API}/pwa/occupants`);
+  if (!Array.isArray(rows)) {
+    if (opts.manual) showToast('✗ Could not refresh occupants — check your connection or sign in again', false);
+    if (!occLoaded) document.getElementById('occ-tbody').innerHTML =
+      '<tr><td colspan="8" style="text-align:center;padding:24px;color:#B91C1C;">Could not load occupants. Press Refresh to try again.</td></tr>';
+    return false;                         // keep the last good data on screen
+  }
+  occLoaded = true;
+  allOccupants = rows.map(cleanRec);
+  document.getElementById('occ-count').textContent =
+    `${rows.length} registered · updated ${new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit', second:'2-digit' })}`;
+  filterOccupants({ keepPage: !!opts.keepPage });
   renderUnaccounted();
+  return true;
 }
+function refreshOccupants(btn) { return withBusy(btn, () => loadOccupants({ manual: true })); }
 
-function filterOccupants() {
+function filterOccupants(opts) {
   const q  = document.getElementById('occ-search').value.trim().toLowerCase();
   const rf = document.getElementById('occ-filter-role')?.value || '';
   const df = document.getElementById('occ-filter-dept')?.value || '';
@@ -712,7 +754,7 @@ function filterOccupants() {
     (o.role||'').toLowerCase().includes(q));
   if (rf) filtered = filtered.filter(o => (o.role||'') === rf);
   if (df) filtered = filtered.filter(o => (o.department||'') === df);
-  occPage = 1;
+  if (!(opts && opts.keepPage)) occPage = 1;
   renderOccupants(filtered);
 }
 
@@ -741,7 +783,7 @@ function renderOccupants(list) {
       <td style="padding:8px 10px;color:#64748B;">${o.floor ? 'Floor ' + o.floor : '—'}</td>
       <td style="padding:8px 10px;">${o.contact_number ? '<a href="tel:'+o.contact_number+'" style="color:#0F172A;text-decoration:none;font-family:monospace;">'+o.contact_number+'</a>' : '<span style="color:#64748B;">—</span>'}</td>
       <td style="padding:8px 10px;">
-        <button onclick="deleteOccupant('${o.student_id || o.id}')" style="border:none;background:#FEF2F2;color:#DC2626;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>
+        <button type="button" class="occ-remove" data-id="${escAttr(o._rawId)}" aria-label="Remove ${escAttr(o.name || o._rawId)}" style="border:none;background:#FEF2F2;color:#DC2626;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>
       </td>
     </tr>
   `).join('');
@@ -762,20 +804,49 @@ function occChangePage(dir) {
   renderOccupants(list);
 }
 
-async function deleteOccupant(id) {
+async function deleteOccupant(id, btn) {
+  if (!id) return;
   if (!confirm(`Remove occupant ${id}? They will need to re-register.`)) return;
-  const res = await fetch(`${API}/pwa/occupant/${encodeURIComponent(id)}`, {
-    method: 'DELETE',
-  }).then(r => r.json()).catch(() => null);
-  if (res?.success) {
-    showToast(`✓ Occupant ${id} removed`);
-    loadOccupants();
-  } else {
+  return withBusy(btn, async () => {
+    const res = await fetch(`${API}/pwa/occupant/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }).then(r => r.json()).catch(() => null);
+    if (res?.success) {
+      showToast(`✓ Occupant ${id} removed`);
+      await Promise.all([loadOccupants({ keepPage: true }), loadHeadcount({ keepPage: true })]);  // server also drops their response
+      return true;
+    }
     showToast('✗ Could not remove occupant', false);
-  }
+    return false;
+  });
 }
+document.getElementById('occ-tbody').addEventListener('click', e => {
+  const b = e.target.closest('.occ-remove'); if (b) deleteOccupant(b.dataset.id, b);
+});
 
 // ── Unaccounted (cross-reference registered vs responded) ────
+const UN_PER_PAGE = 10;
+let unPage = 1;
+function setUnPager(count, pages) {
+  const pg = document.getElementById('un-pager');
+  if (!pg) return;
+  pg.hidden = count <= UN_PER_PAGE;
+  document.getElementById('un-page-info').textContent = `Page ${unPage} of ${pages} · ${count} not yet responded`;
+  document.getElementById('un-prev').disabled = unPage <= 1;
+  document.getElementById('un-next').disabled = unPage >= pages;
+}
+function refreshUnaccounted(btn) {
+  return withBusy(btn, async () => {
+    unPage = 1;
+    const [a, b] = await Promise.all([loadOccupants({ keepPage: true }), loadHeadcount({ keepPage: true })]);
+    if (!(a && b)) showToast('✗ Could not refresh the not-yet-responded list', false);
+    return a && b;
+  });
+}
+function unChangePage(dir) {
+  unPage = Math.max(1, unPage + dir);
+  renderUnaccounted();
+}
 function renderUnaccounted() {
   const responded = new Set((respondedList || []).map(p => String(p.student_id || p.id || '').trim()));
   const registered = allOccupants || [];
@@ -791,10 +862,12 @@ function renderUnaccounted() {
   const wrap = document.getElementById('un-list');
   if (!wrap) return;
   if (!total) {
+    setUnPager(0, 1);
     wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">No registered occupants yet.</div>';
     return;
   }
   if (!missing.length) {
+    setUnPager(0, 1);
     wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#059669;font-size:12px;font-weight:600;">✅ Every app-registered occupant has responded. Still complete the physical roll call — visitors and non-app users are not counted.</div>';
     return;
   }
@@ -802,7 +875,12 @@ function renderUnaccounted() {
     String(a.floor || '').localeCompare(String(b.floor || '')) ||
     (a.name || '').localeCompare(b.name || '')
   );
-  wrap.innerHTML = missing.map(o => {
+  // Client-side pagination (UN_PER_PAGE rows) so a large roster never stretches the page.
+  const unPages = Math.max(1, Math.ceil(missing.length / UN_PER_PAGE));
+  if (unPage > unPages) unPage = unPages;
+  const unSlice = missing.slice((unPage - 1) * UN_PER_PAGE, unPage * UN_PER_PAGE);
+  setUnPager(missing.length, unPages);
+  wrap.innerHTML = unSlice.map(o => {
     const c = (o.contact_number || o.contact || '').trim();
     const contact = c
       ? `<a href="tel:${c}" style="font-family:monospace;font-size:12px;color:#0F172A;text-decoration:none;white-space:nowrap;">☎ ${c}</a>`
@@ -832,9 +910,13 @@ function setHcFilter(f, btn){
 }
 let respondedList = [];
 
-async function loadHeadcount() {
-  const data = await fetch(`${API}/pwa/headcount`).then(r => r.json()).catch(() => null);
-  if (!data) return;
+// Auto-refresh (every 15 s) keeps the page you are on; a manual Refresh/filter goes back to page 1.
+async function loadHeadcount(opts = { keepPage: true }) {
+  const data = await getJSON(`${API}/pwa/headcount`);
+  if (!data || !Array.isArray(data.list)) {
+    if (opts.manual) showToast('✗ Could not refresh responses — check your connection or sign in again', false);
+    return false;
+  }
   data.list = (data.list || []).map(cleanRec);
   respondedList = data.list;
   renderUnaccounted();
@@ -846,9 +928,11 @@ async function loadHeadcount() {
   document.getElementById('hc-updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
 
   hcAdminList = (data.list || []).slice().sort((a, b) => (a.status === 'help' ? -1 : 1));
-  hcAdminPage = 1;
+  if (!opts.keepPage) hcAdminPage = 1;
   renderHeadcount();
+  return true;
 }
+function refreshHeadcount(btn) { return withBusy(btn, () => loadHeadcount({ manual: true, keepPage: false })); }
 
 function renderHeadcount() {
   const list = hcFilter === 'all' ? hcAdminList : hcAdminList.filter(p => p.status === hcFilter);
@@ -879,7 +963,7 @@ function renderHeadcount() {
             <div style="font-weight:600;color:${isHelp ? '#DC2626' : '#059669'};">${isHelp ? 'NEEDS HELP' : 'SAFE'}</div>
             <div>${p.timestamp ? new Date(p.timestamp).toLocaleTimeString() : ''}</div>
           </div>
-          <button onclick="deleteHeadcountRecord('${p.student_id}')" title="Remove record" style="border:none;background:#E2E8F0;color:#64748B;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:15px;line-height:1;flex:none;">&times;</button>
+          <button type="button" class="hc-remove" data-id="${escAttr(p._rawId)}" title="Remove record" aria-label="Remove record for ${escAttr(p.name || p._rawId)}" style="border:none;background:#E2E8F0;color:#64748B;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:15px;line-height:1;flex:none;">&times;</button>
         </div>
       </div>
     `;
@@ -904,27 +988,40 @@ function renderHeadcount() {
   document.getElementById('hc-list').innerHTML = html;
 }
 
-async function deleteHeadcountRecord(id){
-  if(!confirm(`Remove headcount record for ${id}?`)) return;
-  const res = await fetch(`${API}/pwa/headcount/${encodeURIComponent(id)}`,{method:'DELETE'}).then(r=>r.json()).catch(()=>null);
-  if(res?.success){ showToast('\u2713 Record removed'); loadHeadcount(); }
-  else showToast('\u2717 Could not remove record', false);
+async function deleteHeadcountRecord(id, btn){
+  if(!id || !confirm(`Remove headcount record for ${id}?`)) return;
+  return withBusy(btn, async () => {
+    const res = await fetch(`${API}/pwa/headcount/${encodeURIComponent(id)}`,{method:'DELETE'}).then(r=>r.json()).catch(()=>null);
+    if(res?.success){ showToast('\u2713 Record removed'); await loadHeadcount(); return true; }
+    showToast('\u2717 Could not remove record', false); return false;
+  });
 }
-async function sendAllClear(){
+document.getElementById('hc-list').addEventListener('click', e => {
+  const b = e.target.closest('.hc-remove'); if (b) deleteHeadcountRecord(b.dataset.id, b);
+});
+async function sendAllClear(btn){
+  if (btn && btn.dataset.busy === '1') return;
   if(!confirm('Announce ALL CLEAR?\n\n• Every registered phone gets an "All Clear" notification\n• The current Safe / Need Help list is cleared\n\nOnly do this after the Safety Officer has confirmed the building is safe and every Need Help request is resolved.')) return;
-  const res = await fetch(`${API}/pwa/allclear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
-  if(res?.success){ showToast('\u2713 All Clear sent to registered phones'); loadHeadcount(); }
-  else showToast('\u2717 Could not send All Clear', false);
+  return withBusy(btn, async () => {
+    const res = await fetch(`${API}/pwa/allclear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
+    if(res?.success){ showToast('\u2713 All Clear sent to registered phones'); await loadHeadcount({ keepPage: false }); return true; }
+    showToast('\u2717 Could not send All Clear', false); return false;
+  });
 }
-async function clearHeadcount(){
+async function clearHeadcount(btn){
+  if (btn && btn.dataset.busy === '1') return;
   if(!confirm('Clear ALL headcount records?\n\nThis wipes the current safe/help list for cleanup. NO notification is sent to occupants. (Use "Announce All Clear" if you want to notify everyone.)')) return;
-  const res = await fetch(`${API}/pwa/headcount/clear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
-  if(res?.success){ showToast(`\u2713 Cleared ${res.cleared||0} records`); loadHeadcount(); }
-  else showToast('\u2717 Could not clear headcount', false);
+  return withBusy(btn, async () => {
+    const res = await fetch(`${API}/pwa/headcount/clear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
+    if(res?.success){ showToast(`\u2713 Cleared ${res.cleared||0} records`); await loadHeadcount({ keepPage: false }); return true; }
+    showToast('\u2717 Could not clear headcount', false); return false;
+  });
 }
 
 // ── CSV export (client-side, for reports/defense) ──
-function csvCell(v){ v=(v==null?'':String(v)); return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+function csvCell(v){ v=(v==null?'':String(v));
+  if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;            // a name like "=HYPERLINK(...)" must not run in Excel
+  return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 function csvStamp(){ const d=new Date(),p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`; }
 function downloadCSV(filename, rows){
   const csv = rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
@@ -969,31 +1066,51 @@ function openAddOccupant() {
   ['add-name','add-id','add-contact'].forEach(id => document.getElementById(id).value = '');
   ['add-role','add-dept','add-floor'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('add-occupant-modal').classList.add('show');
+  setTimeout(() => document.getElementById('add-name').focus(), 0);
 }
 function closeAddOccupant() { document.getElementById('add-occupant-modal').classList.remove('show'); }
-async function saveOccupant() {
+async function saveOccupant(btn) { return withBusy(btn, saveOccupantNow); }
+async function saveOccupantNow() {
   const name    = document.getElementById('add-name').value.trim();
   const id      = document.getElementById('add-id').value.trim();
   const contact = document.getElementById('add-contact').value.trim();
   const role    = document.getElementById('add-role').value;
   const dept    = document.getElementById('add-dept').value;
   const floor   = document.getElementById('add-floor').value;
-  if (!name || !id) { showToast('Full Name and ID are required', false); return; }
+  if (!name || !id) { showToast('Full Name and ID are required', false); return false; }
   const res = await fetch(`${API}/pwa/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, student_id: id, contact_number: contact, role, department: dept, floor, building: 'Saint Benedict Hall' })
   }).then(r => r.json()).catch(() => null);
-  if (res?.success) { showToast(`✓ Added ${name}`); closeAddOccupant(); loadOccupants(); }
-  else showToast('✗ Could not add occupant', false);
+  if (res?.success) { showToast(`✓ Added ${name}`); closeAddOccupant(); await loadOccupants(); return true; }
+  showToast(`✗ Could not add occupant${res && res.message ? ' — ' + res.message : ''}`, false); return false;
 }
+// Modals: Esc or a click on the dimmed backdrop closes them
+['contact-modal', 'add-occupant-modal'].forEach(id => {
+  const m = document.getElementById(id);
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('show'); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
+});
 
 // Init
 loadOccupants();
 loadRolesDepts();
 loadHeadcount();
-setInterval(loadHeadcount, 15000); // auto-refresh headcount every 15s
+setInterval(() => loadHeadcount({ keepPage: true }), 15000); // auto-refresh every 15 s, stays on the current page
 
+</script>
+<script>
+/* Building name integrity: only a Super Admin may rename the building (server enforces this too). */
+(function () {
+  var role = null; try { role = sessionStorage.getItem('safe_role'); } catch (e) {}
+  if (!role || role === 'superadmin') return;
+  var el = document.getElementById('bld-name'); if (!el) return;
+  el.readOnly = true; el.setAttribute('aria-readonly', 'true'); el.classList.add('is-readonly');
+  var h = document.getElementById('bld-name-hint'); if (h) h.hidden = false;
+})();
 </script>
 </body>
 </html>
