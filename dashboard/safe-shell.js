@@ -3,6 +3,10 @@
    - Sidebar profile card + drop-up popover (Settings link is data-role="superadmin",
      so safe-guard.js strips it for Building Safety Officers).
    - Log out: clears the session and replace()s to login.html (no history entry).
+   - "My Profile" item in that popover (every role): self-service password change in a modal,
+     PUT /api/auth/profile/password (current password verified server-side).
+   - window.safeModal: shared modal behaviour (Esc, backdrop, focus trap, focus return) used by
+     My Profile and by the Settings Add/Edit User modals.
    - Mobile drawer toggle.
    - Status header feed (only on pages whose header uses the shell-* IDs; the Overview
      page drives its own header from its existing refresh() loop).
@@ -23,6 +27,200 @@
     window.location.replace('login.html');
   }
   window.safeShellLogout = logout;
+
+
+  /* ── Shared modal behaviour (.sx-modal) ──
+     open(el|id, focusEl?)  shows it, locks page scroll, moves focus inside.
+     close(el|id)           hides it, fires an "sx-close" event on the modal (pages reset fields there)
+                            and returns focus to whatever opened it.
+     Esc closes the top modal, a click on the dimmed backdrop closes it, Tab stays inside it. */
+  var modalStack = [];
+  var FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([readonly]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  function asEl(m) { return typeof m === 'string' ? $(m) : m; }
+  function focusables(m) {
+    return Array.prototype.filter.call(m.querySelectorAll(FOCUSABLE), function (el) { return el.offsetParent !== null; });
+  }
+  function openModal(m, focusEl) {
+    m = asEl(m);
+    if (!m || m.classList.contains('show')) return;
+    m._sxReturn = document.activeElement;
+    m.classList.add('show');
+    m.setAttribute('aria-hidden', 'false');
+    modalStack.push(m);
+    document.body.classList.add('sx-lock');
+    var f = focusEl ? asEl(focusEl) : focusables(m)[0];
+    if (f) setTimeout(function () { f.focus(); }, 0);
+  }
+  function closeModal(m) {
+    m = asEl(m);
+    if (!m || !m.classList.contains('show')) return;
+    m.classList.remove('show');
+    m.setAttribute('aria-hidden', 'true');
+    modalStack = modalStack.filter(function (x) { return x !== m; });
+    if (!modalStack.length) document.body.classList.remove('sx-lock');
+    try { m.dispatchEvent(new CustomEvent('sx-close')); } catch (e) {}
+    var r = m._sxReturn; m._sxReturn = null;
+    if (r && document.contains(r) && typeof r.focus === 'function') r.focus();
+  }
+  document.addEventListener('keydown', function (e) {
+    var top = modalStack[modalStack.length - 1];
+    if (!top) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeModal(top); return; }
+    if (e.key === 'Tab') {
+      var f = focusables(top);
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (!top.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    }
+  }, true);
+  document.addEventListener('mousedown', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('sx-modal') && e.target.classList.contains('show')) closeModal(e.target);
+  });
+  window.safeModal = { open: openModal, close: closeModal };
+
+  /* Small toast for shell actions (the page's own #toast/showToast differ per page). */
+  var shellToastTimer = null;
+  function shellToast(msg, ok) {
+    var t = $('shell-toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'shell-toast'; t.className = 'toast shell-toast';
+      t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite');
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.classList.toggle('err', ok === false);
+    t.style.background = ok === false ? '#B91C1C' : '#0F172A';
+    t.classList.add('show');
+    clearTimeout(shellToastTimer);
+    shellToastTimer = setTimeout(function () { t.classList.remove('show'); }, 4000);
+  }
+
+  /* ── My Profile (self-service, every signed-in admin) ──
+     Username and role are shown read-only. Changing the password requires the current password;
+     PUT /api/auth/profile/password verifies it server-side, rate-limits wrong guesses and signs
+     the account out of its other sessions. Role or username changes stay with Super Admin
+     (Settings → User Management). */
+  var ICON_USER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>';
+  function passField(id, label, auto, placeholder) {
+    return '<div class="field">' +
+      '<label for="' + id + '">' + label + '</label>' +
+      '<div class="sx-pass">' +
+        '<input type="password" id="' + id + '" autocomplete="' + auto + '" placeholder="' + placeholder + '" aria-describedby="' + id + '-err"/>' +
+        '<button type="button" class="sx-pass-toggle" data-toggle="' + id + '" aria-label="Show password">Show</button>' +
+      '</div>' +
+      '<div class="field-error" id="' + id + '-err" role="alert"></div>' +
+    '</div>';
+  }
+  function buildProfileModal() {
+    var m = document.createElement('div');
+    m.className = 'sx-modal'; m.id = 'profile-modal'; m.setAttribute('aria-hidden', 'true');
+    m.innerHTML =
+      '<form class="sx-dialog" id="profile-form" role="dialog" aria-modal="true" aria-labelledby="profile-title" novalidate>' +
+        '<div class="sx-head">' +
+          '<div><h2 class="sx-title" id="profile-title">My Profile</h2>' +
+          '<p class="sx-sub">Your account details. You can change your own password here.</p></div>' +
+          '<button type="button" class="sx-x" aria-label="Close" data-close>&times;</button>' +
+        '</div>' +
+        '<div class="sx-body">' +
+          '<div class="field"><label for="profile-username">Username</label>' +
+            '<input type="text" id="profile-username" class="is-readonly" readonly tabindex="-1" autocomplete="username"/></div>' +
+          '<div class="field"><label>Role</label>' +
+            '<div class="sx-badge-row"><span class="badge" id="profile-role"><span class="dot"></span><span id="profile-role-txt"></span></span></div></div>' +
+          '<div class="sx-section">Change password</div>' +
+          passField('profile-cur', 'Current password', 'current-password', 'Enter your current password') +
+          passField('profile-new', 'New password', 'new-password', 'At least 6 characters') +
+          passField('profile-confirm', 'Confirm new password', 'new-password', 'Re-type the new password') +
+          '<div class="field-hint" style="margin:-8px 0 16px;">Saving signs your account out on other devices. This session stays signed in.</div>' +
+        '</div>' +
+        '<div class="sx-foot">' +
+          '<button type="button" class="btn btn-secondary" data-close>Cancel</button>' +
+          '<button type="submit" class="btn btn-primary" id="profile-save">Update password</button>' +
+        '</div>' +
+      '</form>';
+    document.body.appendChild(m);
+
+    var ids = ['profile-cur', 'profile-new', 'profile-confirm'];
+    function err(id, msg) {
+      var e = $(id + '-err'), inp = $(id);
+      e.textContent = msg || '';
+      inp.classList.toggle('is-invalid', !!msg);
+      inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
+    }
+    function reset() {
+      ids.forEach(function (id) { var i = $(id); i.value = ''; i.type = 'password'; err(id, ''); });
+      Array.prototype.forEach.call(m.querySelectorAll('.sx-pass-toggle'), function (b) { b.textContent = 'Show'; b.setAttribute('aria-label', 'Show password'); });
+      var s = $('profile-save'); s.disabled = false; s.textContent = 'Update password';
+    }
+    m.addEventListener('sx-close', reset);
+    m.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-close],[data-toggle]') : null;
+      if (!t) return;
+      if (t.hasAttribute('data-close')) { closeModal(m); return; }
+      var inp = $(t.getAttribute('data-toggle'));
+      var show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      t.textContent = show ? 'Hide' : 'Show';
+      t.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+    ids.forEach(function (id) { $(id).addEventListener('input', function () { err(id, ''); }); });
+
+    $('profile-form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var save = $('profile-save');
+      if (save.disabled) return;
+      var cur = $('profile-cur').value, nw = $('profile-new').value, cf = $('profile-confirm').value;
+      ids.forEach(function (id) { err(id, ''); });
+      var bad = null;
+      if (!cur) { err('profile-cur', 'Enter your current password.'); bad = bad || 'profile-cur'; }
+      if (!nw) { err('profile-new', 'Enter a new password.'); bad = bad || 'profile-new'; }
+      else if (nw.length < 6) { err('profile-new', 'Use at least 6 characters.'); bad = bad || 'profile-new'; }
+      else if (cur && nw === cur) { err('profile-new', 'Choose a password different from the current one.'); bad = bad || 'profile-new'; }
+      if (nw && cf !== nw) { err('profile-confirm', 'Passwords do not match.'); bad = bad || 'profile-confirm'; }
+      if (bad) { $(bad).focus(); return; }
+
+      save.disabled = true; save.textContent = 'Updating…';
+      fetch(API + '/auth/profile/password', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'x-safe-token': ss('safe_token') || '' },
+        body: JSON.stringify({ currentPassword: cur, newPassword: nw, confirmPassword: cf })
+      })
+        .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { s: r.status, j: j || {} }; }); })
+        .then(function (res) {
+          if (res.s === 200 && res.j.success) {
+            closeModal(m);
+            shellToast('✓ Password updated' + (res.j.revoked ? '. Signed out of ' + res.j.revoked + ' other session' + (res.j.revoked === 1 ? '' : 's') + '.' : '.'));
+            return;
+          }
+          if (res.s === 401) { logout(); return; }               // session expired
+          save.disabled = false; save.textContent = 'Update password';
+          var msg = res.j.message || 'Could not update the password.';
+          var code = res.j.code;
+          var target = (code === 'invalid_current_password' || code === 'too_many_attempts') ? 'profile-cur'
+                     : code === 'confirm_mismatch' ? 'profile-confirm' : 'profile-new';
+          if (code === 'invalid_current_password') $('profile-cur').value = '';
+          err(target, msg);
+          $(target).focus();
+        })
+        .catch(function () {
+          save.disabled = false; save.textContent = 'Update password';
+          shellToast('✗ Server unreachable. Try again.', false);
+        });
+    });
+    return m;
+  }
+  function openProfile() {
+    var m = $('profile-modal') || buildProfileModal();
+    var role = ss('safe_role') || 'superadmin';
+    $('profile-username').value = ss('safe_user') || '';
+    $('profile-role').className = 'badge ' + (role === 'superadmin' ? 'orange' : 'info');
+    $('profile-role-txt').textContent = role === 'superadmin' ? 'Super Admin (IT)' : role === 'buildingadmin' ? 'Building Safety Officer / Security' : role;
+    openModal(m, $('profile-cur'));
+    m._sxReturn = $('profile-card');                         // the menu item itself is hidden once the popover closes
+  }
+  window.safeOpenProfile = openProfile;
 
   function initProfile() {
     var card = $('profile-card'), pop = $('profile-pop'), foot = $('sb-foot');
@@ -52,6 +250,23 @@
     });
     var out = $('pp-logout');
     if (out) out.addEventListener('click', logout);
+
+    // "My Profile" goes first in the menu on every page (one source here, not 7 copies of markup)
+    if (!$('pp-profile')) {
+      var item = document.createElement('button');
+      item.type = 'button'; item.id = 'pp-profile';
+      item.className = 'pp-item'; item.setAttribute('role', 'menuitem');
+      item.innerHTML = ICON_USER + 'My Profile';
+      var firstItem = pop.querySelector('.pp-item');
+      if (firstItem) pop.insertBefore(item, firstItem); else pop.appendChild(item);
+      item.addEventListener('click', function (e) {
+        e.stopPropagation();
+        setPop(false);
+        document.body.classList.remove('sb-open');            // close the mobile drawer behind the modal
+        var t = $('sb-toggle'); if (t) t.setAttribute('aria-expanded', 'false');
+        openProfile();
+      });
+    }
   }
 
   function initDrawer() {

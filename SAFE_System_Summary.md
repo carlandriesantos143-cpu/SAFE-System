@@ -140,7 +140,7 @@ Enforced **server-side** in `api.js` with a **deny-by-default gate** (`requiredR
 existing legacy admin login **auto-migrates to superadmin** on first login (no lockout).
 
 **User Management GUI** (Settings, superadmin only): add / list / delete admin accounts, wired to
-`GET/POST /api/auth/users` and `DELETE /api/auth/users/:username` (guards: not self, not last superadmin).
+`GET/POST /api/auth/users` (POST is create-only; an existing username returns 409), `PUT /api/auth/users/:username` (role change and password reset for other staff; guards: not own role or password, not last superadmin) and `DELETE /api/auth/users/:username` (guards: not self, not last superadmin). Self-service: `PUT /api/auth/profile/password` (both roles; current password verified server-side; 5 failed attempts per 15 min per account returns 429; other sessions are signed out). `POST /api/auth/change` is retired (410).
 
 **Data Privacy Act (RA 10173) compliance:**
 - **Consent + notice** at registration (`register.html`): a Data Privacy Notice card + required

@@ -15,6 +15,22 @@
 <script src="vendor/lucide.min.js"></script>
 <style>
 /* Selection pills use the shared neutral-slate style in safe-alert.css (amber = Warning/Drill only). */
+/* Role + Department selects share the field-input chrome; custom chevron sits on the right. */
+.field-input.has-select{padding:0;}
+.field-input.has-select > svg:first-child{margin-left:16px;}
+/* min-width:0 stops the widest option (e.g. the CRT label) from pushing the box past the screen edge */
+.field-input.has-select select{min-width:0;width:100%;padding:0 8px;appearance:none;-webkit-appearance:none;cursor:pointer;text-overflow:ellipsis;}
+.field-input.has-select .sel-end{margin-right:16px;}
+/* Department set automatically by the role: read-only look, lock icon, no picker */
+.field-input.locked{background:var(--surface-2);border-color:var(--border);}
+.field-input.locked select{cursor:not-allowed;opacity:1;color:var(--text-hi);font-weight:500;}
+:root[data-theme="dark"] .field-input.locked:has(> select){background:var(--surface-2);border-color:var(--border);}
+/* same fix for text inputs: the fixed Building field's lock icon stayed outside the box at 320px */
+.field-input input{min-width:0;}
+.field-note{margin-top:8px;font-size:13px;line-height:1.4;color:var(--text-low);}
+.field-note[hidden]{display:none;}
+.field-other{margin-top:8px;}
+.field-other[hidden]{display:none;}
 </style>
 </head>
 <body>
@@ -55,21 +71,39 @@
   </div>
 
   <div class="field">
-    <div class="field-label">Role / Position <span class="field-required">*</span></div>
-    <div class="pill-row" id="role-pills">
-      <span style="font-size:13px; color:var(--slate);">Loading roles...</span>
+    <label class="field-label" for="inp-role">Role / Position <span class="field-required">*</span></label>
+    <div class="field-input has-select">
+      <i data-lucide="briefcase" style="stroke:var(--slate);"></i>
+      <select id="inp-role" aria-describedby="err-role">
+        <option value="">Select your role...</option>
+        <option value="Student">Student</option>
+        <option value="Faculty">Faculty / Teaching Staff</option>
+        <option value="AdminStaff">Non-Teaching Staff / Administrative</option>
+        <option value="SecurityMaintenance">Security / Maintenance</option>
+      </select>
+      <i class="sel-end" data-lucide="chevron-down" style="stroke:var(--slate);"></i>
     </div>
     <div class="field-error" id="err-role" role="alert" hidden></div>
   </div>
 
   <div class="field">
-    <div class="field-label">Department / College <span class="field-required">*</span></div>
-    <div class="field-input" style="padding:0;">
-      <i data-lucide="graduation-cap" style="stroke:var(--slate);margin-left:14px;"></i>
-      <select id="inp-dept" style="flex:1;border:none;outline:none;font-size:15px;font-family:var(--font-body);background:transparent;color:var(--navy);padding:0 16px 0 8px;appearance:none;">
-        <option value="">Loading departments...</option>
+    <label class="field-label" for="inp-dept">Department / College <span class="field-required">*</span></label>
+    <div class="field-input has-select" id="dept-box">
+      <i data-lucide="graduation-cap" style="stroke:var(--slate);"></i>
+      <select id="inp-dept" aria-describedby="dept-note err-dept" disabled>
+        <option value="">Select your role first</option>
       </select>
-      <i data-lucide="chevron-down" style="stroke:var(--slate);margin-right:14px;"></i>
+      <i class="sel-end" id="dept-icon-open" data-lucide="chevron-down" style="stroke:var(--slate);"></i>
+      <i class="sel-end" id="dept-icon-lock" data-lucide="lock" style="stroke:var(--slate);width:14px;height:14px;display:none;"></i>
+    </div>
+    <div class="field-note" id="dept-note" hidden></div>
+    <div class="field-other" id="dept-other-wrap" hidden>
+      <div class="field-input">
+        <i data-lucide="pencil" style="stroke:var(--slate);"></i>
+        <input type="text" id="inp-dept-other" maxlength="60" autocomplete="organization"
+               placeholder="Please specify your department..." aria-label="Please specify your department" aria-describedby="err-dept-other"/>
+      </div>
+      <div class="field-error" id="err-dept-other" role="alert" hidden></div>
     </div>
     <div class="field-error" id="err-dept" role="alert" hidden></div>
   </div>
@@ -146,18 +180,95 @@ if (new URLSearchParams(location.search).get('removed') === '1') {
   if (content) content.insertBefore(banner, content.firstChild);
 }
 
-let selectedRoleValue = null;
 let selectedFloorValue = null;
+
+/* Demographic Profile taxonomy (approved manuscript).
+   <option value> holds the short code; the payload stores the readable label, the same format as the
+   records already in the database, so the Manage dashboard, CSV export and Home screen read as before. */
+const ROLES = {
+  Student:             'Student',
+  Faculty:             'Faculty / Teaching Staff',
+  AdminStaff:          'Non-Teaching Staff / Administrative',
+  SecurityMaintenance: 'Security / Maintenance',
+};
+const DEPTS = {
+  CCS:          'College of Computer Studies (CCS)',
+  CRT:          'College of Radiologic Technology (CRT)',
+  CPT:          'College of Physical Therapy (CPT)',
+  AdminOffice:  'Administrative / Non-Teaching Office',
+  SecurityDept: 'Security / Maintenance Department',
+  Others:       'Others',
+};
+// Which departments each role may pick (one entry = set automatically and locked)
+const ROLE_DEPTS = {
+  Student:             ['CCS', 'CRT', 'CPT', 'Others'],
+  Faculty:             ['CCS', 'CRT', 'CPT', 'Others'],
+  AdminStaff:          ['AdminOffice'],
+  SecurityMaintenance: ['SecurityDept'],
+};
+const OTHERS_PREFIX = 'Others: ';
+// Older saved profiles (Edit Profile) used these labels; map them to the new codes when possible.
+const LEGACY_ROLE = { 'Faculty': 'Faculty', 'Non-Teaching Staff': 'AdminStaff', 'Security Guard': 'SecurityMaintenance', 'Maintenance Staff': 'SecurityMaintenance' };
+const LEGACY_DEPT = { 'Administration': 'AdminOffice' };
+const codeOf = (map, label) => Object.keys(map).find(k => map[k] === label);
+
+const roleSel = document.getElementById('inp-role');
+const deptSel = document.getElementById('inp-dept');
+const deptBox = document.getElementById('dept-box');
+const deptNote = document.getElementById('dept-note');
+const otherWrap = document.getElementById('dept-other-wrap');
+const otherInp = document.getElementById('inp-dept-other');
+
+function syncOtherField() {
+  const show = deptSel.value === 'Others';
+  otherWrap.hidden = !show;
+  if (!show) { otherInp.value = ''; clearFieldError('deptOther'); }
+}
+// Rebuild the Department list for the chosen role (options that do not apply are removed, not just greyed)
+function applyRoleToDepartment() {
+  const role = roleSel.value;
+  const allowed = ROLE_DEPTS[role] || [];
+  const prev = deptSel.value;
+  const locked = allowed.length === 1;
+  if (!role) {
+    deptSel.innerHTML = '<option value="">Select your role first</option>';
+  } else if (locked) {
+    deptSel.innerHTML = `<option value="${allowed[0]}">${DEPTS[allowed[0]]}</option>`;
+  } else {
+    deptSel.innerHTML = '<option value="">Select department...</option>' +
+      allowed.map(c => `<option value="${c}">${DEPTS[c]}</option>`).join('');
+  }
+  deptSel.value = locked ? allowed[0] : (allowed.includes(prev) ? prev : '');
+  deptSel.disabled = !role || locked;
+  deptBox.classList.toggle('locked', locked);
+  document.getElementById('dept-icon-open').style.display = locked ? 'none' : '';
+  document.getElementById('dept-icon-lock').style.display = locked ? '' : 'none';
+  deptNote.hidden = !locked;
+  deptNote.textContent = locked ? `Set automatically for ${ROLES[role]}.` : '';
+  if (locked) clearFieldError('dept');
+  syncOtherField();
+}
+roleSel.addEventListener('change', () => { clearFieldError('role'); applyRoleToDepartment(); });
+deptSel.addEventListener('change', syncOtherField);
+otherInp.addEventListener('input', () => clearFieldError('deptOther'));
 
 function prefillFromProfile() {
   const p = Profile.get(); if (!p) return;
   const cc = document.getElementById('inp-consent'); if (cc) cc.checked = true;
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
   set('inp-name', p.name); set('inp-id', p.student_id); set('inp-contact', p.contact_number);
-  document.querySelectorAll('.role-pill').forEach(pill => {
-    if (pill.dataset.val === p.role) { pill.classList.add('on'); selectedRoleValue = p.role; }
-  });
-  const dsel = document.getElementById('inp-dept'); if (dsel && p.department) dsel.value = p.department;
+  const roleCode = codeOf(ROLES, p.role) || LEGACY_ROLE[p.role] || '';
+  roleSel.value = roleCode;
+  applyRoleToDepartment();
+  if (roleCode && !deptSel.disabled) {
+    const d = String(p.department || '');
+    if (d.startsWith(OTHERS_PREFIX)) { deptSel.value = 'Others'; syncOtherField(); otherInp.value = d.slice(OTHERS_PREFIX.length); }
+    else {
+      const dc = codeOf(DEPTS, d) || LEGACY_DEPT[d] || '';
+      if ((ROLE_DEPTS[roleCode] || []).includes(dc)) deptSel.value = dc;
+      syncOtherField();
+    }
+  }
   document.querySelectorAll('#floor-pills .pill').forEach(pill => {
     if (pill.dataset.val === p.floor) { pill.classList.add('on'); selectedFloorValue = p.floor; }
   });
@@ -165,36 +276,11 @@ function prefillFromProfile() {
   if (btn) btn.innerHTML = '<i data-lucide="save"></i>Update Profile';
 }
 
-// Dynamic fetching engine for selectors initialization
-async function setupDynamicSelectors() {
-  try {
-    const [roles, depts] = await Promise.all([
-      API.get('/pwa/roles'),
-      API.get('/pwa/departments')
-    ]);
-
-    // Render roles pills
-    const rContainer = document.getElementById('role-pills');
-    if(roles && roles.length) {
-      rContainer.innerHTML = roles.map(r => `<div class="pill role-pill" data-val="${r}">${r}</div>`).join('');
-      document.querySelectorAll('.role-pill').forEach(pill => {
-        pill.addEventListener('click', () => {
-          document.querySelectorAll('.role-pill').forEach(p => p.classList.remove('on'));
-          pill.classList.add('on');
-          selectedRoleValue = pill.dataset.val;
-        });
-      });
-    } else { rContainer.innerHTML = 'No roles found.'; }
-
-    // Render departments select element option tags
-    const dSelect = document.getElementById('inp-dept');
-    if(depts && depts.length) {
-      dSelect.innerHTML = '<option value="">Select department...</option>' + depts.map(d => `<option value="${d}">${d}</option>`).join('');
-    } else { dSelect.innerHTML = '<option value="">No departments available</option>'; }
-
-    if (EDIT_MODE) prefillFromProfile();
-    lucide.createIcons();
-  } catch(e) { console.error(e); }
+// Role + Department lists are defined above (dependent dropdown); only the edit pre-fill runs here.
+function setupSelectors() {
+  applyRoleToDepartment();
+  if (EDIT_MODE) prefillFromProfile();
+  lucide.createIcons();
 }
 
 // Floor pills configuration binding handler logic 
@@ -211,13 +297,15 @@ const FIELD_ERR = {
   name:    { box: () => document.getElementById('inp-name').closest('.field-input'),    focus: 'inp-name' },
   id:      { box: () => document.getElementById('inp-id').closest('.field-input'),      focus: 'inp-id' },
   contact: { box: () => document.getElementById('inp-contact').closest('.field-input'), focus: 'inp-contact' },
-  role:    { box: () => document.getElementById('role-pills') },
+  role:    { box: () => document.getElementById('inp-role').closest('.field-input'),    focus: 'inp-role' },
   dept:    { box: () => document.getElementById('inp-dept').closest('.field-input'),    focus: 'inp-dept' },
+  deptOther: { box: () => document.getElementById('inp-dept-other').closest('.field-input'), focus: 'inp-dept-other' },
   floor:   { box: () => document.getElementById('floor-pills') },
   consent: { box: () => document.getElementById('consent-box'),                         focus: 'inp-consent' },
 };
+const errId = key => key === 'deptOther' ? 'dept-other' : key;
 function clearFieldError(key) {
-  const e = document.getElementById('err-' + key); if (e) { e.hidden = true; e.textContent = ''; }
+  const e = document.getElementById('err-' + errId(key)); if (e) { e.hidden = true; e.textContent = ''; }
   const b = FIELD_ERR[key] && FIELD_ERR[key].box(); if (b) b.classList.remove('invalid');
 }
 function clearErrors() {
@@ -225,7 +313,7 @@ function clearErrors() {
   document.getElementById('form-error').style.display = 'none';
 }
 function showError(msg, key) {
-  const e = key && document.getElementById('err-' + key);
+  const e = key && document.getElementById('err-' + errId(key));
   if (!e) { const el = document.getElementById('form-error'); el.textContent = msg; el.style.display = 'block'; return; }
   e.textContent = msg; e.hidden = false;
   const b = FIELD_ERR[key].box(); if (b) b.classList.add('invalid');
@@ -238,7 +326,6 @@ function showError(msg, key) {
 // Clear a field's message as soon as the person fixes it
 [['inp-name','name','input'],['inp-id','id','input'],['inp-contact','contact','input'],['inp-dept','dept','change'],['inp-consent','consent','change']]
   .forEach(([id, key, ev]) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, () => clearFieldError(key)); });
-document.getElementById('role-pills').addEventListener('click', e => { if (e.target.closest('.pill')) clearFieldError('role'); });
 document.getElementById('floor-pills').addEventListener('click', e => { if (e.target.closest('.pill')) clearFieldError('floor'); });
 
 async function saveProfile() {
@@ -246,7 +333,9 @@ async function saveProfile() {
   const name = document.getElementById('inp-name').value.trim();
   const id = document.getElementById('inp-id').value.trim();
   const contact = document.getElementById('inp-contact').value.trim();
-  const dept = document.getElementById('inp-dept').value;
+  const roleCode = roleSel.value;
+  const deptCode = deptSel.value;
+  const deptOther = otherInp.value.replace(/\s+/g, ' ').trim();
 
   if (!name) return showError('Please enter your full name.', 'name');
   if (!id) return showError('Please enter your Student / Employee ID.', 'id');
@@ -255,8 +344,9 @@ async function saveProfile() {
   const digits = contact.replace(/\D/g, '');
   if (!/^(0?9\d{9}|639\d{9})$/.test(digits))
     return showError('Please enter a valid PH mobile number (e.g. 0917 123 4567).', 'contact');
-  if (!selectedRoleValue) return showError('Please select your role.', 'role');
-  if (!dept) return showError('Please select your department.', 'dept');
+  if (!ROLES[roleCode]) return showError('Please select your role.', 'role');
+  if (!(ROLE_DEPTS[roleCode] || []).includes(deptCode)) return showError('Please select your department.', 'dept');
+  if (deptCode === 'Others' && deptOther.length < 2) return showError('Please specify your department.', 'deptOther');
   if (!selectedFloorValue) return showError('Please select your floor.', 'floor');
   if (!document.getElementById('inp-consent').checked) return showError('Please agree to the Data Privacy Notice to continue.', 'consent');
 
@@ -264,8 +354,8 @@ async function saveProfile() {
     name,
     student_id: id,
     contact_number: contact,
-    role: selectedRoleValue,
-    department: dept,
+    role: ROLES[roleCode],
+    department: deptCode === 'Others' ? OTHERS_PREFIX + deptOther : DEPTS[deptCode],
     floor: selectedFloorValue,
     building: 'Saint Benedict Hall',
     consent: true,
@@ -294,7 +384,7 @@ async function saveProfile() {
   setTimeout(() => window.location.href = 'home.html', 1000);
 }
 
-setupDynamicSelectors();
+setupSelectors();
 lucide.createIcons();
 </script>
 </body>

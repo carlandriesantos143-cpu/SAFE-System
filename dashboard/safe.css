@@ -561,7 +561,10 @@ body.app-shell{display:grid;grid-template-columns:var(--sidebar-w) minmax(0,1fr)
 .pager .hc-btn:disabled{opacity:.45;cursor:not-allowed;}
 .field-hint{margin-top:8px;font-size:12px;color:var(--text-low);}
 .field-hint[hidden]{display:none;}
-.field input.is-readonly{background:var(--surface-2);color:var(--text-mid);cursor:not-allowed;}
+/* Read-only fields (Manage building-name lock, Edit User username). The second selector out-ranks
+   the .app-shell input reset, which otherwise repaints them white like an editable field. */
+.field input.is-readonly,
+.app-shell .field input.is-readonly[readonly]:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]){background:var(--surface-2);color:var(--text-mid);cursor:not-allowed;}
 /* Mobile drawer open → park help toasts (the pulsing Manage badge stays visible; toasts return on close) */
 body.sb-open .help-toasts{visibility:hidden;}
 
@@ -578,3 +581,47 @@ body.sb-open .help-toasts{visibility:hidden;}
 .help-more:hover{background:#FEE2E2;}
 .help-more:focus-visible{outline:2px solid #DC2626;outline-offset:2px;}
 .help-more[hidden]{display:none;}
+
+/* ── Shared modal (My Profile in safe-shell.js; Add/Edit User in settings.html) ──
+   Open/close, Esc, backdrop click, focus trap and focus return: window.safeModal (safe-shell.js). */
+.sx-modal{position:fixed;inset:0;z-index:250;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.48);}
+.sx-modal.show{display:flex;}
+body.sx-lock{overflow:hidden;}
+.sx-dialog{width:100%;max-width:440px;max-height:calc(100vh - 32px);overflow:auto;margin:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 16px 48px rgba(15,23,42,.16);}
+.sx-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 24px 16px;border-bottom:1px solid var(--border);}
+.sx-title{margin:0 0 8px;font-size:16px;font-weight:600;line-height:24px;color:var(--text-hi);}
+.sx-sub{margin:0;font-size:12px;line-height:16px;color:var(--text-low);}
+.sx-x{flex:none;width:32px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:var(--r-sm);background:transparent;color:var(--text-low);font-size:20px;line-height:1;cursor:pointer;}
+.sx-x:hover{background:var(--hover);color:var(--text-hi);}
+.sx-x:focus-visible{outline:2px solid var(--text-hi);outline-offset:2px;}
+.sx-body{padding:24px 24px 8px;}
+.sx-body .field select:disabled{background:var(--surface-2);color:var(--text-mid);cursor:not-allowed;}
+.sx-section{margin:8px 0 16px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-hi);}
+.sx-opt{text-transform:none;letter-spacing:0;font-weight:500;color:var(--text-low);}
+.sx-badge-row{display:flex;align-items:center;min-height:40px;}
+.sx-pass{position:relative;}
+.sx-pass input{width:100%;padding-right:64px;}
+.sx-pass-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);height:32px;padding:0 8px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-low);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;}
+.sx-pass-toggle:hover{background:var(--hover);color:var(--text-hi);}
+.sx-foot{display:flex;justify-content:flex-end;gap:8px;padding:16px 24px;border-top:1px solid var(--border);}
+.sx-foot .btn{width:auto;}
+.field input.is-invalid,.field input.is-invalid:focus{border-color:var(--crit);box-shadow:0 0 0 1px var(--crit);}
+.field-error{margin-top:8px;font-size:12px;line-height:16px;color:var(--crit-ink);}
+.field-error:empty{display:none;}
+@media (max-width:480px){
+  .sx-foot{flex-direction:column-reverse;}
+  .sx-foot .btn{width:100%;}
+}
+
+/* ── User Management card (settings.html, Super Admin only) ── */
+.um-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px;}
+.um-card-head .section-title{margin-bottom:8px;}
+.um-card-sub{margin:0;max-width:56ch;font-size:12px;line-height:16px;color:var(--text-low);}
+.btn.um-add-btn{width:auto;flex:none;}
+.um-card-note{margin:16px 0 0;font-size:12px;line-height:16px;color:var(--text-low);}
+.um-actions{display:inline-flex;gap:8px;justify-content:flex-end;}
+.btn.um-act{width:auto;height:32px;padding:0 12px;font-size:12px;}
+@media (max-width:480px){ .btn.um-add-btn{width:100%;} }
+
+/* ── Sidebar account menu: shell toast for My Profile results ── */
+.toast.shell-toast{z-index:300;}

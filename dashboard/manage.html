@@ -753,7 +753,7 @@ function filterOccupants(opts) {
     (o.department||'').toLowerCase().includes(q) ||
     (o.role||'').toLowerCase().includes(q));
   if (rf) filtered = filtered.filter(o => (o.role||'') === rf);
-  if (df) filtered = filtered.filter(o => (o.department||'') === df);
+  if (df) filtered = filtered.filter(o => { const d = o.department || ''; return d === df || (df === 'Others' && d.startsWith('Others: ')); });
   if (!(opts && opts.keepPage)) occPage = 1;
   renderOccupants(filtered);
 }

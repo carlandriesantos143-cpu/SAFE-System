@@ -314,6 +314,18 @@ function verifyPw(pw, stored) {
     return crypto.timingSafeEqual(Buffer.from(h, 'hex'), Buffer.from(c, 'hex')); }
   catch { return false; }
 }
+// Username rule for NEW accounts (existing accounts are left as they are)
+const USERNAME_RX = /^[A-Za-z0-9._@-]{3,64}$/;
+// Failed "current password" checks on PUT /api/auth/profile/password, per account (in-memory)
+const PW_FAIL_MAX = 5, PW_FAIL_WINDOW_MS = 15 * 60 * 1000;
+const _pwFail = new Map();
+function pwFailCount(k) {
+  const now = Date.now();
+  const arr = (_pwFail.get(k) || []).filter(t => now - t < PW_FAIL_WINDOW_MS);
+  if (arr.length) _pwFail.set(k, arr); else _pwFail.delete(k);
+  return arr.length;
+}
+function pwFailNote(k) { pwFailCount(k); const arr = _pwFail.get(k) || []; arr.push(Date.now()); _pwFail.set(k, arr); }
 async function getUser(username) {
   const r = await dbAll("SELECT value FROM settings WHERE key=?", [`user_${username}`]);
   try { return r.length ? JSON.parse(r[0].value) : null; } catch { return null; }
@@ -345,6 +357,7 @@ function requiredRole(route, method) {
     [/^\/api\/sensor\/(latest|history)$/, 'GET',  'buildingadmin'],   // telemetry for DRRMO (was falling through to superadmin)
     [/^\/api\/settings$/,              'POST',   'superadmin'],
     [/^\/api\/cmd\/(calibrate|restart|wifi_reset)$/, 'POST', 'superadmin'],
+    [/^\/api\/auth\/profile\/password$/, 'PUT', 'buildingadmin'],   // self-service: every signed-in admin
     [/^\/api\/auth\/(change|users)/,   null,     'superadmin'],
     [/^\/api\/audit-log$/,             'GET',    'superadmin'],
     [/^\/api\/admin\/purge$/,          'POST',   'superadmin'],
@@ -451,17 +464,56 @@ async function api(req, res, route) {
     return json(res, { success: true, token, role: user.role, username });
   }
 
-  // POST /api/auth/change — change the LOGGED-IN user's password/username (superadmin-gated)
+  // POST /api/auth/change — RETIRED. It changed the signed-in user's password without verifying the
+  // current password server-side. Replaced by PUT /api/auth/profile/password (My Profile).
   if (route === '/api/auth/change' && req.method === 'POST') {
-    const body = JSON.parse(await readBody(req));
+    return json(res, { success: false, code: 'endpoint_retired', message: 'Use PUT /api/auth/profile/password (My Profile).' }, 410);
+  }
+
+  // PUT /api/auth/profile/password — self-service password change for the SIGNED-IN admin
+  // (Super Admin and Building Safety Officer). The current password must verify before the
+  // new one is hashed. Failed checks are rate-limited per account (PW_FAIL_MAX per 15 min).
+  if (route === '/api/auth/profile/password' && req.method === 'PUT') {
     const uname = req.session && req.session.user;
-    if (!uname) return json(res, { success: false }, 401);
-    const user = (await getUser(uname)) || { role: 'superadmin', pass: '' };
-    if (body.password) user.pass = hashPw(body.password);
-    const newName = body.username && body.username !== uname ? body.username : uname;
-    await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)", [`user_${newName}`, JSON.stringify(user)]);
-    if (newName !== uname) await dbRun("DELETE FROM settings WHERE key=?", [`user_${uname}`]);
-    return json(res, { success: true });
+    if (!uname) return json(res, { success: false, message: 'Unauthorized' }, 401);
+    let body;
+    try { body = JSON.parse((await readBody(req)) || '{}'); }
+    catch { return json(res, { success: false, message: 'Invalid JSON body' }, 400); }
+    const cur = body.currentPassword, next = body.newPassword, confirm = body.confirmPassword;
+    if (typeof cur !== 'string' || !cur || typeof next !== 'string' || !next)
+      return json(res, { success: false, code: 'missing_fields', message: 'Current password and new password are required.' }, 400);
+    if (next.length < 6)
+      return json(res, { success: false, code: 'weak_password', message: 'New password must be at least 6 characters.' }, 400);
+    if (confirm !== undefined && confirm !== next)
+      return json(res, { success: false, code: 'confirm_mismatch', message: 'New password and confirmation do not match.' }, 400);
+    if (next === cur)
+      return json(res, { success: false, code: 'same_password', message: 'New password must be different from the current password.' }, 400);
+    const failKey = 'pwchg:' + uname;
+    if (pwFailCount(failKey) >= PW_FAIL_MAX)
+      return json(res, { success: false, code: 'too_many_attempts', message: 'Too many incorrect attempts. Try again in 15 minutes.' }, 429);
+    const user = await getUser(uname);
+    if (!user || !verifyPw(cur, user.pass)) {
+      pwFailNote(failKey);
+      writeAudit({ username: uname, role: req.session.role, action: 'password.change.fail', route, method: req.method, ip: clientIp(req) });
+      return json(res, { success: false, code: 'invalid_current_password', message: 'Current password is incorrect.' }, 403);
+    }
+    _pwFail.delete(failKey);
+    user.pass = hashPw(next);
+    await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)", [`user_${uname}`, JSON.stringify(user)]);
+    // Sign out the account's OTHER sessions; the session making this request stays valid.
+    const ownKey = `session_${req.headers['x-safe-token'] || ''}`;
+    let revoked = 0;
+    const sess = await dbAll("SELECT key, value FROM settings WHERE key LIKE 'session_%'");
+    for (const sx of sess) {
+      try {
+        if (JSON.parse(sx.value).user === uname && sx.key !== ownKey) {
+          await dbRun("DELETE FROM settings WHERE key = ?", [sx.key]); revoked++;
+        }
+      } catch {}
+    }
+    writeAudit({ username: uname, role: req.session.role, action: 'password.change', route, method: req.method, ip: clientIp(req) });
+    console.log(`[AUTH] '${uname}' changed own password; ${revoked} other session(s) revoked`);
+    return json(res, { success: true, revoked });
   }
 
   // GET/POST /api/auth/users — manage admin accounts (superadmin-gated by requiredRole)
@@ -474,9 +526,70 @@ async function api(req, res, route) {
     const { username, password, role } = JSON.parse(await readBody(req));
     if (!username || !password || !['superadmin', 'buildingadmin'].includes(role))
       return json(res, { success: false, message: 'username, password, role(superadmin|buildingadmin) required' }, 400);
-    await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)", [`user_${username}`, JSON.stringify({ role, pass: hashPw(password) })]);
-    console.log(`[AUTH] Upserted user '${username}' (${role})`);
+    if (typeof username !== 'string' || !USERNAME_RX.test(username))
+      return json(res, { success: false, code: 'invalid_username', message: 'Username must be 3-64 characters: letters, numbers, dot, underscore, @ or hyphen.' }, 400);
+    if (typeof password !== 'string' || password.length < 6)
+      return json(res, { success: false, code: 'weak_password', message: 'Password must be at least 6 characters.' }, 400);
+    // Create only. Editing an existing account goes through PUT /api/auth/users/:username,
+    // so "Add" can never silently overwrite another admin's password or role.
+    if (await getUser(username))
+      return json(res, { success: false, code: 'user_exists', message: 'An account with this username already exists.' }, 409);
+    await dbRun("INSERT INTO settings (key,value) VALUES (?,?)", [`user_${username}`, JSON.stringify({ role, pass: hashPw(password) })]);
+    console.log(`[AUTH] Created user '${username}' (${role})`);
     return json(res, { success: true });
+  }
+
+  // PUT /api/auth/users/:username — edit an admin account's role and/or reset its password
+  // (superadmin-gated by requiredRole). A blank/omitted password keeps the current hash.
+  if (route.startsWith('/api/auth/users/') && req.method === 'PUT') {
+    const username = decodeURIComponent(route.replace('/api/auth/users/', ''));
+    if (!username) return json(res, { success: false, message: 'username required' }, 400);
+    let body;
+    try { body = JSON.parse((await readBody(req)) || '{}'); }
+    catch { return json(res, { success: false, message: 'Invalid JSON body' }, 400); }
+    const role = body.role;
+    const password = body.password;
+    if (role !== undefined && !['superadmin', 'buildingadmin'].includes(role))
+      return json(res, { success: false, message: 'role must be superadmin or buildingadmin' }, 400);
+    if (password !== undefined && password !== null && typeof password !== 'string')
+      return json(res, { success: false, message: 'password must be a string' }, 400);
+    const passChanged = typeof password === 'string' && password.length > 0;
+    if (passChanged && password.length < 6)
+      return json(res, { success: false, message: 'Password must be at least 6 characters.' }, 400);
+    const target = await getUser(username);
+    if (!target) return json(res, { success: false, message: 'User not found' }, 404);
+    const newRole = role || target.role;
+    const roleChanged = newRole !== target.role;
+    if (!roleChanged && !passChanged) return json(res, { success: true, changed: false, role: target.role });
+    const isSelf = !!(req.session && req.session.user === username);
+    // Guard 1: never change your own role (prevents mid-session self-demotion / lockout)
+    if (roleChanged && isSelf)
+      return json(res, { success: false, message: 'You cannot change your own role.' }, 400);
+    // Guard 1b: your own password changes go through My Profile, which verifies the current password
+    if (passChanged && isSelf)
+      return json(res, { success: false, code: 'use_profile', message: 'Use My Profile to change your own password.' }, 400);
+    // Guard 2: never remove the Super Admin role from the LAST Super Admin (prevents total lockout)
+    if (roleChanged && target.role === 'superadmin') {
+      const rows = await dbAll("SELECT value FROM settings WHERE key LIKE 'user_%'");
+      const supers = rows.filter(r => { try { return JSON.parse(r.value).role === 'superadmin'; } catch { return false; } }).length;
+      if (supers <= 1) return json(res, { success: false, message: 'Cannot remove the Super Admin role from the last Super Admin.' }, 400);
+    }
+    const updated = Object.assign({}, target, { role: newRole, pass: passChanged ? hashPw(password) : target.pass });
+    await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)", [`user_${username}`, JSON.stringify(updated)]);
+    // Sessions store the role at login, so revoke the target's sessions to apply the change now.
+    // When a user resets their own password, the session making this request is kept.
+    const ownKey = `session_${req.headers['x-safe-token'] || ''}`;
+    let revoked = 0;
+    const sess = await dbAll("SELECT key, value FROM settings WHERE key LIKE 'session_%'");
+    for (const sx of sess) {
+      try {
+        if (JSON.parse(sx.value).user === username && sx.key !== ownKey) {
+          await dbRun("DELETE FROM settings WHERE key = ?", [sx.key]); revoked++;
+        }
+      } catch {}
+    }
+    console.log(`[AUTH] Updated user '${username}'${roleChanged ? ` role ${target.role} -> ${newRole}` : ''}${passChanged ? ' (password reset)' : ''}; ${revoked} session(s) revoked`);
+    return json(res, { success: true, changed: true, role: newRole, revoked });
   }
 
   // DELETE /api/auth/users/:username — revoke an admin account (superadmin-gated by requiredRole)
@@ -1048,23 +1161,23 @@ async function api(req, res, route) {
   }
     // GET /api/pwa/roles
   if (route === '/api/pwa/roles') {
+    // Demographic Profile (approved manuscript); same labels the PWA register form stores
     return json(res, [
       'Student',
-      'Faculty',
-      'Non-Teaching Staff',
-      'Dean',
-      'Security Guard',
-      'Maintenance Staff',
-      'Visitor'
+      'Faculty / Teaching Staff',
+      'Non-Teaching Staff / Administrative',
+      'Security / Maintenance'
     ]);
   }
 
   // GET /api/pwa/departments
   if (route === '/api/pwa/departments') {
     return json(res, [
-      'College of Physical Therapy (CPT)',
       'College of Computer Studies (CCS)',
-      'Administration',
+      'College of Radiologic Technology (CRT)',
+      'College of Physical Therapy (CPT)',
+      'Administrative / Non-Teaching Office',
+      'Security / Maintenance Department',
       'Others'
     ]);
   }
