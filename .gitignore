@@ -49,3 +49,6 @@ Desktop.ini
 ehthumbs.db
 # DB cleanup backups (generated on the VM by server/clean-events.js)
 server/earthquake_events_backup_*.csv
+# Printed access codes (plaintext): print, distribute, then delete
+visitor_cards.csv
+visitor_cards.html

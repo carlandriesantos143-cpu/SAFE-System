@@ -7,6 +7,7 @@ const path     = require('path');
 const fs       = require('fs');
 const crypto   = require('crypto');
 const https    = require('https');
+try { require('dotenv').config({ path: path.join(__dirname, '.env') }); } catch (e) { /* dotenv optional */ }
 // Internal key so mqtt-client.js (same process) can call /api/fcm/notify after the RBAC gate.
 // Without it the internal POST got 401 and earthquake/drill pushes failed silently.
 // cloudflared also connects from 127.0.0.1, so a loopback check alone is NOT enough — the key is the guard.
@@ -346,6 +347,8 @@ function requiredRole(route, method) {
     [/^\/api\/pwa\/headcount$/,        'GET',    'buildingadmin'],
     [/^\/api\/pwa\/occupants$/,        'GET',    'buildingadmin'],
     [/^\/api\/pwa\/occupant\//,        'DELETE', 'buildingadmin'],
+    [/^\/api\/pwa\/occupant$/,         'POST',   'buildingadmin'],   // add occupant + issue access code
+    [/^\/api\/admin\/auth-mode$/,      'POST',   'superadmin'],
     [/^\/api\/pwa\/headcount\/clear$/, 'POST',   'buildingadmin'],
     [/^\/api\/pwa\/headcount\//,       'DELETE', 'buildingadmin'],
     [/^\/api\/pwa\/allclear$/,         'POST',   'buildingadmin'],
@@ -395,6 +398,105 @@ async function isRegisteredDevice(token) {
   return rows.length > 0;
 }
 
+// ── Occupant enrollment & identity (anti-spoofing) ───────────────────────────
+// Identity is proven by OLFU Google Workspace SSO or by a single-use access code, never by a typed ID.
+// auth_mode (settings): 'study' = access codes only, SSO refused server-side (RDIC/IERC: no real PII);
+// 'defense' = codes + SSO; 'production' = SSO + officer-issued codes. Missing/invalid → 'study' (fail closed).
+const TAX   = require('./occupant-taxonomy');
+const CODES = require('./access-codes');
+const { createVerifier } = require('./google-verify');
+const G_CLIENT_ID  = process.env.GOOGLE_CLIENT_ID || '';
+// Comma-separated allow-list of OLFU Google Workspace domains, matched EXACTLY (no suffix match, so
+// "evilfatima.edu.ph" or "fatima.edu.ph.example.com" can never pass). e.g. fatima.edu.ph,student.fatima.edu.ph
+const G_ALLOWED_DOMAINS = String(process.env.GOOGLE_ALLOWED_HD || '').toLowerCase()
+  .split(',').map(d => d.trim().replace(/^@/, '')).filter(Boolean);
+const G_ALLOWED_HD = G_ALLOWED_DOMAINS.join(',');
+// Returns null when the Google account is an allowed OLFU Workspace account, else the reason it is not.
+// Requires BOTH: the Workspace claim `hd` (absent on personal @gmail.com / consumer accounts) and the
+// verified email's domain to be on the allow-list.
+function ssoDomainProblem(p) {
+  const hd = String(p.hd || '').toLowerCase();
+  const email = String(p.email || '').toLowerCase();
+  const emailDomain = email.includes('@') ? email.slice(email.lastIndexOf('@') + 1) : '';
+  if (p.email_verified !== true) return 'email not verified';
+  if (!hd) return `personal Google account (no hd; ${emailDomain || 'no email'})`;
+  if (!G_ALLOWED_DOMAINS.includes(hd)) return `hd not allowed (${hd})`;
+  if (!G_ALLOWED_DOMAINS.includes(emailDomain)) return `email domain not allowed (${emailDomain || 'none'})`;
+  return null;
+}
+const CLAIM_PEPPER = process.env.CLAIM_PEPPER || '';
+const gVerifier    = createVerifier({ clientId: G_CLIENT_ID });
+const AUTH_MODES   = ['study', 'defense', 'production'];
+if (!CLAIM_PEPPER) console.warn('[AUTH] CLAIM_PEPPER missing in server/.env: access codes and SSO linking are disabled');
+if (!G_CLIENT_ID || !G_ALLOWED_HD) console.warn('[AUTH] GOOGLE_CLIENT_ID / GOOGLE_ALLOWED_HD missing: Google sign-in is disabled');
+console.log(`[AUTH] Google ID token verifier: ${gVerifier.engine}`);
+
+async function authMode() {
+  const r = await dbAll("SELECT value FROM settings WHERE key='auth_mode'");
+  return AUTH_MODES.includes(r[0]?.value) ? r[0].value : 'study';
+}
+const clipTxt  = (v, n) => String(v ?? '').replace(/[<>"`]/g, '').trim().slice(0, n);
+const validTok = t => typeof t === 'string' && /^[a-z0-9-]{8,64}$/i.test(t);
+const nowIso   = () => new Date().toISOString();
+async function getJsonSetting(key) {
+  const r = await dbAll('SELECT value FROM settings WHERE key = ?', [key]);
+  try { return r.length ? JSON.parse(r[0].value) : null; } catch { return null; }
+}
+const putJsonSetting = (key, obj) =>
+  dbRun('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [key, JSON.stringify(obj)]);
+async function readJson(req) {
+  const raw = await readBody(req);
+  if (!raw) return {};
+  try { const o = JSON.parse(raw); return (o && typeof o === 'object') ? o : null; } catch { return null; }
+}
+// Pseudonymous link key for a Google account (raw `sub` and the email are never stored)
+const ssoRef = sub => 'guser_' + crypto.createHmac('sha256', CLAIM_PEPPER).update('sso:' + sub).digest('hex');
+
+// The ONLY place a device token is bound, and only after identity was proven.
+// Reuses the caller's token if it already belongs to this occupant, otherwise mints a new one.
+// Every other token of this occupant is revoked (one occupant = one device).
+async function bindDevice(callerTok, occupantId) {
+  let tok = null;
+  if (validTok(callerTok)) {
+    const cur = await ownerId(callerTok);
+    if (cur === String(occupantId)) tok = callerTok;
+    else if (cur) await dbRun('DELETE FROM settings WHERE key = ?', [`devtoken_${callerTok}`]);
+  }
+  tok = tok || crypto.randomBytes(16).toString('hex');
+  await dbRun("DELETE FROM settings WHERE key LIKE 'devtoken_%' AND value = ? AND key <> ?", [String(occupantId), `devtoken_${tok}`]);
+  await dbRun('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [`devtoken_${tok}`, String(occupantId)]);
+  return tok;
+}
+
+// Non-identity fields an occupant may set. Name, ID and auth stay server-owned.
+function occupantFields(raw, cur = {}, { allowContact = true } = {}) {
+  const rd = TAX.checkRoleDept(raw.role ?? cur.role, raw.department ?? cur.department);
+  if (rd.error) return { error: rd.error };
+  const floor = clipTxt(raw.floor ?? cur.floor, 20);
+  if (!TAX.FLOORS.includes(floor)) return { error: 'Invalid floor' };
+  const out = { role: rd.role, department: rd.department, floor, building: 'Saint Benedict Hall' };
+  if (allowContact) {
+    const c = clipTxt(raw.contact_number ?? cur.contact_number, 20);
+    if (c && !/^(0?9\d{9}|639\d{9})$/.test(c.replace(/\D/g, ''))) return { error: 'Invalid contact number' };
+    out.contact_number = c;
+  }
+  return out;
+}
+const authMethodOf = o => (o && o.auth && o.auth.method) || (o && o.seed ? 'code' : 'legacy');
+// What the occupant's own device may see about itself (no internal auth references)
+function selfProfile(o) {
+  const m = authMethodOf(o);
+  return { name: o.name, student_id: o.student_id, role: o.role, department: o.department, floor: o.floor,
+           building: o.building, contact_number: m === 'code' ? undefined : o.contact_number, auth_method: m };
+}
+// Release the access code held by `tok` (logout / self-erasure) so the same card can sign in again
+async function releaseClaim(rec, tok) {
+  const ck = rec && rec.auth && rec.auth.claim_ref;
+  if (!ck) return;
+  const c = await getJsonSetting(ck);
+  if (c && (!tok || c.used_by === tok)) await putJsonSetting(ck, { ...c, used_by: null });
+}
+
 // ── API handlers ────────────────────────────────────────────────────────────
 async function api(req, res, route) {
 
@@ -402,7 +504,11 @@ async function api(req, res, route) {
   const PUBLIC = [
     '/api/auth/login',
     '/api/heartbeat',
-    '/api/pwa/register',    // rate-limited; device-scoped
+    '/api/pwa/register',    // EDIT-ONLY profile update; requires a bound device token
+    '/api/pwa/auth/mode',   // which sign-in options are on (no PII)
+    '/api/pwa/auth/claim',  // single-use access code enrollment (rate-limited)
+    '/api/pwa/auth/google', // OLFU Google Workspace SSO (refused in study mode)
+    '/api/pwa/auth/logout', // unbind this device (device-token authenticated)
     '/api/pwa/safe',        // requires a registered device token
     '/api/pwa/help',        // requires a registered device token
     '/api/pwa/status',      // PII-free: counts + caller's own status only
@@ -822,64 +928,189 @@ async function api(req, res, route) {
 
   // ── PWA Endpoints ────────────────────────────────────────────────────────
 
-  // POST /api/pwa/register
-  if (route === '/api/pwa/register' && req.method === 'POST') {
-    if (!rateLimit('reg:' + clientIp(req), 40, 60000)) {
-      return json(res, { success: false, message: 'Too many requests, please slow down' }, 429);
-    }
-    const raw = JSON.parse(await readBody(req));
-    // Whitelist + length-limit + strip markup: this endpoint is public, and these fields are later
-    // rendered in the admin dashboard (stored-XSS guard) — never store the raw request body.
-    const clip = (v, n) => String(v ?? '').replace(/[<>"`]/g, '').trim().slice(0, n);
-    const body = {
-      name:           clip(raw.name, 80),
-      student_id:     clip(raw.student_id || raw.id, 32),
-      contact_number: clip(raw.contact_number, 20),
-      role:           clip(raw.role, 40),
-      department:     clip(raw.department, 80),
-      floor:          clip(raw.floor, 20),
-      building:       clip(raw.building || 'Saint Benedict Hall', 60),
-      consent:        raw.consent === true,
-      consent_ts:     clip(raw.consent_ts, 40),
-      device_token:   raw.device_token,
-    };
-    const occupantId = body.student_id;
-    if (!occupantId) {
-      return json(res, { success: false, message: 'Student/Employee ID is required' }, 400);
-    }
+  // ── Occupant enrollment & profile ─────────────────────────────────────────
 
-    // This device's token (client sends its own; mint one if missing/invalid).
-    let token = (typeof body.device_token === 'string' && /^[a-z0-9-]{8,64}$/i.test(body.device_token))
-      ? body.device_token
-      : require('crypto').randomBytes(16).toString('hex');
-
-    // De-dup #1 — one device owns one occupant: if this device was previously tied to a
-    // DIFFERENT occupant (user re-registered under a new ID), drop that stale record so we
-    // never leave a duplicate/orphan behind.
-    const prevRows = await dbAll('SELECT value FROM settings WHERE key = ?', [`devtoken_${token}`]);
-    const prevId = prevRows[0] && prevRows[0].value;
-    if (prevId && String(prevId) !== String(occupantId)) {
-      await dbRun('DELETE FROM settings WHERE key = ?', [`occupant_${prevId}`]);
-      await dbRun('DELETE FROM settings WHERE key = ?', [`headcount_${prevId}`]);
-      console.log(`[PWA] Re-register: replaced old occupant ${prevId} -> ${occupantId}`);
-    }
-
-    // Upsert the occupant (keyed by ID → a repeat register updates in place, never duplicates).
-    await dbRun(
-      `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
-      [`occupant_${occupantId}`, JSON.stringify({ ...body, device_token: undefined })]
-    );
-
-    // De-dup #2 — one token per occupant: clear any other tokens pointing at this ID, then
-    // bind this device's token. Stops a person accumulating multiple valid device tokens.
-    await dbRun('DELETE FROM settings WHERE key LIKE ? AND value = ?', ['devtoken_%', String(occupantId)]);
-    await dbRun(
-      `INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)`,
-      [`devtoken_${token}`, String(occupantId)]
-    );
-    console.log(`[PWA] Registered occupant: ${body.name} (${occupantId})`);
-    return json(res, { success: true, device_token: token });
+  // GET /api/pwa/auth/mode (public): tells the PWA which sign-in options exist.
+  // In 'study' mode google is null, so the page never even loads Google's script.
+  if (route === '/api/pwa/auth/mode' && req.method === 'GET') {
+    const mode = await authMode();
+    const google = (mode !== 'study' && G_CLIENT_ID && G_ALLOWED_HD && CLAIM_PEPPER)
+      // hd is only an account-chooser hint and accepts ONE domain; with several (student + staff) send none,
+      // or students would be hidden from the chooser. The server check above is the real control.
+      ? { client_id: G_CLIENT_ID, hd: G_ALLOWED_DOMAINS.length === 1 ? G_ALLOWED_DOMAINS[0] : undefined } : null;
+    return json(res, { mode, google, codes: !!CLAIM_PEPPER }, 200, { 'Cache-Control': 'no-store' });
   }
+
+  // POST /api/admin/auth-mode (superadmin): { mode: 'study' | 'defense' | 'production' }
+  if (route === '/api/admin/auth-mode' && req.method === 'POST') {
+    const body = await readJson(req);
+    if (!body || !AUTH_MODES.includes(body.mode))
+      return json(res, { success: false, message: 'mode must be study, defense or production' }, 400);
+    const prev = await authMode();
+    await dbRun("INSERT OR REPLACE INTO settings (key, value) VALUES ('auth_mode', ?)", [body.mode]);
+    writeAudit({ username: req.session?.user, role: req.session?.role, action: 'auth.mode', route, method: 'POST', ip: clientIp(req), detail: `${prev} -> ${body.mode}` });
+    console.log(`[AUTH] auth_mode ${prev} -> ${body.mode} by ${req.session?.user}`);
+    return json(res, { success: true, mode: body.mode });
+  }
+
+  // POST /api/pwa/auth/claim (public): enroll with a single-use Visitor / Officer-Issued Access Code.
+  // The occupant record (alias + ID) is pre-provisioned; the phone only supplies non-identifying fields.
+  if (route === '/api/pwa/auth/claim' && req.method === 'POST') {
+    // Generous per-IP limit on purpose: the whole building shares one public IP over Wi-Fi.
+    // A code carries ~39 bits, so guessing one at 60 tries/min is not practical.
+    if (!rateLimit('claim:' + clientIp(req), 60, 60000))
+      return json(res, { success: false, message: 'Too many attempts, please wait a minute' }, 429);
+    if (!CLAIM_PEPPER) return json(res, { success: false, code: 'codes_disabled', message: 'Access codes are not configured on the server' }, 503);
+    const raw = await readJson(req);
+    if (!raw) return json(res, { success: false, message: 'Bad request' }, 400);
+    const code = CODES.normCode(raw.code);
+    if (code.length !== CODES.CODE_LEN)
+      return json(res, { success: false, code: 'invalid_code', message: 'Enter the 8-character code printed on your card.' }, 400);
+    const ck = CODES.claimKeyOf(code, CLAIM_PEPPER);
+    const c = await getJsonSetting(ck);
+    const BAD = { success: false, code: 'invalid_code', message: 'This access code is invalid or already in use.' };
+    if (!c) {
+      writeAudit({ username: '-', role: 'occupant', action: 'pwa.claim.fail', route, method: 'POST', ip: clientIp(req) });
+      return json(res, BAD, 404);
+    }
+    const callerTok = deviceToken(req, raw);
+    // Already in use: only the phone that holds it may re-enter.
+    if (c.used_by && !(validTok(callerTok) && callerTok === c.used_by && (await ownerId(callerTok)) === String(c.occupant_id))) {
+      writeAudit({ username: c.occupant_id, role: 'occupant', action: 'pwa.claim.reuse-blocked', route, method: 'POST', ip: clientIp(req) });
+      return json(res, BAD, 409);
+    }
+    if (raw.consent !== true)
+      return json(res, { success: false, code: 'consent_required', message: 'Please agree to the Data Privacy Notice to continue.' }, 400);
+    const cur = (await getJsonSetting(`occupant_${c.occupant_id}`)) || { name: c.alias, student_id: c.occupant_id };
+    const f = occupantFields(raw, cur, { allowContact: false });   // no phone numbers on the code path
+    if (f.error) return json(res, { success: false, code: 'invalid_field', message: f.error }, 400);
+    const rec = { ...cur, ...f, name: cur.name || c.alias, student_id: String(c.occupant_id),
+                  consent: true, consent_ts: nowIso(), auth: { method: 'code', claim_ref: ck } };
+    await putJsonSetting(`occupant_${c.occupant_id}`, rec);
+    const tok = await bindDevice(callerTok, c.occupant_id);
+    await putJsonSetting(ck, { ...c, used_by: tok, used_at: c.used_at || nowIso() });
+    writeAudit({ username: c.occupant_id, role: 'occupant', action: 'pwa.claim', route, method: 'POST', ip: clientIp(req) });
+    console.log(`[PWA] Access code enrolled: ${rec.name} (${rec.student_id})`);
+    return json(res, { success: true, device_token: tok, profile: selfProfile(rec) });
+  }
+
+  // POST /api/pwa/auth/google (public): enroll / sign in with an OLFU Google Workspace account.
+  if (route === '/api/pwa/auth/google' && req.method === 'POST') {
+    if (!rateLimit('sso:' + clientIp(req), 60, 60000))
+      return json(res, { success: false, message: 'Too many attempts, please wait a minute' }, 429);
+    if ((await authMode()) === 'study')
+      return json(res, { success: false, code: 'sso_disabled', message: 'Google sign-in is turned off for this session. Use your Visitor Access Code.' }, 403);
+    if (!G_CLIENT_ID || !G_ALLOWED_HD || !CLAIM_PEPPER)
+      return json(res, { success: false, code: 'sso_not_configured', message: 'Google sign-in is not configured on the server.' }, 503);
+    const raw = await readJson(req);
+    if (!raw) return json(res, { success: false, message: 'Bad request' }, 400);
+    let p;
+    try { p = await gVerifier.verify(raw.credential); }
+    catch (e) {
+      writeAudit({ username: '-', role: 'occupant', action: 'pwa.sso.fail', route, method: 'POST', ip: clientIp(req), detail: String(e.message).slice(0, 80) });
+      return json(res, { success: false, code: 'invalid_token', message: 'Google sign-in could not be verified. Please try again.' }, 401);
+    }
+    const domainProblem = ssoDomainProblem(p);
+    if (domainProblem) {
+      writeAudit({ username: '-', role: 'occupant', action: 'pwa.sso.domain-rejected', route, method: 'POST', ip: clientIp(req), detail: domainProblem });
+      console.log(`[AUTH] SSO rejected: ${domainProblem}`);
+      return json(res, { success: false, code: 'domain_not_allowed',
+        message: `Use your OLFU Google account (${G_ALLOWED_DOMAINS.map(d => '@' + d).join(' or ')}). Personal accounts are not accepted.` }, 403);
+    }
+    const ref = ssoRef(p.sub);
+    const callerTok = deviceToken(req, raw);
+    let sid = (await dbAll('SELECT value FROM settings WHERE key = ?', [ref]))[0]?.value || null;
+    let cur = sid ? await getJsonSetting(`occupant_${sid}`) : null;
+    if (sid && !cur) { await dbRun('DELETE FROM settings WHERE key = ?', [ref]); sid = null; }  // record was removed: link again
+    if (!sid) {
+      // First sign-in for this Google account: link one Student / Employee ID, exactly once.
+      const wanted = clipTxt(raw.student_id, 32);
+      if (!wanted || raw.consent !== true)
+        return json(res, { success: false, code: 'profile_required', name: clipTxt(p.name, 80), message: 'Complete your profile to finish signing in.' }, 400);
+      if (!/^[A-Za-z0-9-]{4,32}$/.test(wanted) || /^SAFE-/i.test(wanted))   // SAFE-* is reserved for demo accounts
+        return json(res, { success: false, code: 'invalid_id', message: 'Enter your Student / Employee ID (letters, numbers and dashes only).' }, 400);
+      const existing = await getJsonSetting(`occupant_${wanted}`);
+      if (existing && (existing.seed || (existing.auth && existing.auth.sub_ref !== ref))) {
+        writeAudit({ username: wanted, role: 'occupant', action: 'pwa.sso.id-conflict', route, method: 'POST', ip: clientIp(req) });
+        return json(res, { success: false, code: 'id_taken', message: 'This ID is already linked to another account. Please contact the Building Safety Officer.' }, 409);
+      }
+      const f = occupantFields(raw, existing || {}, { allowContact: true });
+      if (f.error) return json(res, { success: false, code: 'invalid_field', message: f.error }, 400);
+      if (!f.contact_number) return json(res, { success: false, code: 'invalid_field', message: 'Contact number is required' }, 400);
+      // A verified owner replaces an unverified (legacy, typed-ID) registration of the same ID.
+      cur = { ...(existing || {}), ...f, student_id: wanted, consent: true, consent_ts: nowIso() };
+      sid = wanted;
+      await dbRun('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [ref, sid]);
+    }
+    const rec = { ...cur, name: clipTxt(p.name, 80) || cur.name, student_id: String(sid),
+                  auth: { method: 'google', sub_ref: ref } };
+    await putJsonSetting(`occupant_${sid}`, rec);
+    const tok = await bindDevice(callerTok, sid);
+    writeAudit({ username: sid, role: 'occupant', action: 'pwa.sso', route, method: 'POST', ip: clientIp(req) });
+    console.log(`[PWA] Google SSO enrolled: ${rec.name} (${sid})`);
+    return json(res, { success: true, device_token: tok, profile: selfProfile(rec) });
+  }
+
+  // POST /api/pwa/auth/logout (public, device-token authenticated): unbind THIS phone.
+  // The profile stays (unlike "Delete my data"); signing in again re-binds it.
+  if (route === '/api/pwa/auth/logout' && req.method === 'POST') {
+    const raw = (await readJson(req)) || {};
+    const tok = deviceToken(req, raw);
+    const sid = validTok(tok) ? await ownerId(tok) : null;
+    if (sid) {
+      await dbRun('DELETE FROM settings WHERE key = ?', [`devtoken_${tok}`]);
+      await releaseClaim(await getJsonSetting(`occupant_${sid}`), tok);
+      writeAudit({ username: sid, role: 'occupant', action: 'pwa.logout', route, method: 'POST', ip: clientIp(req) });
+      console.log(`[PWA] Logout: device unbound from ${sid}`);
+    }
+    return json(res, { success: true });
+  }
+
+  // POST /api/pwa/register (public, device-token authenticated): EDIT-ONLY profile update.
+  // It can no longer create an occupant or move an ID to another phone (the old hijack path).
+  if (route === '/api/pwa/register' && req.method === 'POST') {
+    if (!rateLimit('reg:' + clientIp(req), 40, 60000))
+      return json(res, { success: false, message: 'Too many requests, please slow down' }, 429);
+    const raw = await readJson(req);
+    if (!raw) return json(res, { success: false, message: 'Bad request' }, 400);
+    const tok = deviceToken(req, raw);
+    const sid = validTok(tok) ? await ownerId(tok) : null;
+    const cur = sid ? await getJsonSetting(`occupant_${sid}`) : null;
+    if (!sid || !cur)
+      return json(res, { success: false, code: 'verification_required', message: 'Sign in with your OLFU Google account or enter your Visitor Access Code first.' }, 401);
+    const sentId = clipTxt(raw.student_id ?? raw.id, 32), sentName = clipTxt(raw.name, 80);
+    if ((sentId && sentId !== String(sid)) || (sentName && sentName !== String(cur.name || ''))) {
+      writeAudit({ username: sid, role: 'occupant', action: 'pwa.edit.identity-blocked', route, method: 'POST', ip: clientIp(req) });
+      return json(res, { success: false, code: 'identity_locked', message: 'Name and ID cannot be changed.' }, 403);
+    }
+    const f = occupantFields(raw, cur, { allowContact: authMethodOf(cur) !== 'code' });
+    if (f.error) return json(res, { success: false, code: 'invalid_field', message: f.error }, 400);
+    const rec = { ...cur, ...f };
+    await putJsonSetting(`occupant_${sid}`, rec);
+    console.log(`[PWA] Profile updated: ${rec.name} (${sid})`);
+    return json(res, { success: true, device_token: tok, profile: selfProfile(rec) });
+  }
+
+  // POST /api/pwa/occupant (Building Safety Officer): add an occupant and issue a single-use access code.
+  // The code is returned ONCE (only its HMAC is stored); hand it to the occupant to enroll their phone.
+  if (route === '/api/pwa/occupant' && req.method === 'POST') {
+    if (!CLAIM_PEPPER) return json(res, { success: false, message: 'CLAIM_PEPPER is not configured on the server' }, 503);
+    const raw = await readJson(req);
+    if (!raw) return json(res, { success: false, message: 'Bad request' }, 400);
+    const id = clipTxt(raw.student_id, 32), name = clipTxt(raw.name, 80);
+    if (!name) return json(res, { success: false, message: 'Full name is required' }, 400);
+    if (!/^[A-Za-z0-9-]{3,32}$/.test(id)) return json(res, { success: false, message: 'ID may use letters, numbers and dashes only' }, 400);
+    if (await getJsonSetting(`occupant_${id}`)) return json(res, { success: false, message: 'An occupant with this ID already exists' }, 409);
+    const f = occupantFields(raw, {}, { allowContact: true });
+    if (f.error) return json(res, { success: false, message: f.error }, 400);
+    const code = CODES.newAccessCode(), ck = CODES.claimKeyOf(code, CLAIM_PEPPER);
+    await putJsonSetting(ck, { occupant_id: id, alias: name, issued_by: req.session?.user || '-', issued_at: nowIso(), used_by: null, used_at: null });
+    await putJsonSetting(`occupant_${id}`, { name, student_id: id, ...f, consent: false, consent_ts: null,
+      added_by: req.session?.user || '-', auth: { method: 'code', claim_ref: ck } });
+    writeAudit({ username: req.session?.user, role: req.session?.role, action: 'occupant.add+code', route, method: 'POST', ip: clientIp(req), detail: id });
+    return json(res, { success: true, student_id: id, access_code: code });
+  }
+
 
   // POST /api/pwa/forget — occupant SELF-ERASURE (RA 10173 right to erasure); device-token authenticated
   if (route === '/api/pwa/forget' && req.method === 'POST') {
@@ -888,13 +1119,23 @@ async function api(req, res, route) {
     if (!(await isRegisteredDevice(tok))) return json(res, { success: false, code: 'unregistered' }, 401);
     const sid = await ownerId(tok);
     if (sid) {
+      const rec = await getJsonSetting(`occupant_${sid}`);
+      await releaseClaim(rec, null);                                   // the card can enroll again later
+      if (rec && rec.auth && rec.auth.sub_ref) await dbRun("DELETE FROM settings WHERE key = ?", [rec.auth.sub_ref]);
       await dbRun("DELETE FROM settings WHERE key = ?", [`occupant_${sid}`]);
       await dbRun("DELETE FROM settings WHERE key = ?", [`headcount_${sid}`]);
       await dbRun("DELETE FROM settings WHERE key LIKE 'devtoken_%' AND value = ?", [String(sid)]);
     } else {
       await dbRun("DELETE FROM settings WHERE key = ?", [`devtoken_${tok}`]);
     }
-    writeAudit({ username: sid || '-', role: 'occupant', action: 'pwa.self-erase', route: '/api/pwa/forget', method: 'POST', ip: clientIp(req) });
+    // Stop emergency pushes to this phone too (only the exact token the phone sent is removed)
+    let pushRemoved = false;
+    if (typeof body.fcm_token === 'string' && body.fcm_token.length > 16) {
+      pushRemoved = (await dbChanges("DELETE FROM settings WHERE key = ? AND value = ?",
+        [`fcm_token_${body.fcm_token.slice(-16)}`, body.fcm_token])) > 0;
+    }
+    writeAudit({ username: sid || '-', role: 'occupant', action: 'occupant_self_erasure', route: '/api/pwa/forget', method: 'POST', ip: clientIp(req),
+      detail: `profile, headcount, device link${pushRemoved ? ', push token' : ''} deleted` });
     console.log(`[PWA] Self-erase: occupant ${sid || '(token only)'}`);
     return json(res, { success: true });
   }
@@ -921,7 +1162,7 @@ async function api(req, res, route) {
   if (route === '/api/pwa/occupants' && req.method === 'GET') {
     const rows = await dbAll(`SELECT value FROM settings WHERE key LIKE 'occupant_%'`);
     const occupants = rows.map(r => {
-      try { return JSON.parse(r.value); } catch { return null; }
+      try { const o = JSON.parse(r.value); const m = authMethodOf(o); delete o.auth; delete o.access_code; o.auth_method = m; return o; } catch { return null; }
     }).filter(Boolean);
     return json(res, occupants);
   }
@@ -1151,6 +1392,9 @@ async function api(req, res, route) {
     const key = `occupant_${id}`;
     const rows = await dbAll('SELECT key FROM settings WHERE key = ?', [key]);
     if (!rows.length) return json(res, { success: false, message: 'Occupant not found' }, 404);
+    const rec = await getJsonSetting(key);
+    if (rec && rec.auth && rec.auth.claim_ref) await dbRun('DELETE FROM settings WHERE key = ?', [rec.auth.claim_ref]);   // card revoked
+    if (rec && rec.auth && rec.auth.sub_ref)   await dbRun('DELETE FROM settings WHERE key = ?', [rec.auth.sub_ref]);
     await dbRun('DELETE FROM settings WHERE key = ?', [key]);
     // Revoke this occupant's device token(s) so a removed user can no longer post safe/help
     // (their PWA will detect it and force re-registration), and drop their headcount record.
@@ -1159,28 +1403,9 @@ async function api(req, res, route) {
     console.log(`[MANAGE] Occupant removed + token revoked: ${id}`);
     return json(res, { success: true });
   }
-    // GET /api/pwa/roles
-  if (route === '/api/pwa/roles') {
-    // Demographic Profile (approved manuscript); same labels the PWA register form stores
-    return json(res, [
-      'Student',
-      'Faculty / Teaching Staff',
-      'Non-Teaching Staff / Administrative',
-      'Security / Maintenance'
-    ]);
-  }
-
-  // GET /api/pwa/departments
-  if (route === '/api/pwa/departments') {
-    return json(res, [
-      'College of Computer Studies (CCS)',
-      'College of Radiologic Technology (CRT)',
-      'College of Physical Therapy (CPT)',
-      'Administrative / Non-Teaching Office',
-      'Security / Maintenance Department',
-      'Others'
-    ]);
-  }
+  // GET /api/pwa/roles + /api/pwa/departments — same labels the PWA and dashboard store (occupant-taxonomy.js)
+  if (route === '/api/pwa/roles')       return json(res, Object.values(TAX.ROLES));
+  if (route === '/api/pwa/departments') return json(res, Object.values(TAX.DEPTS));
 
   // POST /api/cmd/wifi_reset
   if (route === '/api/cmd/wifi_reset') {

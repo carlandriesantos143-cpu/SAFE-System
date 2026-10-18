@@ -79,6 +79,7 @@
       <div>
         <div style="font-size:13px;font-weight:600;" id="profile-name">—</div>
         <div class="fs-10 text-slate" id="profile-meta">—</div>
+        <div class="am-chip" id="profile-verified" style="margin-top:8px;">—</div>
       </div>
     </div>
     <div class="flex gap-12">
@@ -89,14 +90,9 @@
       </div>
     </div>
     <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <button onclick="editProfile()" style="min-height:44px;background:none;border:none;color:var(--text-mid);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;">
-          <i data-lucide="edit-3" style="width:16px;height:16px;stroke:var(--text-mid);"></i>Edit profile
-        </button>
-        <button onclick="deleteMyData()" style="min-height:44px;background:none;border:none;color:var(--red-dark);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;">
-          <i data-lucide="trash-2" style="width:16px;height:16px;stroke:var(--red-dark);"></i>Delete my data
-        </button>
-      </div>
+      <button onclick="editProfile()" style="min-height:44px;background:none;border:none;color:var(--text-mid);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0;">
+        <i data-lucide="edit-3" style="width:16px;height:16px;stroke:var(--text-mid);"></i>Edit profile &amp; data settings
+      </button>
     </div>
   </div>
 
@@ -143,6 +139,8 @@ const profile = Profile.get();
 if (profile) {
   document.getElementById('profile-name').textContent  = profile.name;
   document.getElementById('profile-meta').textContent  = `${profile.student_id} · ${profile.role} · ${profile.department}`;
+  const pv = document.getElementById('profile-verified');
+  if (pv) { pv.textContent = AUTH_LABEL[profile.auth_method] || AUTH_LABEL.legacy; pv.classList.toggle('ok', profile.auth_method === 'google'); }
   document.getElementById('profile-floor').textContent = profile.floor;
 }
 
@@ -152,32 +150,7 @@ function editProfile() {
   Nav.go('register');
 }
 
-// RA 10173 — right to erasure: occupant deletes their own data (server + this device)
-async function deleteMyData() {
-  if (!confirm('Delete your SAFE profile and all your data (name, ID, contact) from the building system and this device? You can register again anytime.')) return;
-  const clearLocal = () => {
-    try {
-      Profile.clear();
-      localStorage.removeItem(DeviceToken.KEY);
-      localStorage.removeItem('safe_confirmed_event');
-      localStorage.removeItem('safe_pending_register');
-      localStorage.removeItem('safe_fcm_token');
-      sessionStorage.clear();
-    } catch (e) {}
-  };
-  // RA 10173: only tell the user their data is deleted once the SERVER confirms it.
-  // (Before, an offline tap wiped the phone and said "deleted" while the server copy stayed.)
-  const res = await API.post('/pwa/forget', { device_token: DeviceToken.get() });
-  if (!res || !res.success) {
-    // already removed on the server (e.g. by an admin)? then only the phone copy is left
-    const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
-    if (st && st.registered === false) { clearLocal(); window.location.href = 'register.html?erased=1'; return; }
-    alert('Could not reach the SAFE server, so your data was NOT deleted yet. Please try again when you have a connection, or ask the Building Safety Officer to remove your record.');
-    return;
-  }
-  clearLocal();
-  window.location.href = 'register.html?erased=1';
-}
+// RA 10173 right to erasure now lives in Edit Profile → "Account & data" (register.html), away from daily actions.
 
 // Load building info from API
 async function loadBuilding() {

@@ -10,7 +10,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-com
 //   Offline app-shell cache — so SAFE Alert still opens when the
 //   network is down during an earthquake. Bump CACHE to invalidate.
 // ══════════════════════════════════════════
-const CACHE = 'safe-alert-v12';  // v12: floor-plan network-first + cache-busting, light UI, favicons · v11: precache default SVG floor plans · v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
+const CACHE = 'safe-alert-v14';  // v14: self-erasure moved to Edit Profile · v13: verified sign-in (Google SSO / access codes), avatar menu, dark-mode form contrast · v12: floor-plan network-first + cache-busting, light UI, favicons · v11: precache default SVG floor plans · v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
 const SHELL = [
   '/safe-alert/index.html', '/safe-alert/home.html', '/safe-alert/register.html',
   '/safe-alert/iamsafe.html', '/safe-alert/emergency.html', '/safe-alert/history.html',
@@ -62,7 +62,7 @@ self.addEventListener('fetch', e => {
 
   // LIVE state must never come from cache: an old /api/overview could show "Monitoring Active" while
   // the phone is offline, or replay a cached EARTHQUAKE mode and fire a false alarm.
-  if (sameOrigin && /^\/api\/(overview|heartbeat|pwa\/status|pwa\/allclear)/.test(url.pathname)) return;
+  if (sameOrigin && /^\/api\/(overview|heartbeat|pwa\/status|pwa\/allclear|pwa\/auth\/)/.test(url.pathname)) return;   // sign-in mode is live too
 
   // Floor plans: always fetch the newest upload (the page adds a ?t= cache-buster), store ONE copy per floor
   // under the query-less URL, and serve that copy when offline. The bundled SVGs stay the last fallback.

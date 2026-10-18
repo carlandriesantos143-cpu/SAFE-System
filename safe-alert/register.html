@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>SAFE Alert — Profile Setup</title>
+<title>SAFE Alert — Sign In</title>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico"/>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png"/>
@@ -24,172 +24,231 @@
 /* Department set automatically by the role: read-only look, lock icon, no picker */
 .field-input.locked{background:var(--surface-2);border-color:var(--border);}
 .field-input.locked select{cursor:not-allowed;opacity:1;color:var(--text-hi);font-weight:500;}
-:root[data-theme="dark"] .field-input.locked:has(> select){background:var(--surface-2);border-color:var(--border);}
 /* same fix for text inputs: the fixed Building field's lock icon stayed outside the box at 320px */
 .field-input input{min-width:0;}
 .field-note{margin-top:8px;font-size:13px;line-height:1.4;color:var(--text-low);}
 .field-note[hidden]{display:none;}
 .field-other{margin-top:8px;}
 .field-other[hidden]{display:none;}
+[hidden]{display:none !important;}
+/* icon wrappers must not take the shared `.field-input span{flex:1}` width (keeps the lock at the right edge) */
+.field-input > span.sel-end,#id-lock{flex:none;align-items:center;}
 </style>
 </head>
 <body>
 
 <div class="page-header navy">
   <div class="brand">SAFE SYSTEM</div>
-  <h1>Set Up Profile</h1>
-  <p>Used for emergency headcount and identification during evacuation.</p>
+  <h1 id="hdr-title">Sign In to SAFE Alert</h1>
+  <p id="hdr-sub">Your phone is linked to one verified identity, so nobody else can answer for you in the emergency headcount.</p>
 </div>
 
 <div class="content no-nav" style="max-width:480px;margin:0 auto;">
+  <div id="banner-slot"></div>
 
-  <div class="field">
-    <div class="field-label">Full Name <span class="field-required">*</span></div>
-    <div class="field-input">
-      <i data-lucide="user" style="stroke:var(--slate);"></i>
-      <input type="text" id="inp-name" placeholder="e.g. Juan dela Cruz"/>
-    </div>
-    <div class="field-error" id="err-name" role="alert" hidden></div>
-  </div>
-
-  <div class="field">
-    <div class="field-label">Student / Employee ID <span class="field-required">*</span></div>
-    <div class="field-input">
-      <i data-lucide="credit-card" style="stroke:var(--slate);"></i>
-      <input type="text" id="inp-id" placeholder="e.g. 2021-00123"/>
-    </div>
-    <div class="field-error" id="err-id" role="alert" hidden></div>
-  </div>
-
-  <div class="field">
-    <div class="field-label">Contact Number <span class="field-required">*</span></div>
-    <div class="field-input">
-      <i data-lucide="phone" style="stroke:var(--slate);"></i>
-      <input type="tel" id="inp-contact" placeholder="e.g. 09XX-XXX-XXXX" required/>
-    </div>
-    <div class="field-error" id="err-contact" role="alert" hidden></div>
-  </div>
-
-  <div class="field">
-    <label class="field-label" for="inp-role">Role / Position <span class="field-required">*</span></label>
-    <div class="field-input has-select">
-      <i data-lucide="briefcase" style="stroke:var(--slate);"></i>
-      <select id="inp-role" aria-describedby="err-role">
-        <option value="">Select your role...</option>
-        <option value="Student">Student</option>
-        <option value="Faculty">Faculty / Teaching Staff</option>
-        <option value="AdminStaff">Non-Teaching Staff / Administrative</option>
-        <option value="SecurityMaintenance">Security / Maintenance</option>
-      </select>
-      <i class="sel-end" data-lucide="chevron-down" style="stroke:var(--slate);"></i>
-    </div>
-    <div class="field-error" id="err-role" role="alert" hidden></div>
-  </div>
-
-  <div class="field">
-    <label class="field-label" for="inp-dept">Department / College <span class="field-required">*</span></label>
-    <div class="field-input has-select" id="dept-box">
-      <i data-lucide="graduation-cap" style="stroke:var(--slate);"></i>
-      <select id="inp-dept" aria-describedby="dept-note err-dept" disabled>
-        <option value="">Select your role first</option>
-      </select>
-      <i class="sel-end" id="dept-icon-open" data-lucide="chevron-down" style="stroke:var(--slate);"></i>
-      <i class="sel-end" id="dept-icon-lock" data-lucide="lock" style="stroke:var(--slate);width:14px;height:14px;display:none;"></i>
-    </div>
-    <div class="field-note" id="dept-note" hidden></div>
-    <div class="field-other" id="dept-other-wrap" hidden>
-      <div class="field-input">
-        <i data-lucide="pencil" style="stroke:var(--slate);"></i>
-        <input type="text" id="inp-dept-other" maxlength="60" autocomplete="organization"
-               placeholder="Please specify your department..." aria-label="Please specify your department" aria-describedby="err-dept-other"/>
+  <!-- ── Step 1: choose how to sign in ── -->
+  <section id="auth-screen" hidden>
+    <div class="auth-card">
+      <h2>OLFU students and employees</h2>
+      <p>Sign in with your OLFU Google Workspace account. Personal Gmail accounts are not accepted.</p>
+      <div class="auth-label" id="gsi-label" hidden>Sign in with OLFU Google</div>
+      <div class="gsi-slot" id="gsi-btn" hidden></div>
+      <div class="auth-note" id="sso-off-note" hidden>
+        OLFU Google sign-in is turned off for this session. Use the access code card you received.
       </div>
-      <div class="field-error" id="err-dept-other" role="alert" hidden></div>
+      <div class="or-divider" id="or-divider" hidden>or</div>
+      <button type="button" class="btn btn-outline" id="btn-use-code">
+        <i data-lucide="key-round"></i>Use Visitor Access Code
+      </button>
+      <div class="auth-note">Visitors, survey participants and staff without an OLFU account: use the single-use code issued by the Building Safety Officer.</div>
     </div>
-    <div class="field-error" id="err-dept" role="alert" hidden></div>
-  </div>
+    <div id="auth-error" class="notice notice-err" role="alert" hidden></div>
+  </section>
 
-  <div class="field">
-    <div class="field-label">Building</div>
-    <div class="field-input readonly">
-      <i data-lucide="building-2" style="stroke:var(--navy-mid);"></i>
-      <input type="text" id="inp-building" value="Saint Benedict Hall" readonly aria-readonly="true" tabindex="-1" aria-label="Building (fixed)"/>
-      <i data-lucide="lock" style="stroke:var(--slate);width:13px;height:13px;margin-left:auto;"></i>
+  <!-- ── Step 2: profile form (code enrollment, first Google sign-in, or Edit Profile) ── -->
+  <section id="profile-form" hidden>
+
+    <div class="field" id="code-field" hidden>
+      <label class="field-label" for="inp-code">Visitor Access Code <span class="field-required">*</span></label>
+      <div class="field-input">
+        <i data-lucide="key-round" style="stroke:var(--slate);"></i>
+        <input type="text" id="inp-code" class="code-input" placeholder="XXXX-XXXX" maxlength="9"
+               autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="err-code code-hint"/>
+      </div>
+      <div class="field-note" id="code-hint">8 characters printed on your card. Each code works on one phone only.</div>
+      <div class="field-error" id="err-code" role="alert" hidden></div>
     </div>
-  </div>
 
-  <div class="field">
-    <div class="field-label">Primary Floor Location <span class="field-required">*</span></div>
-    <div class="pill-row" id="floor-pills">
-      <div class="pill" data-val="Ground Floor">Ground</div>
-      <div class="pill" data-val="2nd Floor">2nd</div>
-      <div class="pill" data-val="3rd Floor">3rd</div>
-      <div class="pill" data-val="4th Floor">4th</div>
-      <div class="pill" data-val="5th Floor">5th</div>
+    <!-- Identity: always read-only, except the Student / Employee ID on the first Google sign-in -->
+    <div class="field" id="name-field" hidden>
+      <div class="field-label">Full Name</div>
+      <div class="field-input readonly">
+        <i data-lucide="user" style="stroke:var(--slate);"></i>
+        <input type="text" id="inp-name" readonly aria-readonly="true" tabindex="-1" aria-label="Full name (verified, cannot be changed)"/>
+        <i data-lucide="lock" style="stroke:var(--slate);width:13px;height:13px;margin-left:auto;"></i>
+      </div>
+      <div class="field-note" id="name-note"></div>
     </div>
-    <div class="field-error" id="err-floor" role="alert" hidden></div>
-  </div>
 
-  <div id="form-error" class="notice notice-err" role="alert" style="display:none;"></div>
+    <div class="field" id="id-field" hidden>
+      <label class="field-label" for="inp-id">Student / Employee ID <span class="field-required" id="id-req">*</span></label>
+      <div class="field-input" id="id-box">
+        <i data-lucide="credit-card" style="stroke:var(--slate);"></i>
+        <input type="text" id="inp-id" maxlength="32" placeholder="e.g. 2021-00123" autocomplete="off" aria-describedby="err-id id-note"/>
+        <span id="id-lock" style="display:flex;margin-left:auto;" hidden><i data-lucide="lock" style="stroke:var(--slate);width:13px;height:13px;"></i></span>
+      </div>
+      <div class="field-note" id="id-note"></div>
+      <div class="field-error" id="err-id" role="alert" hidden></div>
+    </div>
 
-  <!-- Data Privacy Notice + Consent (RA 10173) -->
-  <div class="consent-box" id="consent-box">
-    <strong style="color:var(--navy);">Data Privacy Notice.</strong> SAFE collects your name, ID, contact number,
-    department, and floor <strong>only</strong> to account for your safety during an earthquake or drill at
-    Saint Benedict Hall. Your contact details are shown only to authorized Building Safety Officers / Campus Security &mdash; never
-    to other occupants. Your Safe / Need Help responses are cleared when the building announces All Clear (or after 24 hours at most).
-    Your profile stays until you delete it from the Home screen or a Building Safety Officer removes it, in line with the
-    Data Privacy Act of 2012 (RA 10173). You may withdraw consent and delete your data anytime.
-    <label style="display:flex;align-items:flex-start;gap:12px;margin-top:16px;cursor:pointer;color:var(--navy);font-weight:600;font-size:13px;">
-      <input type="checkbox" id="inp-consent" style="margin-top:1px;width:20px;height:20px;flex:none;accent-color:var(--navy);"/>
-      <span>I have read and agree to the collection and use of my information for emergency response.</span>
-    </label>
-  </div>
-  <div class="field-error" id="err-consent" role="alert" hidden style="margin-bottom:16px;"></div>
+    <div class="field" id="contact-field" hidden>
+      <label class="field-label" for="inp-contact">Contact Number <span class="field-required">*</span></label>
+      <div class="field-input">
+        <i data-lucide="phone" style="stroke:var(--slate);"></i>
+        <input type="tel" id="inp-contact" placeholder="e.g. 09XX-XXX-XXXX" autocomplete="tel"/>
+      </div>
+      <div class="field-error" id="err-contact" role="alert" hidden></div>
+    </div>
 
-  <button class="btn btn-navy" onclick="saveProfile()" id="btn-save">
-    <i data-lucide="save"></i>Save Profile
-  </button>
+    <div class="field">
+      <label class="field-label" for="inp-role">Role / Position <span class="field-required">*</span></label>
+      <div class="field-input has-select">
+        <i data-lucide="briefcase" style="stroke:var(--slate);"></i>
+        <select id="inp-role" aria-describedby="err-role">
+          <option value="">Select your role...</option>
+          <option value="Student">Student</option>
+          <option value="Faculty">Faculty / Teaching Staff</option>
+          <option value="AdminStaff">Non-Teaching Staff / Administrative</option>
+          <option value="SecurityMaintenance">Security / Maintenance</option>
+          <option value="Visitor">Visitor / Guest</option>
+        </select>
+        <i class="sel-end" data-lucide="chevron-down" style="stroke:var(--slate);"></i>
+      </div>
+      <div class="field-error" id="err-role" role="alert" hidden></div>
+    </div>
+
+    <div class="field">
+      <label class="field-label" for="inp-dept">Department / College <span class="field-required">*</span></label>
+      <div class="field-input has-select" id="dept-box">
+        <i data-lucide="graduation-cap" style="stroke:var(--slate);"></i>
+        <select id="inp-dept" aria-describedby="dept-note err-dept" disabled>
+          <option value="">Select your role first</option>
+        </select>
+        <span class="sel-end" id="dept-icon-open" style="display:flex;"><i data-lucide="chevron-down" style="stroke:var(--slate);"></i></span>
+        <span class="sel-end" id="dept-icon-lock" style="display:none;" aria-hidden="true"><i data-lucide="lock" style="stroke:var(--slate);width:14px;height:14px;"></i></span>
+      </div>
+      <div class="field-note" id="dept-note" hidden></div>
+      <div class="field-other" id="dept-other-wrap" hidden>
+        <div class="field-input">
+          <i data-lucide="pencil" style="stroke:var(--slate);"></i>
+          <input type="text" id="deptOther" maxlength="60" autocomplete="organization"
+                 placeholder="e.g., Visitor / Guest, Contractor, Library" aria-label="Please specify your department" aria-describedby="err-dept-other"/>
+        </div>
+        <div class="field-error" id="err-dept-other" role="alert" hidden></div>
+      </div>
+      <div class="field-error" id="err-dept" role="alert" hidden></div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Building</div>
+      <div class="field-input readonly">
+        <i data-lucide="building-2" style="stroke:var(--navy-mid);"></i>
+        <input type="text" id="inp-building" value="Saint Benedict Hall" readonly aria-readonly="true" tabindex="-1" aria-label="Building (fixed)"/>
+        <i data-lucide="lock" style="stroke:var(--slate);width:13px;height:13px;margin-left:auto;"></i>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Primary Floor Location <span class="field-required">*</span></div>
+      <div class="pill-row" id="floor-pills">
+        <div class="pill" data-val="Ground Floor">Ground</div>
+        <div class="pill" data-val="2nd Floor">2nd</div>
+        <div class="pill" data-val="3rd Floor">3rd</div>
+        <div class="pill" data-val="4th Floor">4th</div>
+        <div class="pill" data-val="5th Floor">5th</div>
+      </div>
+      <div class="field-error" id="err-floor" role="alert" hidden></div>
+    </div>
+
+    <div id="form-error" class="notice notice-err" role="alert" style="display:none;"></div>
+
+    <!-- Data Privacy Notice + Consent (RA 10173). The first sentence matches what THIS path collects. -->
+    <div class="consent-box" id="consent-box">
+      <strong style="color:var(--navy);">Data Privacy Notice.</strong> <span id="consent-what"></span>
+      Your details are shown only to authorized Building Safety Officers / Campus Security, never
+      to other occupants. Your Safe / Need Help responses are cleared when the building announces All Clear (or after 24 hours at most).
+      Your profile stays until you delete it from the Home screen or a Building Safety Officer removes it, in line with the
+      Data Privacy Act of 2012 (RA 10173). You may withdraw consent and delete your data anytime.
+      <label style="display:flex;align-items:flex-start;gap:12px;margin-top:16px;cursor:pointer;color:var(--navy);font-weight:600;font-size:13px;">
+        <input type="checkbox" id="inp-consent" style="margin-top:1px;width:20px;height:20px;flex:none;accent-color:var(--navy);"/>
+        <span>I have read and agree to the collection and use of my information for emergency response.</span>
+      </label>
+    </div>
+    <div class="field-error" id="err-consent" role="alert" hidden style="margin-bottom:16px;"></div>
+
+    <button class="btn btn-navy" type="button" onclick="saveProfile()" id="btn-save">
+      <i data-lucide="log-in"></i><span id="btn-save-txt">Continue</span>
+    </button>
+    <button type="button" class="btn btn-outline" id="btn-cancel" hidden>Cancel</button>
+    <button type="button" class="link-btn" id="btn-back" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Back to sign-in options
+    </button>
+
+    <!-- RA 10173 right to erasure: kept, but placed away from daily actions (Edit Profile only) -->
+    <section class="danger-zone" id="danger-zone" hidden aria-labelledby="dz-title">
+      <h2 class="dz-title" id="dz-title">Account &amp; data management</h2>
+      <button type="button" class="dz-btn" id="btn-erase-open" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>Unlink Device &amp; Erase My Profile</button>
+      <p class="dz-caption">Permanently deletes your registered profile and unbinds this phone. You will no longer receive emergency alerts.</p>
+    </section>
+  </section>
+
+  <!-- Two-step confirmation (default focus on the safe choice) -->
+  <dialog class="safe-dialog" id="erase-dialog" aria-labelledby="erase-title" aria-describedby="erase-body">
+    <div class="sd-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></div>
+    <h2 id="erase-title">Remove profile from Saint Benedict Hall?</h2>
+    <p id="erase-body">This action will permanently remove your registration details from the emergency headcount system. If you only want to sign out for today, use &lsquo;Log out&rsquo; instead.</p>
+    <div class="notice notice-err" id="erase-error" role="alert" hidden></div>
+    <div class="sd-actions">
+      <button type="button" class="btn btn-outline" id="btn-erase-keep" autofocus>Keep My Profile</button>
+      <button type="button" class="btn btn-danger" id="btn-erase-confirm">Yes, Delete Everything</button>
+    </div>
+  </dialog>
 </div>
 
 <script src="safe-alert.js"></script>
 <script>
-// Edit mode = came from Home's "Edit profile" (pre-fill instead of redirecting away)
-const EDIT_MODE = sessionStorage.getItem('safe_edit') === '1';
+/* ════════════════════════════════════════════════════════════════
+   Flows
+     'code'   Visitor Access Code: alias + ID come from the server; no name, ID or phone typed
+     'google' first OLFU Google sign-in: name from Google (read-only) + Student/Employee ID once
+     'edit'   Edit Profile: name + ID locked; role, department, floor (+ contact) editable
+   ════════════════════════════════════════════════════════════════ */
+const EDIT_MODE = sessionStorage.getItem('safe_edit') === '1' && Profile.exists();
 if (Profile.exists() && !EDIT_MODE) window.location.href = 'home.html';
-if (EDIT_MODE) {
-  const h = document.querySelector('.page-header h1'); if (h) h.textContent = 'Edit Profile';
-  const sub = document.querySelector('.page-header p'); if (sub) sub.textContent = 'Update your details for emergency headcount.';
-}
 
-// Self-erased → confirm the data was deleted.
-if (new URLSearchParams(location.search).get('erased') === '1') {
-  const banner = document.createElement('div');
-  banner.className = 'notice notice-ok';
-  banner.textContent = 'Your data has been deleted from the SAFE system and this device. You can register again anytime to receive earthquake alerts.';
-  const content = document.querySelector('.content');
-  if (content) content.insertBefore(banner, content.firstChild);
-}
-
-// Removed by an admin → show a clear notice and prompt to register again.
-if (new URLSearchParams(location.search).get('removed') === '1') {
-  const h = document.querySelector('.page-header h1'); if (h) h.textContent = 'Register Again';
-  const banner = document.createElement('div');
-  banner.className = 'notice notice-err';
-  banner.textContent = 'Your registration was removed by an administrator. Please set up your profile again to keep receiving earthquake alerts and to appear in the emergency headcount.';
-  const content = document.querySelector('.content');
-  if (content) content.insertBefore(banner, content.firstChild);
-}
-
+let FLOW = null;              // 'code' | 'google' | 'edit'
+let googleCredential = null;  // ID token from Google Identity Services (valid ~1 h)
 let selectedFloorValue = null;
+const $ = id => document.getElementById(id);
 
-/* Demographic Profile taxonomy (approved manuscript).
-   <option value> holds the short code; the payload stores the readable label, the same format as the
-   records already in the database, so the Manage dashboard, CSV export and Home screen read as before. */
+function banner(cls, text) {
+  const b = document.createElement('div'); b.className = 'notice ' + cls; b.textContent = text;
+  $('banner-slot').appendChild(b);
+}
+const qs = new URLSearchParams(location.search);
+if (qs.get('erased') === '1')    banner('notice-ok', 'Your data has been deleted from the SAFE system and this device. You can sign in again anytime to receive earthquake alerts.');
+if (qs.get('removed') === '1')   banner('notice-err', 'Your registration was removed by an administrator. Please sign in again to keep appearing in the emergency headcount.');
+if (qs.get('loggedout') === '1') banner('notice-ok', 'You are logged out on this phone.');
+if (qs.get('loggedout') === 'offline') banner('notice-err', 'Logged out on this phone. The server could not be reached, so ask the Building Safety Officer if your access code does not work on another phone.');
+
+/* Demographic Profile taxonomy. MUST stay identical to server/occupant-taxonomy.js and dashboard/manage.html.
+   <option value> holds the short code; the payload stores the readable label. */
 const ROLES = {
   Student:             'Student',
   Faculty:             'Faculty / Teaching Staff',
   AdminStaff:          'Non-Teaching Staff / Administrative',
   SecurityMaintenance: 'Security / Maintenance',
+  Visitor:             'Visitor / Guest',
 };
 const DEPTS = {
   CCS:          'College of Computer Studies (CCS)',
@@ -205,85 +264,61 @@ const ROLE_DEPTS = {
   Faculty:             ['CCS', 'CRT', 'CPT', 'Others'],
   AdminStaff:          ['AdminOffice'],
   SecurityMaintenance: ['SecurityDept'],
+  Visitor:             ['Others'],
 };
 const OTHERS_PREFIX = 'Others: ';
-// Older saved profiles (Edit Profile) used these labels; map them to the new codes when possible.
+const OTHERS_DEFAULT = 'Visitor / Guest';
+// Older saved profiles used these labels; map them to the current codes when possible.
 const LEGACY_ROLE = { 'Faculty': 'Faculty', 'Non-Teaching Staff': 'AdminStaff', 'Security Guard': 'SecurityMaintenance', 'Maintenance Staff': 'SecurityMaintenance' };
 const LEGACY_DEPT = { 'Administration': 'AdminOffice' };
 const codeOf = (map, label) => Object.keys(map).find(k => map[k] === label);
 
-const roleSel = document.getElementById('inp-role');
-const deptSel = document.getElementById('inp-dept');
-const deptBox = document.getElementById('dept-box');
-const deptNote = document.getElementById('dept-note');
-const otherWrap = document.getElementById('dept-other-wrap');
-const otherInp = document.getElementById('inp-dept-other');
+const roleSel = $('inp-role'), deptSel = $('inp-dept'), deptBox = $('dept-box');
+const deptNote = $('dept-note'), otherWrap = $('dept-other-wrap'), otherInp = $('deptOther');
 
-function syncOtherField() {
+// "Others": reveal the text box, pre-fill "Visitor / Guest" and select it, so the first keystroke replaces it.
+function syncOtherField(fromUser) {
   const show = deptSel.value === 'Others';
   otherWrap.hidden = !show;
-  if (!show) { otherInp.value = ''; clearFieldError('deptOther'); }
+  if (!show) { otherInp.value = ''; clearFieldError('deptOther'); return; }
+  if (fromUser) {
+    if (!otherInp.value.trim()) otherInp.value = OTHERS_DEFAULT;
+    requestAnimationFrame(() => { otherInp.focus(); otherInp.select(); });
+  }
 }
 // Rebuild the Department list for the chosen role (options that do not apply are removed, not just greyed)
-function applyRoleToDepartment() {
+function applyRoleToDepartment(fromUser) {
   const role = roleSel.value;
   const allowed = ROLE_DEPTS[role] || [];
   const prev = deptSel.value;
   const locked = allowed.length === 1;
-  if (!role) {
-    deptSel.innerHTML = '<option value="">Select your role first</option>';
-  } else if (locked) {
-    deptSel.innerHTML = `<option value="${allowed[0]}">${DEPTS[allowed[0]]}</option>`;
-  } else {
-    deptSel.innerHTML = '<option value="">Select department...</option>' +
-      allowed.map(c => `<option value="${c}">${DEPTS[c]}</option>`).join('');
-  }
+  if (!role) deptSel.innerHTML = '<option value="">Select your role first</option>';
+  else if (locked) deptSel.innerHTML = `<option value="${allowed[0]}">${DEPTS[allowed[0]]}</option>`;
+  else deptSel.innerHTML = '<option value="">Select department...</option>' +
+    allowed.map(c => `<option value="${c}">${DEPTS[c]}</option>`).join('');
   deptSel.value = locked ? allowed[0] : (allowed.includes(prev) ? prev : '');
   deptSel.disabled = !role || locked;
   deptBox.classList.toggle('locked', locked);
-  document.getElementById('dept-icon-open').style.display = locked ? 'none' : '';
-  document.getElementById('dept-icon-lock').style.display = locked ? '' : 'none';
+  $('dept-icon-open').style.display = locked ? 'none' : 'flex';
+  $('dept-icon-lock').style.display = locked ? 'flex' : 'none';
   deptNote.hidden = !locked;
-  deptNote.textContent = locked ? `Set automatically for ${ROLES[role]}.` : '';
+  deptNote.textContent = !locked ? '' : (allowed[0] === 'Others'
+    ? `Set automatically for ${ROLES[role]}. Describe your visit or affiliation below.`
+    : `Set automatically for ${ROLES[role]}.`);
   if (locked) clearFieldError('dept');
-  syncOtherField();
+  syncOtherField(fromUser);
 }
-roleSel.addEventListener('change', () => { clearFieldError('role'); applyRoleToDepartment(); });
-deptSel.addEventListener('change', syncOtherField);
+roleSel.addEventListener('change', () => { clearFieldError('role'); applyRoleToDepartment(true); });
+deptSel.addEventListener('change', () => { clearFieldError('dept'); syncOtherField(true); });
 otherInp.addEventListener('input', () => clearFieldError('deptOther'));
 
-function prefillFromProfile() {
-  const p = Profile.get(); if (!p) return;
-  const cc = document.getElementById('inp-consent'); if (cc) cc.checked = true;
-  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
-  set('inp-name', p.name); set('inp-id', p.student_id); set('inp-contact', p.contact_number);
-  const roleCode = codeOf(ROLES, p.role) || LEGACY_ROLE[p.role] || '';
-  roleSel.value = roleCode;
-  applyRoleToDepartment();
-  if (roleCode && !deptSel.disabled) {
-    const d = String(p.department || '');
-    if (d.startsWith(OTHERS_PREFIX)) { deptSel.value = 'Others'; syncOtherField(); otherInp.value = d.slice(OTHERS_PREFIX.length); }
-    else {
-      const dc = codeOf(DEPTS, d) || LEGACY_DEPT[d] || '';
-      if ((ROLE_DEPTS[roleCode] || []).includes(dc)) deptSel.value = dc;
-      syncOtherField();
-    }
-  }
-  document.querySelectorAll('#floor-pills .pill').forEach(pill => {
-    if (pill.dataset.val === p.floor) { pill.classList.add('on'); selectedFloorValue = p.floor; }
-  });
-  const btn = document.getElementById('btn-save');
-  if (btn) btn.innerHTML = '<i data-lucide="save"></i>Update Profile';
-}
+// Access code: uppercase + auto dash (XXXX-XXXX)
+$('inp-code').addEventListener('input', e => {
+  const raw = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  e.target.value = raw.length > 4 ? raw.slice(0, 4) + '-' + raw.slice(4) : raw;
+  clearFieldError('code');
+});
 
-// Role + Department lists are defined above (dependent dropdown); only the edit pre-fill runs here.
-function setupSelectors() {
-  applyRoleToDepartment();
-  if (EDIT_MODE) prefillFromProfile();
-  lucide.createIcons();
-}
-
-// Floor pills configuration binding handler logic 
 document.querySelectorAll('#floor-pills .pill').forEach(pill => {
   pill.addEventListener('click', () => {
     document.querySelectorAll('#floor-pills .pill').forEach(p => p.classList.remove('on'));
@@ -294,98 +329,300 @@ document.querySelectorAll('#floor-pills .pill').forEach(pill => {
 
 // Inline validation: the message sits directly under the field that needs fixing.
 const FIELD_ERR = {
-  name:    { box: () => document.getElementById('inp-name').closest('.field-input'),    focus: 'inp-name' },
-  id:      { box: () => document.getElementById('inp-id').closest('.field-input'),      focus: 'inp-id' },
-  contact: { box: () => document.getElementById('inp-contact').closest('.field-input'), focus: 'inp-contact' },
-  role:    { box: () => document.getElementById('inp-role').closest('.field-input'),    focus: 'inp-role' },
-  dept:    { box: () => document.getElementById('inp-dept').closest('.field-input'),    focus: 'inp-dept' },
-  deptOther: { box: () => document.getElementById('inp-dept-other').closest('.field-input'), focus: 'inp-dept-other' },
-  floor:   { box: () => document.getElementById('floor-pills') },
-  consent: { box: () => document.getElementById('consent-box'),                         focus: 'inp-consent' },
+  code:      { box: () => $('inp-code').closest('.field-input'),    focus: 'inp-code' },
+  id:        { box: () => $('inp-id').closest('.field-input'),      focus: 'inp-id' },
+  contact:   { box: () => $('inp-contact').closest('.field-input'), focus: 'inp-contact' },
+  role:      { box: () => $('inp-role').closest('.field-input'),    focus: 'inp-role' },
+  dept:      { box: () => $('inp-dept').closest('.field-input'),    focus: 'inp-dept' },
+  deptOther: { box: () => $('deptOther').closest('.field-input'),   focus: 'deptOther' },
+  floor:     { box: () => $('floor-pills') },
+  consent:   { box: () => $('consent-box'),                         focus: 'inp-consent' },
 };
 const errId = key => key === 'deptOther' ? 'dept-other' : key;
 function clearFieldError(key) {
-  const e = document.getElementById('err-' + errId(key)); if (e) { e.hidden = true; e.textContent = ''; }
+  const e = $('err-' + errId(key)); if (e) { e.hidden = true; e.textContent = ''; }
   const b = FIELD_ERR[key] && FIELD_ERR[key].box(); if (b) b.classList.remove('invalid');
 }
-function clearErrors() {
-  Object.keys(FIELD_ERR).forEach(clearFieldError);
-  document.getElementById('form-error').style.display = 'none';
-}
+function clearErrors() { Object.keys(FIELD_ERR).forEach(clearFieldError); $('form-error').style.display = 'none'; }
 function showError(msg, key) {
-  const e = key && document.getElementById('err-' + errId(key));
-  if (!e) { const el = document.getElementById('form-error'); el.textContent = msg; el.style.display = 'block'; return; }
+  const e = key && $('err-' + errId(key));
+  if (!e) { const el = $('form-error'); el.textContent = msg; el.style.display = 'block'; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   e.textContent = msg; e.hidden = false;
   const b = FIELD_ERR[key].box(); if (b) b.classList.add('invalid');
-  const target = FIELD_ERR[key].focus ? document.getElementById(FIELD_ERR[key].focus) : b;
+  const target = FIELD_ERR[key].focus ? $(FIELD_ERR[key].focus) : b;
   if (target) {
     target.scrollIntoView({ behavior: 'smooth', block: 'center' });
     if (FIELD_ERR[key].focus) target.focus({ preventScroll: true });
   }
 }
-// Clear a field's message as soon as the person fixes it
-[['inp-name','name','input'],['inp-id','id','input'],['inp-contact','contact','input'],['inp-dept','dept','change'],['inp-consent','consent','change']]
-  .forEach(([id, key, ev]) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, () => clearFieldError(key)); });
-document.getElementById('floor-pills').addEventListener('click', e => { if (e.target.closest('.pill')) clearFieldError('floor'); });
+[['inp-id','id','input'],['inp-contact','contact','input'],['inp-consent','consent','change']]
+  .forEach(([id, key, ev]) => $(id).addEventListener(ev, () => clearFieldError(key)));
+$('floor-pills').addEventListener('click', e => { if (e.target.closest('.pill')) clearFieldError('floor'); });
 
-async function saveProfile() {
+function authError(msg) { const el = $('auth-error'); el.textContent = msg || ''; el.hidden = !msg; }
+
+const CONSENT_TEXT = {
+  code:   'With an access code, SAFE stores only the alias printed on your card together with the role, department and floor you choose, to account for your safety during an earthquake or drill at Saint Benedict Hall. No real name, ID number, email address or phone number is collected.',
+  google: 'SAFE receives your verified name from your OLFU Google account and stores it with your Student / Employee ID, contact number, role, department and floor, only to account for your safety during an earthquake or drill at Saint Benedict Hall. Your email address is not stored.',
+};
+
+// ── Screens ──
+function showAuthScreen() {
+  FLOW = null; googleCredential = null;
+  $('auth-screen').hidden = false; $('profile-form').hidden = true;
+  $('hdr-title').textContent = 'Sign In to SAFE Alert';
+  $('hdr-sub').textContent = 'Your phone is linked to one verified identity, so nobody else can answer for you in the emergency headcount.';
   clearErrors();
-  const name = document.getElementById('inp-name').value.trim();
-  const id = document.getElementById('inp-id').value.trim();
-  const contact = document.getElementById('inp-contact').value.trim();
-  const roleCode = roleSel.value;
-  const deptCode = deptSel.value;
-  const deptOther = otherInp.value.replace(/\s+/g, ' ').trim();
+}
+function showForm(flow, opts = {}) {
+  FLOW = flow; clearErrors(); authError('');
+  $('auth-screen').hidden = true; $('profile-form').hidden = false;
+  const isCode = flow === 'code', isGoogle = flow === 'google', isEdit = flow === 'edit';
+  const p = Profile.get() || {};
+  const codeAccount = isCode || (isEdit && p.auth_method === 'code');
 
-  if (!name) return showError('Please enter your full name.', 'name');
-  if (!id) return showError('Please enter your Student / Employee ID.', 'id');
-  if (!contact) return showError('Please enter your contact number.', 'contact');
-  // Lenient PH mobile check: accepts 0917…, 917…(no leading 0), +63917…, and spaces/dashes.
-  const digits = contact.replace(/\D/g, '');
-  if (!/^(0?9\d{9}|639\d{9})$/.test(digits))
-    return showError('Please enter a valid PH mobile number (e.g. 0917 123 4567).', 'contact');
+  $('code-field').hidden = !isCode;
+  $('name-field').hidden = isCode;
+  $('id-field').hidden = isCode;
+  $('contact-field').hidden = codeAccount;   // no phone numbers on the access-code path
+  $('btn-back').hidden = isEdit;
+  $('btn-cancel').hidden = !isEdit;
+  $('danger-zone').hidden = !isEdit;
+  $('consent-box').hidden = isEdit;          // consent was recorded at enrollment
+  $('consent-what').textContent = CONSENT_TEXT[isCode ? 'code' : 'google'];
+
+  // ID: editable only on the first Google sign-in (linked exactly once), locked afterwards
+  const idEditable = isGoogle;
+  $('inp-id').readOnly = !idEditable;
+  $('inp-id').tabIndex = idEditable ? 0 : -1;
+  $('id-box').classList.toggle('readonly', !idEditable);
+  $('id-lock').hidden = idEditable;
+  $('id-req').hidden = !idEditable;
+  $('id-note').textContent = idEditable
+    ? 'Linked to your Google account once. It cannot be changed later in the app.'
+    : 'Locked to your verified identity. Ask the Building Safety Officer if this is wrong.';
+
+  if (isGoogle) {
+    $('inp-name').value = opts.name || '';
+    $('name-note').textContent = 'From your OLFU Google account.';
+    $('hdr-title').textContent = 'Finish Signing In';
+    $('hdr-sub').textContent = 'One more step: link your Student / Employee ID and floor.';
+    $('btn-save-txt').textContent = 'Finish Sign-in';
+  } else if (isCode) {
+    $('hdr-title').textContent = 'Visitor Access Code';
+    $('hdr-sub').textContent = 'Enter the code on your card. Your demo alias is assigned by the system.';
+    $('btn-save-txt').textContent = 'Enroll with Access Code';
+  } else {
+    $('inp-name').value = p.name || '';
+    $('inp-id').value = p.student_id || '';
+    $('name-note').textContent = AUTH_LABEL[p.auth_method] || AUTH_LABEL.legacy;
+    $('hdr-title').textContent = 'Edit Profile';
+    $('hdr-sub').textContent = 'Update your details for emergency headcount. Name and ID are locked to your verified identity.';
+    $('btn-save-txt').textContent = 'Save Changes';
+    prefillEditable(p);
+  }
+  if (!isEdit) applyRoleToDepartment(false);
+  lucide.createIcons();
+  const first = isCode ? $('inp-code') : isGoogle ? $('inp-id') : null;
+  if (first) setTimeout(() => first.focus(), 50);
+}
+function prefillEditable(p) {
+  $('inp-contact').value = p.contact_number || '';
+  const roleCode = codeOf(ROLES, p.role) || LEGACY_ROLE[p.role] || '';
+  roleSel.value = roleCode;
+  applyRoleToDepartment(false);
+  const d = String(p.department || '');
+  if (roleCode) {
+    if (d.startsWith(OTHERS_PREFIX) && (ROLE_DEPTS[roleCode] || []).includes('Others')) {
+      deptSel.value = 'Others'; syncOtherField(false); otherInp.value = d.slice(OTHERS_PREFIX.length);
+    } else if (!deptSel.disabled) {
+      const dc = codeOf(DEPTS, d) || LEGACY_DEPT[d] || '';
+      if ((ROLE_DEPTS[roleCode] || []).includes(dc)) deptSel.value = dc;
+      syncOtherField(false);
+    }
+  }
+  document.querySelectorAll('#floor-pills .pill').forEach(pill => {
+    pill.classList.toggle('on', pill.dataset.val === p.floor);
+    if (pill.dataset.val === p.floor) selectedFloorValue = p.floor;
+  });
+}
+$('btn-use-code').addEventListener('click', () => showForm('code'));
+$('btn-cancel').addEventListener('click', () => { sessionStorage.removeItem('safe_edit'); window.location.href = 'home.html'; });
+
+// ── Self-erasure (RA 10173): step 1 = Danger Zone link, step 2 = this dialog ──
+const eraseDlg = $('erase-dialog');
+function openErase() {
+  $('erase-error').hidden = true;
+  const c = $('btn-erase-confirm'); c.disabled = false; c.textContent = 'Yes, Delete Everything';
+  if (eraseDlg.showModal) eraseDlg.showModal(); else eraseDlg.setAttribute('open', '');
+  $('btn-erase-keep').focus();                         // safe choice has default focus
+}
+function closeErase() { if (eraseDlg.close) eraseDlg.close(); else eraseDlg.removeAttribute('open'); $('btn-erase-open').focus(); }
+$('btn-erase-open').addEventListener('click', openErase);
+$('btn-erase-keep').addEventListener('click', closeErase);
+eraseDlg.addEventListener('click', e => { if (e.target === eraseDlg) closeErase(); });   // tap on the backdrop
+$('btn-erase-confirm').addEventListener('click', async () => {
+  const btn = $('btn-erase-confirm'), err = $('erase-error');
+  btn.disabled = true; btn.textContent = 'Deleting…'; err.hidden = true;
+  const r = await API.send('POST', '/pwa/forget', { device_token: DeviceToken.get(), fcm_token: FCMStore.get() || undefined });
+  // 401 = the server no longer links this phone to anyone (e.g. already removed by an admin): only the phone copy is left
+  if (!r.ok && r.status !== 401) {
+    btn.disabled = false; btn.textContent = 'Yes, Delete Everything';
+    err.textContent = r.status === 0
+      ? 'No connection, so nothing was deleted yet. Try again when you are online, or ask the Building Safety Officer to remove your record.'
+      : (r.data.message || 'The server could not delete your profile. Please try again.');
+    err.hidden = false; return;
+  }
+  await unsubscribePush();
+  eraseLocalEverything();
+  if (eraseDlg.close) eraseDlg.close();
+  showToast('Your profile has been removed.', 2000);
+  setTimeout(() => window.location.replace('register.html?erased=1'), 1500);
+});
+$('btn-back').addEventListener('click', showAuthScreen);
+
+// ── Google Identity Services: loaded ONLY when the server allows SSO (never in study mode) ──
+function loadGoogle(cfg) {
+  const s = document.createElement('script');
+  s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.defer = true;
+  s.onload = () => {
+    try {
+      google.accounts.id.initialize({
+        client_id: cfg.client_id, hd: cfg.hd, callback: onGoogleCredential,
+        ux_mode: 'popup', auto_select: false, cancel_on_tap_outside: true, context: 'signin',
+      });
+      const slot = $('gsi-btn');
+      google.accounts.id.renderButton(slot, {
+        theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'filled_black' : 'outline',
+        size: 'large', text: 'signin_with', shape: 'rectangular', logo_alignment: 'left',
+        width: Math.min(Math.max(slot.clientWidth, 240), 400),
+      });
+    } catch (e) { onGoogleUnavailable(); }
+  };
+  s.onerror = onGoogleUnavailable;
+  document.head.appendChild(s);
+}
+function onGoogleUnavailable() {
+  ['gsi-btn', 'gsi-label', 'or-divider'].forEach(id => $(id).hidden = true);
+  authError('Google sign-in could not load (no connection?). You can still use a Visitor Access Code.');
+}
+async function onGoogleCredential(resp) {
+  googleCredential = resp && resp.credential;
+  if (!googleCredential) return;
+  authError('');
+  const r = await API.send('POST', '/pwa/auth/google', { credential: googleCredential, device_token: localStorage.getItem(DeviceToken.KEY) || undefined });
+  if (r.ok) return finishEnrollment(r.data, 'Signed in');
+  if (r.data.code === 'profile_required') return showForm('google', { name: r.data.name });
+  authError(r.status === 0 ? 'No connection. Signing in for the first time needs internet.' : (r.data.message || 'Sign-in failed. Please try again.'));
+}
+
+function finishEnrollment(data, label) {
+  DeviceToken.set(data.device_token);
+  Profile.set(data.profile);
+  localStorage.removeItem('safe_pending_register');
+  sessionStorage.removeItem('safe_edit');
+  $('btn-save').disabled = true;
+  $('btn-save-txt').textContent = label + ' successfully!';
+  setTimeout(() => window.location.href = 'home.html', 700);
+}
+
+// ── Submit (one button, three flows) ──
+function collectFields(requireContact) {
+  const roleCode = roleSel.value, deptCode = deptSel.value;
+  const deptOther = otherInp.value.replace(/\s+/g, ' ').trim();
   if (!ROLES[roleCode]) return showError('Please select your role.', 'role');
   if (!(ROLE_DEPTS[roleCode] || []).includes(deptCode)) return showError('Please select your department.', 'dept');
   if (deptCode === 'Others' && deptOther.length < 2) return showError('Please specify your department.', 'deptOther');
-  if (!selectedFloorValue) return showError('Please select your floor.', 'floor');
-  if (!document.getElementById('inp-consent').checked) return showError('Please agree to the Data Privacy Notice to continue.', 'consent');
-
-  const profilePayload = {
-    name,
-    student_id: id,
-    contact_number: contact,
-    role: ROLES[roleCode],
-    department: deptCode === 'Others' ? OTHERS_PREFIX + deptOther : DEPTS[deptCode],
-    floor: selectedFloorValue,
-    building: 'Saint Benedict Hall',
-    consent: true,
-    consent_ts: new Date().toISOString()
-  };
-
-  // Try to sync with the server (include this device's token so it can post safe/help later)…
-  const response = await API.post('/pwa/register', { ...profilePayload, device_token: DeviceToken.get() });
-
-  // …but ALWAYS save the profile on the device, so the user can still mark themselves
-  // safe even if the network/server is down during an emergency.
-  Profile.set(profilePayload);
-  sessionStorage.removeItem('safe_edit');
-  const btn = document.getElementById('btn-save');
-  btn.disabled = true;
-
-  if (response && response.success) {
-    if (response.device_token) DeviceToken.set(response.device_token);
-    localStorage.removeItem('safe_pending_register');
-    btn.textContent = 'Profile Registered Successfully!';
-  } else {
-    // Saved locally — queue a background sync (handled in safe-alert.js on next online load)
-    localStorage.setItem('safe_pending_register', '1');
-    btn.textContent = 'Saved on your device — will sync when online';
+  const out = { role: ROLES[roleCode], department: deptCode === 'Others' ? OTHERS_PREFIX + deptOther : DEPTS[deptCode] };
+  if (requireContact) {
+    const contact = $('inp-contact').value.trim();
+    if (!contact) return showError('Please enter your contact number.', 'contact');
+    if (!/^(0?9\d{9}|639\d{9})$/.test(contact.replace(/\D/g, '')))   // 0917…, 917…, +63917…, spaces/dashes
+      return showError('Please enter a valid PH mobile number (e.g. 0917 123 4567).', 'contact');
+    out.contact_number = contact;
   }
-  setTimeout(() => window.location.href = 'home.html', 1000);
+  if (!selectedFloorValue) return showError('Please select your floor.', 'floor');
+  out.floor = selectedFloorValue;
+  return out;
+}
+function needConsent() {
+  if ($('inp-consent').checked) return true;
+  showError('Please agree to the Data Privacy Notice to continue.', 'consent'); return false;
+}
+const ERR_FIELD = { invalid_code: 'code', id_taken: 'id', invalid_id: 'id', consent_required: 'consent' };
+const savedToken = () => localStorage.getItem(DeviceToken.KEY) || undefined;
+
+async function saveProfile() {
+  clearErrors();
+  const btn = $('btn-save');
+  if (btn.disabled) return;
+
+  if (FLOW === 'code') {
+    const code = $('inp-code').value.replace(/[^A-Z0-9]/gi, '');
+    if (code.length !== 8) return showError('Enter the 8-character code printed on your card.', 'code');
+    const f = collectFields(false); if (!f) return;
+    if (!needConsent()) return;
+    btn.disabled = true;
+    const r = await API.send('POST', '/pwa/auth/claim', { code, consent: true, ...f, device_token: savedToken() });
+    if (r.ok) return finishEnrollment(r.data, 'Enrolled');
+    btn.disabled = false;
+    if (r.status === 0) return showError('No connection. Enrolling for the first time needs internet.');
+    return showError(r.data.message || 'Could not enroll. Please check the code.', ERR_FIELD[r.data.code]);
+  }
+
+  if (FLOW === 'google') {
+    const id = $('inp-id').value.trim();
+    if (!/^[A-Za-z0-9-]{4,32}$/.test(id)) return showError('Enter your Student / Employee ID (letters, numbers and dashes only).', 'id');
+    const f = collectFields(true); if (!f) return;
+    if (!needConsent()) return;
+    btn.disabled = true;
+    const r = await API.send('POST', '/pwa/auth/google', { credential: googleCredential, student_id: id, consent: true, ...f, device_token: savedToken() });
+    if (r.ok) return finishEnrollment(r.data, 'Signed in');
+    btn.disabled = false;
+    if (r.data.code === 'invalid_token') { showAuthScreen(); return authError('Your Google sign-in expired. Please sign in again.'); }
+    if (r.status === 0) return showError('No connection. Signing in for the first time needs internet.');
+    return showError(r.data.message || 'Could not finish signing in.', ERR_FIELD[r.data.code]);
+  }
+
+  if (FLOW === 'edit') {
+    const p = Profile.get();
+    const f = collectFields(p.auth_method !== 'code'); if (!f) return;
+    btn.disabled = true;
+    const r = await API.send('POST', '/pwa/register', { ...f, device_token: DeviceToken.get() });
+    if (r.status === 401) { RegistrationGuard.handleRemoved(); return; }
+    if (r.ok) {
+      Profile.set(r.data.profile || { ...p, ...f });
+      localStorage.removeItem('safe_pending_register');
+      $('btn-save-txt').textContent = 'Profile updated';
+    } else if (r.status === 0) {
+      // Offline: keep the edit on the phone and sync it later (safe-alert.js retries on load)
+      Profile.set({ ...p, ...f });
+      localStorage.setItem('safe_pending_register', '1');
+      $('btn-save-txt').textContent = 'Saved on your device — will sync when online';
+    } else {
+      btn.disabled = false;
+      return showError(r.data.message || 'Could not update your profile.');
+    }
+    sessionStorage.removeItem('safe_edit');
+    setTimeout(() => window.location.href = 'home.html', 900);
+  }
 }
 
-setupSelectors();
-lucide.createIcons();
+// ── Boot ──
+(async function boot() {
+  lucide.createIcons();
+  if (EDIT_MODE) { showForm('edit'); return; }
+  if (Profile.exists()) return;          // redirecting to Home
+  showAuthScreen();
+  const mode = await API.send('GET', '/pwa/auth/mode');
+  if (mode.status === 0) { authError('No connection. Signing in for the first time needs internet.'); return; }
+  if (mode.data.google) {
+    ['gsi-btn', 'gsi-label', 'or-divider'].forEach(id => $(id).hidden = false);
+    loadGoogle(mode.data.google);
+  } else {
+    $('sso-off-note').hidden = false;
+  }
+})();
 </script>
 </body>
 </html>

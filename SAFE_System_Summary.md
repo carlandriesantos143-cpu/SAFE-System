@@ -96,7 +96,9 @@ Two main files:
 **Database: SQLite (`safe_data.db` at repo root).** Tables: `sensor_readings` (timestamped
 X/Y/Z + mode), `earthquake_events` (peaks + duration), `audit_log` (admin/PII-access trail),
 and `settings` (key-value store holding occupants `occupant_*`, headcount `headcount_*`,
-device tokens `devtoken_*`, admin sessions `session_*`, FCM tokens, admin creds, config).
+device tokens `devtoken_*`, admin sessions `session_*`, FCM tokens, admin creds, config, plus the
+enrollment keys: `auth_mode`, single-use access codes `claim_<hmac>` and pseudonymous Google links
+`guser_<hmac>`; see §9).
 
 ## 7. Admin Dashboard (desktop, `dashboard/`)
 
@@ -115,12 +117,53 @@ from DRRMO); the server's 401/403 is the real control.
 ## 8. Occupant PWA — "SAFE Alert" (mobile, `safe-alert/`)
 
 Installable web app (10 pages) at `safe-system.site/safe-alert/`. Flow:
-**Register** (name, ID, contact #, role, department, floor — with a **privacy notice + consent**,
-saved to the server) → **Home** → on a quake, **auto-navigates to the Alert page** (or via FCM
-push) → occupant taps **"I Am Safe"** or **"I Need Help"** → reflected in the admin headcount.
+**Sign in** (verified enrollment, see below) → **Home** → on a quake, **auto-navigates to the Alert page**
+(or via FCM push) → occupant taps **"I Am Safe"** or **"I Need Help"** → reflected in the admin headcount.
 Also has **Drill** mode, **Emergency** hotlines, **History**, **All Clear** (calm confirmation),
-and **"Delete my data"** self-erasure (Home). Uses a service worker for background push even when
-the app is closed.
+and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v14`) for background
+push even when the app is closed.
+
+**Sign-in screen (`register.html`).** There is no open registration: nobody can type a name or ID to
+create or take over a profile. The page asks the server which options are on (`GET /api/pwa/auth/mode`):
+- **"Sign in with OLFU Google"** (shown only when `auth_mode` is `defense` or `production`; in `study`
+  mode the page does not even load Google's script). The name comes from the Google account and is
+  read-only. On the first sign-in the occupant links a Student / Employee ID once, plus contact number,
+  role, department and floor, and accepts the privacy notice.
+- **"Use Visitor Access Code"**: the occupant types the single-use `XXXX-XXXX` code from a printed card
+  (survey) or from the Building Safety Officer. The alias and ID come from the server; the phone only
+  supplies role, department and floor. No name, ID number, email or phone number is asked on this path.
+
+**Header avatar.** Every inner page shows a circular avatar (initials) next to the theme toggle. Its menu
+shows the verified name, ID and how the account was verified, plus **Edit Profile** and **Log out**.
+- **Edit Profile** reuses `register.html` in edit mode. Name and ID are locked; role, department, floor
+  (and contact number, except for access-code accounts) can be changed. Offline edits are kept on the
+  phone and synced later.
+- **Log out** unbinds this phone on the server (`POST /api/pwa/auth/logout`) and clears it locally. The
+  profile stays on the server (unlike "Delete my data"); an access code is released so the same card can
+  sign in again.
+- **Self-erasure (RA 10173 right to erasure)** sits at the bottom of Edit Profile, below Save Changes /
+  Cancel, as a quiet "Unlink Device & Erase My Profile" link under **Account & data management**, so it is
+  not confused with Log out. It opens a two-step dialog ("Remove profile from Saint Benedict Hall?",
+  default focus on **Keep My Profile**, destructive **Yes, Delete Everything**). Only after the server
+  confirms does the phone clear its SAFE storage, unsubscribe push, show "Your profile has been removed."
+  and return to the sign-in screen; offline, nothing is deleted and the dialog says so.
+
+**Roles and departments (5 roles, dependent dropdowns).** Same taxonomy in the PWA, the dashboard and the
+server (`server/occupant-taxonomy.js`), which also validates every submission:
+
+| Role | Department options |
+|---|---|
+| Student | CCS, CRT, CPT, Others |
+| Faculty / Teaching Staff | CCS, CRT, CPT, Others |
+| Non-Teaching Staff / Administrative | locked to Administrative / Non-Teaching Office |
+| Security / Maintenance | locked to Security / Maintenance Department |
+| Visitor / Guest | locked to Others |
+
+Choosing **Others** (or the Visitor / Guest role) reveals a text box pre-filled with "Visitor / Guest",
+focused and selected so one keystroke replaces it. It is stored as `Others: <text>`.
+
+**Dark mode.** Inputs, selects and open option lists use one dark surface (`#0F172A`, locked fields
+`#1E293B`) with `#F8FAFC` text, including disabled (locked) selects and browser autofill.
 
 ## 9. Security & Privacy (implemented)
 
@@ -132,7 +175,7 @@ This layer sits on top of the core system. All of it is live in the code.
 |---|---|---|---|
 | 1 | **Super Admin** (IT) | technical settings, restart/calibrate/wifi, user management, audit log, retention purge, view everything | — |
 | 2 | **Building / DRRMO Admin** | headcount + PII to respond, manage occupants/building/contacts, drill, all-clear, notify, telemetry | technical settings, restart firmware, manage users, audit log |
-| 3 | **End-User** (occupant) | register, mark self safe/help (device-token bound), see aggregate counts + own status, self-erase own data | any admin route; others' PII |
+| 3 | **End-User** (occupant) | enroll via OLFU Google SSO or a single-use access code, edit own non-identity fields, mark self safe/help (device-token bound), see aggregate counts + own status, log out, self-erase own data | any admin route; others' PII; changing own name or ID |
 
 Enforced **server-side** in `api.js` with a **deny-by-default gate** (`requiredRole`) over an
 **exact-match** public allow-list (`PUBLIC` + GET-only `PUBLIC_GET`). Passwords are **scrypt-hashed**
@@ -142,11 +185,56 @@ existing legacy admin login **auto-migrates to superadmin** on first login (no l
 **User Management GUI** (Settings, superadmin only): add / list / delete admin accounts, wired to
 `GET/POST /api/auth/users` (POST is create-only; an existing username returns 409), `PUT /api/auth/users/:username` (role change and password reset for other staff; guards: not own role or password, not last superadmin) and `DELETE /api/auth/users/:username` (guards: not self, not last superadmin). Self-service: `PUT /api/auth/profile/password` (both roles; current password verified server-side; 5 failed attempts per 15 min per account returns 429; other sessions are signed out). `POST /api/auth/change` is retired (410).
 
+**Occupant enrollment and identity verification (fixes Student ID hijacking).**
+Before this change, `POST /api/pwa/register` accepted a typed Student ID and moved that ID to the
+calling phone, so typing someone else's ID silently took over their profile and headcount identity.
+Now a device token is bound only after identity is proven, and only by the server:
+
+| Mode (`auth_mode` in `settings`) | Google SSO | Access codes | Use |
+|---|---|---|---|
+| `study` (default; also used if the value is missing or invalid) | refused server-side (403) | yes | live survey: no real PII (RDIC/IERC Option A) |
+| `defense` | yes (researcher accounts) | yes | panel demonstration |
+| `production` | yes | officer-issued | real deployment |
+
+Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the server with
+`node server/set-auth-mode.js <mode>`. No restart is needed.
+
+- **`POST /api/pwa/auth/google`**: verifies the Google ID token signature, audience (`GOOGLE_CLIENT_ID`)
+  and expiry (`google-auth-library`, with a built-in RS256 fallback so a missing package cannot stop the
+  server), then requires `email_verified`, and both `hd` and the email domain to be on the `GOOGLE_ALLOWED_HD`
+  allow-list (exact match: `fatima.edu.ph`, `student.fatima.edu.ph`); personal (no `hd`) or
+  other-domain accounts get 403 `domain_not_allowed`. A Google account links one Student / Employee ID
+  once; an ID already linked to another verified account returns 409 `id_taken`, and `SAFE-*` demo IDs
+  cannot be linked. Stored: name from Google and an HMAC of the Google subject ID (`guser_<hmac>`); the
+  email address is not stored. A verified owner replaces an unverified legacy registration of the same ID.
+- **`POST /api/pwa/auth/claim`**: single-use access codes (`XXXX-XXXX`, ~39 bits, no look-alike
+  characters). Only an HMAC keyed with `CLAIM_PEPPER` is stored (`claim_<hmac>`). A code already in use
+  returns 409 on any other phone. 100 demo codes for Tester 01 to Tester 100 come from
+  `node seed_occupants.js` (prints `visitor_cards.csv` + `visitor_cards.html`, both git-ignored);
+  a Building Safety Officer issues one per occupant from **Manage → Add Occupant** (`POST /api/pwa/occupant`,
+  code shown once).
+- **`POST /api/pwa/register`** is now **edit-only**: identity comes from the caller's bound device token;
+  a changed name or ID returns 403 `identity_locked`; it cannot create an occupant or move an ID.
+- **`POST /api/pwa/auth/logout`** unbinds the caller's device token.
+- One occupant = one phone: binding a new phone revokes the previous token. Admin removal also revokes
+  the occupant's access code and Google link; self-erasure releases the code and deletes the Google link.
+- Every enrollment event is written to `audit_log` (`pwa.claim`, `pwa.claim.fail`,
+  `pwa.claim.reuse-blocked`, `pwa.sso`, `pwa.sso.fail`, `pwa.sso.domain-rejected`, `pwa.sso.id-conflict`,
+  `pwa.edit.identity-blocked`, `pwa.logout`, `occupant_self_erasure`, `auth.mode`, `occupant.add+code`).
+- Residual risk: on the first Google sign-in the linked Student / Employee ID is still declared by the
+  user. It is single-claim, tied to a verified OLFU account and audited, and disputes go to the Building
+  Safety Officer (remove the occupant to unlink).
+- `server/.env` needs `GOOGLE_CLIENT_ID`, `GOOGLE_ALLOWED_HD=fatima.edu.ph,student.fatima.edu.ph` and `CLAIM_PEPPER` (same value
+  on the PC and the VM, or printed codes stop matching).
+
 **Data Privacy Act (RA 10173) compliance:**
-- **Consent + notice** at registration (`register.html`): a Data Privacy Notice card + required
-  consent checkbox; the register payload records `consent` + `consent_ts` (lawful-basis evidence).
-- **Right to erasure** (`home.html` → `POST /api/pwa/forget`, device-token authed): wipes the
-  occupant's profile, headcount, and token mapping server-side + clears the device.
+- **Consent + notice** at enrollment (`register.html`): a Data Privacy Notice whose first sentence states
+  exactly what that path collects (access code: alias, role, department, floor only; Google: name, ID,
+  contact, role, department, floor, no email) + required consent checkbox; the server records `consent`
+  and its own `consent_ts` timestamp (lawful-basis evidence).
+- **Right to erasure** (Edit Profile → `POST /api/pwa/forget`, device-token authed): wipes the
+  occupant's profile, headcount, device links, Google link and this phone's FCM push token server-side,
+  releases any access code, logs `occupant_self_erasure` in `audit_log`, and clears the device.
 - **Storage limitation** — `purgeRetention()` auto-deletes headcount PII after **24 h**, raw
   `sensor_readings` after **30 d**, `earthquake_events` after **365 d** (on boot + every 6 h +
   manual `POST /api/admin/purge`). All-clear also wipes headcount immediately.
@@ -157,7 +245,8 @@ existing legacy admin login **auto-migrates to superadmin** on first login (no l
 **PWA PII protection (data minimization):** `/api/pwa/status` is PII-free; the occupant view shows
 only aggregate counts + the caller's own status. Personal contact details are visible only to
 DRRMO/building responders, never occupant-to-occupant. Headcount identity is derived from the
-registered **device token**, so one occupant cannot mark another person safe (no spoofing).
+registered **device token**, so one occupant cannot mark another person safe, and that token is issued
+only after Google SSO or a single-use access code (no ID typing, no profile takeover).
 
 **MQTT input validation** (`mqtt-client.js`): before any DB write or FCM, axis values must be finite
 and within ±200 m/s²; `safe/alert/event` must be valid JSON with in-range numeric peaks + duration
@@ -178,6 +267,10 @@ httpOnly-cookie hardening, and availability/SPOF mitigations (UPS, on-site fallb
   files (HTML/CSS/PWA) take effect immediately; **`server/api.js` and `server/mqtt-client.js` need
   `pm2 restart all`.** The VM has a read-only SSH deploy key to GitHub for the pull.
 - Local Git remote: `github.com/<owner>/SAFE-System.git`, branch `main`.
+- **Enrollment patch (Oct 2026):** after `git pull` on the VM, run `npm install` (adds
+  `google-auth-library`) and add `GOOGLE_CLIENT_ID`, `GOOGLE_ALLOWED_HD`, `CLAIM_PEPPER` to `server/.env`
+  (copy `CLAIM_PEPPER` from the PC), then `pm2 restart all`. Run `node seed_occupants.js` on the machine
+  whose database the survey uses, since the codes are stored there.
 
 ## 11. End-to-end: what happens during an earthquake
 

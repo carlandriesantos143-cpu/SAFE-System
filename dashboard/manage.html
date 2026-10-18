@@ -360,6 +360,23 @@
   </div>
 </div>
 
+<!-- Access Code Issued (shown once) -->
+<div class="modal-overlay" id="code-issued-modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ci-title">
+    <div class="modal-title" id="ci-title">Access Code Issued</div>
+    <div style="font-size:13px;line-height:1.5;color:#334155;">
+      Give this single-use code to <strong id="ci-name">—</strong> (<span id="ci-id" style="font-family:var(--mono,monospace);">—</span>).
+      They enter it in SAFE Alert under <strong>Use Visitor Access Code</strong> to link their phone.
+    </div>
+    <div id="ci-code" style="margin:16px 0;padding:16px;border:1px dashed #94A3B8;border-radius:8px;text-align:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:28px;font-weight:700;letter-spacing:.12em;color:#0F172A;background:#F8FAFC;">—</div>
+    <div style="font-size:12px;line-height:1.5;color:#B45309;">This code is shown only once and is not stored in readable form. If it is lost, remove the occupant and add them again to issue a new code.</div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="ci-copy">Copy code</button>
+      <button type="button" class="btn btn-primary" onclick="document.getElementById('code-issued-modal').classList.remove('show')">Done</button>
+    </div>
+  </div>
+</div>
+
 <!-- Add Occupant Modal -->
 <div class="modal-overlay" id="add-occupant-modal">
   <div class="modal">
@@ -392,7 +409,7 @@
       <div class="field-error" id="add-dept-err" role="alert"></div>
     </div>
     <div class="field">
-      <label>Floor</label>
+      <label for="add-floor">Floor *</label>
       <select id="add-floor" style="width:100%;height:38px;padding:0 10px;background:#F8FAFC;color:#0F172A;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;">
         <option value="">Select floor...</option>
         <option value="Ground Floor">Ground Floor</option>
@@ -820,7 +837,7 @@ function occChangePage(dir) {
 
 async function deleteOccupant(id, btn) {
   if (!id) return;
-  if (!confirm(`Remove occupant ${id}? They will need to re-register.`)) return;
+  if (!confirm(`Remove occupant ${id}?\n\nTheir phone is signed out and any access code issued to them stops working. They will need to sign in again (or receive a new code).`)) return;
   return withBusy(btn, async () => {
     const res = await fetch(`${API}/pwa/occupant/${encodeURIComponent(id)}`, {
       method: 'DELETE',
@@ -1063,8 +1080,8 @@ function exportHeadcountCSV(){
 }
 
 // ── Roles/Departments + Manual Add Occupant (Feature G) ──
-/* Demographic Profile taxonomy. MUST stay identical to safe-alert/register.html (ROLES, DEPTS, ROLE_DEPTS)
-   and to GET /api/pwa/roles + /api/pwa/departments. Records store the readable LABELS, never the codes,
+/* Demographic Profile taxonomy. MUST stay identical to safe-alert/register.html (ROLES, DEPTS, ROLE_DEPTS),
+   server/occupant-taxonomy.js and GET /api/pwa/roles + /api/pwa/departments. Records store the readable LABELS, never the codes,
    so the table, filters and CSV export show formal names. Defined here (not fetched) so the filters and
    the Add form are correct even before the server is restarted. */
 const OCC_ROLES = {
@@ -1072,6 +1089,7 @@ const OCC_ROLES = {
   Faculty:             'Faculty / Teaching Staff',
   AdminStaff:          'Non-Teaching Staff / Administrative',
   SecurityMaintenance: 'Security / Maintenance',
+  Visitor:             'Visitor / Guest',
 };
 const OCC_DEPTS = {
   CCS:          'College of Computer Studies (CCS)',
@@ -1086,8 +1104,10 @@ const OCC_ROLE_DEPTS = {
   Faculty:             ['CCS', 'CRT', 'CPT', 'Others'],
   AdminStaff:          ['AdminOffice'],
   SecurityMaintenance: ['SecurityDept'],
+  Visitor:             ['Others'],
 };
 const OCC_OTHERS_PREFIX = 'Others: ';
+const OCC_OTHERS_DEFAULT = 'Visitor / Guest';
 
 function loadRolesDepts() {
   // Filters match on the stored label, so their option values are the labels
@@ -1105,13 +1125,19 @@ function addFieldErr(id, msg) {
   if (e) e.textContent = msg || '';
   if (el) { el.classList.toggle('is-invalid', !!msg); el.setAttribute('aria-invalid', msg ? 'true' : 'false'); }
 }
-function syncAddOther() {
+// "Others": reveal the text box, pre-fill "Visitor / Guest" and select it (one keystroke replaces it)
+function syncAddOther(fromUser) {
   const show = document.getElementById('add-dept').value === 'Others';
+  const inp = document.getElementById('add-dept-other');
   document.getElementById('add-dept-other-wrap').hidden = !show;
-  if (!show) { document.getElementById('add-dept-other').value = ''; addFieldErr('add-dept-other', ''); }
+  if (!show) { inp.value = ''; addFieldErr('add-dept-other', ''); return; }
+  if (fromUser) {
+    if (!inp.value.trim()) inp.value = OCC_OTHERS_DEFAULT;
+    requestAnimationFrame(() => { inp.focus(); inp.select(); });
+  }
 }
 // Dependent dropdown: rebuild Department for the chosen Role (same behaviour as the PWA form)
-function applyAddRole() {
+function applyAddRole(fromUser) {
   const roleSel = document.getElementById('add-role'), deptSel = document.getElementById('add-dept');
   const note = document.getElementById('add-dept-note');
   const role = roleSel.value, allowed = OCC_ROLE_DEPTS[role] || [], prev = deptSel.value;
@@ -1123,12 +1149,14 @@ function applyAddRole() {
   deptSel.value = locked ? allowed[0] : (allowed.includes(prev) ? prev : '');
   deptSel.disabled = !role || locked;
   note.hidden = !locked;
-  note.textContent = locked ? `Set automatically for ${OCC_ROLES[role]}.` : '';
+  note.textContent = !locked ? '' : (allowed[0] === 'Others'
+    ? `Set automatically for ${OCC_ROLES[role]}. Describe the visit or affiliation below.`
+    : `Set automatically for ${OCC_ROLES[role]}.`);
   if (locked) addFieldErr('add-dept', '');
-  syncAddOther();
+  syncAddOther(fromUser);
 }
-document.getElementById('add-role').addEventListener('change', () => { addFieldErr('add-role', ''); applyAddRole(); });
-document.getElementById('add-dept').addEventListener('change', () => { addFieldErr('add-dept', ''); syncAddOther(); });
+document.getElementById('add-role').addEventListener('change', () => { addFieldErr('add-role', ''); applyAddRole(true); });
+document.getElementById('add-dept').addEventListener('change', () => { addFieldErr('add-dept', ''); syncAddOther(true); });
 document.getElementById('add-dept-other').addEventListener('input', () => addFieldErr('add-dept-other', ''));
 
 function openAddOccupant() {
@@ -1150,20 +1178,40 @@ async function saveOccupantNow() {
   const deptOther = document.getElementById('add-dept-other').value.replace(/\s+/g, ' ').trim();
   const floor   = document.getElementById('add-floor').value;
   if (!name || !id) { showToast('Full Name and ID are required', false); return false; }
+  if (!/^[A-Za-z0-9-]{3,32}$/.test(id)) { showToast('ID may use letters, numbers and dashes only', false); return false; }
   // Same rules as the PWA register form
   if (!OCC_ROLES[roleCode]) { addFieldErr('add-role', 'Select a role.'); document.getElementById('add-role').focus(); return false; }
   if (!(OCC_ROLE_DEPTS[roleCode] || []).includes(deptCode)) { addFieldErr('add-dept', 'Select a department.'); document.getElementById('add-dept').focus(); return false; }
   if (deptCode === 'Others' && deptOther.length < 2) { addFieldErr('add-dept-other', 'Please specify the department.'); document.getElementById('add-dept-other').focus(); return false; }
+  if (!floor) { showToast('Select the occupant\'s floor', false); document.getElementById('add-floor').focus(); return false; }
   const role = OCC_ROLES[roleCode];
   const dept = deptCode === 'Others' ? OCC_OTHERS_PREFIX + deptOther : OCC_DEPTS[deptCode];
-  const res = await fetch(`${API}/pwa/register`, {
+  // Officer-issued enrollment: the server creates the record and returns a single-use access code ONCE.
+  // The occupant enters it in SAFE Alert ("Use Visitor Access Code") to link their phone.
+  const res = await fetch(`${API}/pwa/occupant`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name, student_id: id, contact_number: contact, role, department: dept, floor, building: 'Saint Benedict Hall' })
+    body: JSON.stringify({ name, student_id: id, contact_number: contact, role, department: dept, floor })
   }).then(r => r.json()).catch(() => null);
-  if (res?.success) { showToast(`✓ Added ${name}`); closeAddOccupant(); await loadOccupants(); return true; }
+  if (res?.success) {
+    closeAddOccupant(); await loadOccupants();
+    showIssuedCode(name, res.student_id || id, res.access_code);
+    return true;
+  }
   showToast(`✗ Could not add occupant${res && res.message ? ' — ' + res.message : ''}`, false); return false;
 }
+function showIssuedCode(name, id, code) {
+  document.getElementById('ci-name').textContent = name;
+  document.getElementById('ci-id').textContent = id;
+  document.getElementById('ci-code').textContent = code || '—';
+  document.getElementById('code-issued-modal').classList.add('show');
+  showToast(`✓ Added ${name}`);
+}
+document.getElementById('ci-copy').addEventListener('click', async () => {
+  const code = document.getElementById('ci-code').textContent;
+  try { await navigator.clipboard.writeText(code); showToast('✓ Code copied'); }
+  catch (e) { showToast('Copy not available, write the code down', false); }
+});
 // Modals: Esc or a click on the dimmed backdrop closes them
 ['contact-modal', 'add-occupant-modal'].forEach(id => {
   const m = document.getElementById(id);

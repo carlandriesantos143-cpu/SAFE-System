@@ -67,20 +67,21 @@ const Theme = {
     btn.type = 'button';
     btn.onclick = () => this.toggle();
     const nodeBadge = document.getElementById('node-badge');
+    const wrap = document.createElement('div');
+    wrap.className = 'hdr-actions';
     if (nodeBadge && nodeBadge.parentElement) {
       // group the toggle next to the node badge on the right (don't let space-between spread it)
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'display:flex;align-items:center;gap:8px;';
       nodeBadge.parentElement.insertBefore(wrap, nodeBadge);
       wrap.appendChild(nodeBadge);
-      wrap.appendChild(btn);
     } else {
       const hdr = document.querySelector('.page-header');
       if (!hdr) return;
-      btn.classList.add('abs');
-      hdr.appendChild(btn);
+      wrap.classList.add('abs');
+      hdr.appendChild(wrap);
     }
+    wrap.appendChild(btn);
     this._syncButtons(this.get());
+    if (typeof Avatar !== 'undefined') Avatar.inject(wrap);
   },
 };
 Theme.apply();
@@ -130,7 +131,7 @@ const FCMStore = {
 };
 
 // ── Device token (occupant auth for /pwa/safe|help) ──────────
-// Generated once per device, registered with the server at /pwa/register,
+// Issued by the server when the phone enrolls (Google SSO or access code: /pwa/auth/*),
 // and sent on every safe/help so the server rejects unregistered spoofers.
 const DeviceToken = {
   KEY: 'safe_device_token',
@@ -209,6 +210,124 @@ const API = {
   },
 };
 
+// API.send: like post/get but never hides WHY a call failed.
+// → { ok, status, data } ; status 0 = no connection (server unreachable)
+API.send = async function (method, path, body) {
+  try {
+    const res = await fetch(`${SAFE_CONFIG.API}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    let data = null; try { data = await res.json(); } catch (e) {}
+    return { ok: res.ok && !!(data && data.success !== false), status: res.status, data: data || {} };
+  } catch (e) {
+    console.warn('[API]', method, path, e.message);
+    return { ok: false, status: 0, data: {} };
+  }
+};
+
+// ── Local identity (this phone) ──────────────────────────────
+// One place that forgets who this phone belongs to (logout, self-erasure, admin removal).
+function clearLocalIdentity() {
+  try {
+    Profile.clear();
+    localStorage.removeItem(DeviceToken.KEY);
+    localStorage.removeItem('safe_confirmed_event');
+    localStorage.removeItem('safe_pending_register');
+    localStorage.removeItem('safe_pending_status');
+    localStorage.removeItem('safe_fcm_token');   // re-sent by initFCM after the next sign-in
+    sessionStorage.clear();
+  } catch (e) {}
+}
+// Full local wipe for self-erasure: every SAFE key on this phone except display preferences
+// (theme, dismissed install banner), plus the whole session store.
+function eraseLocalEverything() {
+  const KEEP = ['safe_theme', 'safeInstallDismissed'];
+  try {
+    Object.keys(localStorage).filter(k => !KEEP.includes(k)).forEach(k => localStorage.removeItem(k));
+    sessionStorage.clear();
+  } catch (e) {}
+}
+// Stop this browser's push subscription (the server also drops the FCM token on erasure)
+async function unsubscribePush() {
+  try {
+    if (!('serviceWorker' in navigator)) return;
+    const reg = await Promise.race([navigator.serviceWorker.getRegistration('/'), new Promise(r => setTimeout(r, 1500))]);
+    const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
+    if (sub) await sub.unsubscribe();
+  } catch (e) {}
+}
+// Fields the occupant may edit (POST /pwa/register is edit-only; name + ID are server-owned)
+function editablePayload(p) {
+  const out = { role: p.role, department: p.department, floor: p.floor, device_token: DeviceToken.get() };
+  if (p.auth_method !== 'code' && p.contact_number) out.contact_number = p.contact_number;
+  return out;
+}
+const AUTH_LABEL = { google: 'Verified · OLFU Google', code: 'Visitor Access Code', legacy: 'Unverified (older registration)' };
+
+// ── Avatar + account menu (header) ───────────────────────────
+const Avatar = {
+  SKIP: /register\.html$|alert\.html|drill\.html|allclear\.html|index\.html$|safe-alert\/$/,
+  initials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    const last = parts.length > 1 ? parts[parts.length - 1] : '';
+    return ((parts[0][0] || '') + (/^\d+$/.test(last) ? last.slice(-2) : (last[0] || ''))).toUpperCase();
+  },
+  inject(wrap) {
+    const p = Profile.get();
+    if (!p || this.SKIP.test(location.pathname) || document.getElementById('avatar-btn')) return;
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const box = document.createElement('div');
+    box.className = 'avatar-wrap';
+    box.innerHTML = `
+      <button type="button" class="avatar-btn" id="avatar-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="avatar-menu"
+        aria-label="Account menu for ${esc(p.name)}">${esc(this.initials(p.name))}</button>
+      <div class="avatar-menu" id="avatar-menu" role="menu" hidden>
+        <div class="am-head">
+          <div class="am-name">${esc(p.name)}</div>
+          <div class="am-sub">${esc(p.student_id)}</div>
+          <div class="am-chip ${p.auth_method === 'google' ? 'ok' : ''}">${esc(AUTH_LABEL[p.auth_method] || AUTH_LABEL.legacy)}</div>
+        </div>
+        <button type="button" class="am-item" role="menuitem" data-act="edit">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit Profile</button>
+        <button type="button" class="am-item danger" role="menuitem" data-act="logout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Log out</button>
+      </div>`;
+    wrap.appendChild(box);
+    const btn = box.querySelector('#avatar-btn'), menu = box.querySelector('#avatar-menu');
+    const items = () => [...menu.querySelectorAll('.am-item')];
+    const open = v => {
+      menu.hidden = !v; btn.setAttribute('aria-expanded', String(v));
+      if (v) items()[0].focus();
+    };
+    btn.addEventListener('click', e => { e.stopPropagation(); open(menu.hidden); });
+    document.addEventListener('click', e => { if (!box.contains(e.target)) open(false); });
+    menu.addEventListener('keydown', e => {
+      const list = items(), i = list.indexOf(document.activeElement);
+      if (e.key === 'Escape') { open(false); btn.focus(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+      else if (e.key === 'ArrowUp')   { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+    });
+    menu.addEventListener('click', e => {
+      const act = e.target.closest('.am-item')?.dataset.act;
+      if (act === 'edit') { open(false); sessionStorage.setItem('safe_edit', '1'); Nav.go('register'); }
+      if (act === 'logout') { open(false); signOut(); }
+    });
+  },
+};
+
+// Log out = unbind THIS phone on the server (POST /pwa/auth/logout), then forget it locally.
+// The profile stays on the server; full erasure lives in Edit Profile → Account & data management.
+async function signOut() {
+  if (!confirm('Log out of SAFE Alert on this phone?\n\nThis phone will not count in the emergency headcount until you sign in again.')) return;
+  const r = await API.send('POST', '/pwa/auth/logout', { device_token: DeviceToken.get() });
+  RegistrationGuard.stop();
+  clearLocalIdentity();
+  window.location.href = 'register.html?loggedout=' + (r.ok ? '1' : 'offline');
+}
+
 // ── System status polling ────────────────────────────────────
 const StatusPoller = {
   _timer:    null,
@@ -283,14 +402,7 @@ const RegistrationGuard = {
   },
   handleRemoved() {
     this.stop();
-    try {
-      Profile.clear();
-      localStorage.removeItem(DeviceToken.KEY);
-      localStorage.removeItem('safe_confirmed_event');
-      localStorage.removeItem('safe_pending_register');
-      localStorage.removeItem('safe_fcm_token');
-      sessionStorage.clear();
-    } catch (e) {}
+    clearLocalIdentity();
     if (!/register\.html$/.test(location.pathname)) {
       window.location.href = 'register.html?removed=1';
     }
@@ -410,7 +522,7 @@ window.addEventListener('load', () => {
     // Retry a registration that was saved offline (see register.html)
     if (localStorage.getItem('safe_pending_register') === '1' && typeof Profile !== 'undefined') {
       const p = Profile.get();
-      if (p) API.post('/pwa/register', { ...p, device_token: DeviceToken.get() }).then(r => {
+      if (p) API.post('/pwa/register', editablePayload(p)).then(r => {
         if (r && r.success) {
           if (r.device_token) DeviceToken.set(r.device_token);
           localStorage.removeItem('safe_pending_register');
@@ -442,7 +554,7 @@ async function submitIAmSafe(isDrill = false) {
   if (!res || !res.success) {
     if (localStorage.getItem('safe_pending_register')) {
       // Offline registration not yet synced — sync it, then retry once.
-      const reg = await API.post('/pwa/register', { ...profile, device_token: DeviceToken.get() });
+      const reg = await API.post('/pwa/register', editablePayload(profile));
       if (reg && reg.device_token) { DeviceToken.set(reg.device_token); localStorage.removeItem('safe_pending_register'); }
       res = await API.post('/pwa/safe', body);
     } else {
@@ -519,7 +631,7 @@ async function submitNeedHelp() {
   let res = await API.post('/pwa/help', body);
   if (!res || !res.success) {
     if (localStorage.getItem('safe_pending_register')) {
-      const reg = await API.post('/pwa/register', { ...profile, device_token: DeviceToken.get() });
+      const reg = await API.post('/pwa/register', editablePayload(profile));
       if (reg && reg.device_token) { DeviceToken.set(reg.device_token); localStorage.removeItem('safe_pending_register'); }
       res = await API.post('/pwa/help', body);
     } else {
