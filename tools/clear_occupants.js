@@ -13,20 +13,21 @@
      3. Prints the counts before and after so you can confirm occupants = 0.
 
    Usage (from C:\SAFE, on Windows):
-     node clear_occupants.js            → shows counts and asks you to type YES
-     node clear_occupants.js --yes      → no prompt
+     node tools/clear_occupants.js            → shows counts and asks you to type YES
+     node tools/clear_occupants.js --yes      → no prompt
    Tip: stop the local API server first (Ctrl+C) for the cleanest run.
    ════════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const REPO = path.resolve(__dirname, '..');
 const readline = require('readline');
 let sqlite3;
 try { sqlite3 = require('sqlite3'); }
 catch (e) { console.error('sqlite3 is not installed. Run: npm install'); process.exit(1); }
 
-const DB_PATH = path.join(__dirname, 'safe_data.db');
-const BACKUP_DIR = path.join(__dirname, 'backups');
+const DB_PATH = path.join(REPO, 'safe_data.db');
+const BACKUP_DIR = path.join(REPO, 'backups');
 const PATTERNS = ['occupant_%', 'headcount_%', 'devtoken_%'];
 
 const db = new sqlite3.Database(DB_PATH, sqlite3.OPEN_READWRITE, err => {

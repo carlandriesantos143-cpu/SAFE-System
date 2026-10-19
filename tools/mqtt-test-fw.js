@@ -1,11 +1,12 @@
-// server/mqtt-test-fw.js — test the ESP32 FIRMWARE's MQTT credential (from config.h)
+// tools/mqtt-test-fw.js — test the ESP32 FIRMWARE's MQTT credential (from config.h)
 // against HiveMQ, to see if ANY credential still works on the cluster.
-// Run:  node server/mqtt-test-fw.js       (secrets stay hidden)
+// Run:  node tools/mqtt-test-fw.js       (secrets stay hidden)
 const fs = require('fs');
 const path = require('path');
+const REPO = path.resolve(__dirname, '..');
 const mqtt = require('mqtt');
 
-const cfg = fs.readFileSync(path.join(__dirname, '..', 'firmware', 'include', 'config.h'), 'utf8');
+const cfg = fs.readFileSync(path.join(REPO, 'firmware', 'include', 'config.h'), 'utf8');
 const g = (re) => { const m = cfg.match(re); return m ? m[1] : ''; };
 const host = g(/#define\s+MQTT_BROKER_IP\s+"([^"]*)"/);
 const port = g(/#define\s+MQTT_BROKER_PORT\s+(\d+)/) || '8883';

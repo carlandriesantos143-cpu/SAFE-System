@@ -52,3 +52,15 @@ server/earthquake_events_backup_*.csv
 # Printed access codes (plaintext): print, distribute, then delete
 visitor_cards.csv
 visitor_cards.html
+
+# 8. Plaintext access-code cards (any name) and local SSH keys
+*_cards.html
+*_cards.csv
+*Survey_Cards*.html
+.ssh/
+
+# 9. Local-only: DB/code snapshots and unpublished manuscript, IERC and draft documents
+backups/
+docs/manuscript/
+docs/ierc/
+docs/drafts/

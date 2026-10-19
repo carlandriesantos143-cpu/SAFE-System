@@ -22,24 +22,25 @@
    Do NOT keep any list that links a respondent's name to a card number.
 
    Usage (from C:\SAFE):
-     node seed_occupants.js              → (re)create the 100 accounts + NEW codes (old cards stop working)
-     node seed_occupants.js --dry-run    → print what would be created, write nothing
-     node seed_occupants.js --remove     → delete the demo accounts, their codes, device links and headcount
+     node tools/seed_occupants.js              → (re)create the 100 accounts + NEW codes (old cards stop working)
+     node tools/seed_occupants.js --dry-run    → print what would be created, write nothing
+     node tools/seed_occupants.js --remove     → delete the demo accounts, their codes, device links and headcount
    CLAIM_PEPPER must be the same on the PC and the VM, or the printed codes will not match.
    ════════════════════════════════════════════════════════════════════════════ */
 'use strict';
 const path = require('path');
+const REPO = path.resolve(__dirname, '..');
 const fs   = require('fs');
-try { require('dotenv').config({ path: path.join(__dirname, 'server', '.env') }); } catch (e) {}
-const CODES = require('./server/access-codes');
-const TAX   = require('./server/occupant-taxonomy');
+try { require('dotenv').config({ path: path.join(REPO, 'server', '.env') }); } catch (e) {}
+const CODES = require('../server/access-codes');
+const TAX   = require('../server/occupant-taxonomy');
 let sqlite3;
 try { sqlite3 = require('sqlite3'); }
 catch (e) { console.error('sqlite3 is not installed. Run: npm install'); process.exit(1); }
 
-const DB_PATH  = process.env.SAFE_DB || path.join(__dirname, 'safe_data.db');
-const CSV_PATH  = path.join(__dirname, 'visitor_cards.csv');
-const HTML_PATH = path.join(__dirname, 'visitor_cards.html');
+const DB_PATH  = process.env.SAFE_DB || path.join(REPO, 'safe_data.db');
+const CSV_PATH  = path.join(REPO, 'visitor_cards.csv');
+const HTML_PATH = path.join(REPO, 'visitor_cards.html');
 const PEPPER   = process.env.CLAIM_PEPPER || '';
 const REGISTER_URL = process.env.SAFE_REGISTER_URL || 'https://safe-system.site/safe-alert/register.html';
 const args = process.argv.slice(2);
@@ -181,7 +182,7 @@ async function wipeDemo() {
     console.log(`  cards: ${CSV_PATH}`);
     console.log(`         ${HTML_PATH}  (open in a browser → Print)`);
     console.log(`  total registered occupants now: ${n}`);
-    console.log('Undo anytime with:  node seed_occupants.js --remove');
+    console.log('Undo anytime with:  node tools/seed_occupants.js --remove');
   } catch (e) {
     try { await run('ROLLBACK'); } catch (_) {}
     console.error('Seeding failed:', e.message);

@@ -210,7 +210,7 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
 - **`POST /api/pwa/auth/claim`**: single-use access codes (`XXXX-XXXX`, ~39 bits, no look-alike
   characters). Only an HMAC keyed with `CLAIM_PEPPER` is stored (`claim_<hmac>`). A code already in use
   returns 409 on any other phone. 100 demo codes for Tester 01 to Tester 100 come from
-  `node seed_occupants.js` (prints `visitor_cards.csv` + `visitor_cards.html`, both git-ignored);
+  `node tools/seed_occupants.js` (prints `visitor_cards.csv` + `visitor_cards.html`, both git-ignored);
   a Building Safety Officer issues one per occupant from **Manage → Add Occupant** (`POST /api/pwa/occupant`,
   code shown once).
 - **`POST /api/pwa/register`** is now **edit-only**: identity comes from the caller's bound device token;
@@ -269,7 +269,7 @@ httpOnly-cookie hardening, and availability/SPOF mitigations (UPS, on-site fallb
 - Local Git remote: `github.com/<owner>/SAFE-System.git`, branch `main`.
 - **Enrollment patch (Oct 2026):** after `git pull` on the VM, run `npm install` (adds
   `google-auth-library`) and add `GOOGLE_CLIENT_ID`, `GOOGLE_ALLOWED_HD`, `CLAIM_PEPPER` to `server/.env`
-  (copy `CLAIM_PEPPER` from the PC), then `pm2 restart all`. Run `node seed_occupants.js` on the machine
+  (copy `CLAIM_PEPPER` from the PC), then `pm2 restart all`. Run `node tools/seed_occupants.js` on the machine
   whose database the survey uses, since the codes are stored there.
 
 ## 11. End-to-end: what happens during an earthquake

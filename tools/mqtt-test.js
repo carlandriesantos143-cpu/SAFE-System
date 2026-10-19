@@ -1,6 +1,8 @@
-// server/mqtt-test.js — SAFE MQTT connection diagnostic (safe: hides secrets)
-// Run:  node server/mqtt-test.js
-require('dotenv').config({ path: require('path').join(__dirname, '.env') });
+// tools/mqtt-test.js — SAFE MQTT connection diagnostic (safe: hides secrets)
+// Run:  node tools/mqtt-test.js
+const path = require('path');
+const REPO = path.resolve(__dirname, '..');
+require('dotenv').config({ path: path.join(REPO, 'server', '.env') });
 const mqtt = require('mqtt');
 
 const URL  = process.env.MQTT_URL  || '';
