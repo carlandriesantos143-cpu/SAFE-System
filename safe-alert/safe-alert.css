@@ -32,6 +32,10 @@
   --radius:12px;--radius-sm:8px;--radius-lg:16px;
   --nav-h:60px;
   --dot-offline:#94A3B8; --dot-offline-ring:#E2E8F0;
+  /* brand lockup (splash + sign-in hero) */
+  --brand-title:#0F172A; --brand-sub:#475569;
+  --glow-core:rgba(220,38,38,.16); --glow-ring:rgba(220,38,38,.14);
+  --sheet-shadow:0 -8px 32px rgba(15,23,42,.08);
   color-scheme:light;
 }
 :root[data-theme="dark"]{
@@ -49,6 +53,9 @@
   --green:#10B981; --green-dark:#059669; --green-light:rgba(16,185,129,.14); --green-line:rgba(16,185,129,.45);
   --amber:#F59E0B; --amber-dark:#D97706; --amber-light:rgba(245,158,11,.14); --amber-line:rgba(245,158,11,.45);
   --dot-offline:#FBBF24; --dot-offline-ring:rgba(251,191,36,.22);
+  --brand-title:#F8FAFC; --brand-sub:#94A3B8;
+  --glow-core:rgba(239,68,68,.20); --glow-ring:rgba(239,68,68,.22);
+  --sheet-shadow:0 -8px 32px rgba(0,0,0,.40);
   color-scheme:dark;
 }
 
@@ -404,3 +411,101 @@ body.dark-mode select option:disabled{color:#94A3B8 !important;}
 .safe-dialog p{margin-bottom:24px;font-size:14px;line-height:1.55;color:var(--text-mid);}
 .sd-actions{display:flex;flex-direction:column;gap:12px;}
 .sd-actions .btn+.btn{margin-top:0;}
+
+/* ── Splash (index.html) ──
+   Text is token-driven so it never renders white-on-light again. */
+.splash{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 16px;}
+.splash-logo{width:72px;height:72px;border-radius:20px;display:block;margin-bottom:16px;}
+.splash-title{font-family:var(--font-display);font-size:22px;font-weight:700;line-height:1.2;letter-spacing:.08em;color:var(--brand-title);margin-bottom:8px;}
+.splash-sub{font-size:13px;font-weight:500;line-height:1.4;color:var(--brand-sub);}
+.splash-dots{display:flex;gap:8px;margin-top:24px;}
+.splash-dot{width:8px;height:8px;border-radius:50%;background:var(--brand-sub);animation:blink 1.2s infinite;}
+.splash-dot:nth-child(2){animation-delay:.2s;}
+.splash-dot:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,100%{opacity:.2;}50%{opacity:1;}}
+
+/* ── Auth gate (register.html, sign-in step only) ──
+   body.auth-mode: hero zone fills the top, elevated sheet docks at the bottom. */
+body.auth-mode{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;}
+body.auth-mode > .page-header{display:none;}
+body:not(.auth-mode) .auth-hero{display:none;}
+body.auth-mode > .content{padding:0;width:100%;}
+.auth-hero{position:relative;flex:1 0 auto;width:100%;min-height:280px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+  padding:calc(64px + env(safe-area-inset-top,0px)) 16px 40px;margin:0;}
+.auth-hero .hdr-actions{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;}
+.hero-mark{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:96px;height:96px;margin:0 auto 24px;}
+.hero-mark img{position:relative;z-index:1;width:96px;height:96px;border-radius:24px;display:block;}
+.hero-title{font-family:var(--font-display);font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.01em;color:var(--brand-title);}
+.hero-sub{margin-top:8px;font-size:13px;font-weight:500;line-height:1.4;color:var(--brand-sub);}
+
+.auth-sheet{max-width:480px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-bottom:0;
+  border-radius:32px 32px 0 0;box-shadow:var(--sheet-shadow);padding:32px 24px calc(16px + env(safe-area-inset-bottom,0px));}
+.auth-sheet h2{font-family:var(--font-display);font-size:20px;font-weight:700;line-height:1.3;color:var(--text-hi);margin-bottom:8px;}
+.auth-sheet .sheet-lead{font-size:14px;line-height:1.5;color:var(--text-low);margin-bottom:24px;}
+.auth-sheet .notice{margin-bottom:16px;}
+.auth-sheet .auth-note{margin:0 0 16px;}
+.auth-option{min-height:52px;border-width:1px;border-color:var(--border-hi);background:var(--surface);color:var(--text-hi);font-size:15px;font-weight:600;gap:12px;}
+.auth-option:hover{background:var(--surface-2);}
+.auth-option svg{width:18px;height:18px;flex:none;}
+.auth-option .ico-line{stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:var(--text-mid);}
+.auth-caption{margin-top:8px;font-size:12px;line-height:1.5;color:var(--text-low);text-align:center;}
+.auth-caption b{font-weight:600;color:var(--text-mid);}
+.auth-sheet .or-divider{margin:24px 0;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;}
+.sheet-grip{width:112px;height:4px;margin:24px auto 0;border-radius:2px;background:var(--border-hi);}
+
+/* Google: our own visual button; the official GIS button sits on top, transparent, and takes the tap.
+   Keeps the ID-token callback intact and removes the iframe's white edge/clipping. */
+.g-wrap{position:relative;}
+.g-wrap[hidden]{display:none;}
+.g-face{pointer-events:none;}
+.g-wrap:hover .g-face{background:var(--surface-2);}
+.g-wrap:focus-within .g-face{outline:2px solid var(--text-hi);outline-offset:2px;}
+.g-wrap .gsi-slot{position:absolute;left:0;right:0;top:0;height:52px;min-height:0;display:flex;align-items:center;justify-content:center;
+  overflow:hidden;border-radius:12px;opacity:.01;z-index:1;}
+.g-wrap .gsi-slot > div{transform:scaleY(1.3);}
+.g-wrap .gsi-slot[hidden]{display:none;}
+.g-face svg{stroke:none;}
+:root[data-theme="dark"] .splash-logo,:root[data-theme="dark"] .hero-mark img{box-shadow:0 0 0 1px var(--border-hi);}
+
+/* ── Sign-in hero: cardiac pulse + radiating waves (behind the logo) ──
+   Every layer is pinned to the exact center of .hero-mark with top/left 50% + translate(-50%,-50%);
+   the translate is repeated inside each keyframe so scaling never shifts the origin. */
+.hb-layer{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);transform-origin:center;
+  border-radius:50%;pointer-events:none;z-index:0;}
+.hb-core{width:176px;height:176px;
+  background:radial-gradient(circle,var(--glow-core) 0%,var(--glow-core) 40%,transparent 70%);}
+.hb-wave{width:144px;height:144px;opacity:0;
+  border:1.5px solid rgba(239,68,68,.30);box-shadow:0 0 16px rgba(239,68,68,.22),inset 0 0 12px rgba(239,68,68,.10);}
+
+/* Lub-dub heartbeat pulse animation */
+@keyframes heartbeatBeat {
+  0%, 100% { transform: translate(-50%, -50%) scale(0.85); opacity: 0.8; }
+  14% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
+  28% { transform: translate(-50%, -50%) scale(0.92); opacity: 0.85; }
+  42% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+  70% { transform: translate(-50%, -50%) scale(0.88); opacity: 0.75; }
+}
+
+/* Radiating outward wave ripple */
+@keyframes heartbeatWave {
+  0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0.85; }
+  35% { transform: translate(-50%, -50%) scale(0.98); opacity: 0.65; }
+  70% { transform: translate(-50%, -50%) scale(1.32); opacity: 0.25; }
+  100% { transform: translate(-50%, -50%) scale(1.52); opacity: 0; }
+}
+
+.heartbeat-pulse-core { animation: heartbeatBeat 2.4s ease-in-out infinite; }
+.heartbeat-wave-1 { animation: heartbeatWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+.heartbeat-wave-2 { animation: heartbeatWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.8s infinite; }
+.heartbeat-wave-3 { animation: heartbeatWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) 1.6s infinite; }
+
+/* Reduce-motion users (global rule sets animation:none on *): calm, opacity-only beat + one still ring. */
+@keyframes heartbeatCalm{0%,100%{opacity:.55;}14%,42%{opacity:1;}28%{opacity:.75;}}
+@media (prefers-reduced-motion:reduce){
+  .heartbeat-pulse-core{animation:heartbeatCalm 2.4s ease-in-out infinite !important;transform:translate(-50%,-50%) scale(.95);}
+  .heartbeat-wave-1{opacity:.5;transform:translate(-50%,-50%) scale(1.05);}
+}
+
+/* Status banners on the sign-in sheet (e.g. "You are logged out on this phone"): centered, full width */
+.auth-sheet #banner-slot{width:100%;display:flex;flex-direction:column;align-items:stretch;}
+.auth-sheet #banner-slot .notice{width:100%;margin:0 0 16px;text-align:center;}

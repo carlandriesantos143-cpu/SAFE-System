@@ -11,34 +11,23 @@
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"/>
 <meta name="theme-color" content="#1A1D3B"/>
 <link rel="stylesheet" href="safe-alert.css"/>
-<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}})();</script>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <style>
-body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg);}
-.splash{text-align:center;color:#fff;}
-.splash-icon{width:72px;height:72px;background:rgba(255,255,255,0.15);border-radius:20px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
-.splash-icon svg{width:36px;height:36px;stroke:#fff;}
-.splash-title{font-family:var(--font-mono);font-size:22px;font-weight:700;letter-spacing:1px;margin-bottom:6px;}
-.splash-sub{font-size:13px;opacity:.6;}
-.splash-dot{width:8px;height:8px;border-radius:50%;background:var(--surface-2);display:inline-block;margin:20px 4px 0;animation:blink 1.2s infinite;}
-.splash-dot:nth-child(2){animation-delay:.2s;}
-.splash-dot:nth-child(3){animation-delay:.4s;}
-@keyframes blink{0%,100%{opacity:.2;}50%{opacity:1;}}
-.logo{width:72px;height:72px; border-radius: 20px;}
+/* Splash layout only; colors and type come from the tokens in safe-alert.css */
+body{display:flex;align-items:center;justify-content:center;min-height:100vh;min-height:100dvh;background:var(--bg);}
 </style>
 </head>
 <body>
-<div class="splash">
-  <div class="splash-icon">
-    <img src="icon-192.png" alt="" srcset="" class="logo">
-  </div>
-  <div class="splash-title">SAFE ALERT</div>
-  <div class="splash-sub">Saint Benedict Hall</div>
-  <div>
+<main class="splash" aria-busy="true">
+  <img src="icon-192.png" srcset="icon-192.png 1x, icon-512.png 3x" alt="SAFE logo" class="splash-logo" width="72" height="72">
+  <h1 class="splash-title">SAFE ALERT</h1>
+  <p class="splash-sub">Saint Benedict Hall</p>
+  <div class="splash-dots" aria-hidden="true">
     <span class="splash-dot"></span>
     <span class="splash-dot"></span>
     <span class="splash-dot"></span>
   </div>
-</div>
+</main>
 
 <script src="safe-alert.js"></script>
 <script>
