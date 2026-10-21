@@ -24,10 +24,6 @@
   .pw-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-low);font-size:15px;padding:8px;line-height:1;border-radius:6px;}
   .pw-toggle:hover{color:var(--text-mid);}
   .login-error{font-size:12.5px;color:#ff8b8b;margin-top:14px;display:none;background:var(--crit-bg);padding:11px 14px;border-radius:9px;border:1px solid rgba(255,82,82,.3);}
-  .login-divider{height:1px;background:var(--border);margin:20px 0 14px;}
-  .login-node{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-mid);justify-content:center;font-family:var(--mono);}
-  .login-node .d{width:7px;height:7px;border-radius:50%;background:var(--live);position:relative;}
-  .login-node .d::after{content:'';position:absolute;inset:-4px;border-radius:50%;background:var(--live);opacity:.4;animation:ring 1.9s ease-out infinite;}
   .foot{text-align:center;font-size:11px;color:var(--text-low);margin-top:20px;}
   .btn-signin{margin-top:6px;}
 </style>
@@ -66,10 +62,6 @@
       <button class="btn btn-primary btn-signin" id="login-btn" onclick="doLogin()">Sign in</button>
       <div class="login-error" id="login-error">Incorrect username or password.</div>
 
-      <div class="login-divider"></div>
-      <div class="login-node">
-        <span class="d"></span>SAFE_NODE_01 · HiveMQ Cloud · ESP32 WROOM
-      </div>
     </div>
 
     <div class="foot">© 2026 SAFE System · Saint Benedict Hall · Capstone Project</div>
