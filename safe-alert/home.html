@@ -16,34 +16,30 @@
 </head>
 <body>
 
-<!-- Header -->
-<div class="page-header navy">
+<!-- Header: brand on the left, theme switch + account avatar on the right (injected into #hdr-actions) -->
+<header class="page-header navy app-header">
   <div class="hdr-row">
-    <div class="hdr-brand"><img src="icon-192.png" alt=""/>SAFE</div>
-    <div class="node-pill" id="node-badge">SAFE_NODE_01</div>
-  </div>
-  <div class="status-tile" role="status" aria-live="polite">
-    <div class="sdot" id="status-dot"></div>
-    <div>
-      <div class="st-title" id="status-text">Connecting...</div>
-      <div class="st-sub" id="status-sub">Saint Benedict Hall</div>
+    <div class="hdr-brand">
+      <img src="icon-192.png" alt="SAFE logo"/>
+      <div class="hdr-brand-text">
+        <div class="hdr-title">SAFE Alert</div>
+        <div class="hdr-sub">Saint Benedict Hall · OLFU Valenzuela</div>
+      </div>
     </div>
+    <div class="hdr-actions" id="hdr-actions"></div>
   </div>
-</div>
+</header>
 
 <!-- Content -->
 <div class="content">
 
-  <!-- Last event -->
-  <div class="section-label">Last Alarm (building sensor)</div>
-  <div class="card" id="last-event-card">
-    <!-- Human-readable shake level is the focus; the raw sensor reading is a small caption -->
-    <div class="evt-head">
-      <span class="evt-meta" id="event-num">—</span>
-      <span class="evt-meta" id="event-time">—</span>
+  <!-- Calm ambient status (plain language only; no sensor IDs or readings) -->
+  <div class="status-banner is-muted" id="status-banner" role="status" aria-live="polite">
+    <div class="sb-ic" id="status-icon"><i data-lucide="loader"></i></div>
+    <div>
+      <div class="sb-title" id="status-text">Checking building status…</div>
+      <div class="sb-sub" id="status-sub">Saint Benedict Hall</div>
     </div>
-    <div class="level-hero badge-slate" id="event-intensity">No alarm recorded</div>
-    <div class="level-caption" id="event-peak">Building sensor reading will appear here</div>
   </div>
 
   <!-- Quick actions -->
@@ -71,10 +67,29 @@
     </button>
   </div>
 
+  <!-- Building info (where to go) -->
+  <div class="section-label">Building Info</div>
+  <div class="card">
+    <div class="flex gap-12" style="margin-bottom:8px;">
+      <div class="ic ic-sm ic-navy"><i data-lucide="map-pin"></i></div>
+      <div>
+        <div style="font-size:12px;font-weight:600;">Assembly Area</div>
+        <div class="fs-10 text-slate" id="bld-assembly">Loading...</div>
+      </div>
+    </div>
+    <div class="flex gap-12">
+      <div class="ic ic-sm ic-slate"><i data-lucide="building-2"></i></div>
+      <div>
+        <div style="font-size:12px;font-weight:600;">Safety Office / Security Post</div>
+        <div class="fs-10 text-slate" id="bld-drrmo">Loading...</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Profile info -->
   <div class="section-label">Your Profile</div>
   <div class="card">
-    <div class="flex gap-12" style="margin-bottom:10px;">
+    <div class="flex gap-12" style="margin-bottom:8px;">
       <div class="ic ic-sm ic-navy"><i data-lucide="user"></i></div>
       <div>
         <div style="font-size:13px;font-weight:600;" id="profile-name">—</div>
@@ -83,44 +98,25 @@
       </div>
     </div>
     <div class="flex gap-12">
-      <div class="ic ic-sm ic-slate"><i data-lucide="building-2"></i></div>
+      <div class="ic ic-sm ic-slate"><i data-lucide="layers"></i></div>
       <div>
         <div style="font-size:12px;font-weight:600;" id="bld-name">Saint Benedict Hall</div>
         <div class="fs-10 text-slate" id="profile-floor">—</div>
       </div>
     </div>
-    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border);">
       <button onclick="editProfile()" style="min-height:44px;background:none;border:none;color:var(--text-mid);font-size:14px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:8px;padding:0;">
         <i data-lucide="edit-3" style="width:16px;height:16px;stroke:var(--text-mid);"></i>Edit profile &amp; data settings
       </button>
     </div>
   </div>
 
-  <!-- Building info -->
-  <div class="section-label">Building Info</div>
-  <div class="card">
-    <div class="flex gap-12" style="margin-bottom:10px;">
-      <div class="ic ic-sm ic-navy"><i data-lucide="map-pin"></i></div>
-      <div>
-        <div style="font-size:12px;font-weight:600;">Safety Office / Security Post</div>
-        <div class="fs-10 text-slate" id="bld-drrmo">Loading...</div>
-      </div>
-    </div>
-    <div class="flex gap-12">
-      <div class="ic ic-sm ic-slate"><i data-lucide="info"></i></div>
-      <div>
-        <div style="font-size:12px;font-weight:600;">Assembly Area</div>
-        <div class="fs-10 text-slate" id="bld-assembly">Loading...</div>
-      </div>
-    </div>
-  </div>
-
 </div>
 
 <!-- Bottom nav -->
-<nav class="bnav">
-  <a class="bni on" id="nav-home" href="home.html"><i data-lucide="home"></i>Home</a>
-  <a class="bni" id="nav-history" href="history.html"><i data-lucide="clock"></i>History</a>
+<nav class="bnav" aria-label="Main">
+  <a class="bni on" id="nav-home" href="home.html" aria-current="page"><i data-lucide="home"></i>Home</a>
+  <a class="bni" id="nav-exit" href="exit.html"><i data-lucide="map"></i>Exit Map</a>
   <a class="bni" id="nav-iamsafe" href="iamsafe.html"><i data-lucide="user-check"></i>I'm Safe</a>
   <a class="bni" id="nav-emergency" href="emergency.html"><i data-lucide="phone-call"></i>Emergency</a>
 </nav>
@@ -128,11 +124,6 @@
 <script src="safe-alert.js"></script>
 <script>
 Nav.requireProfile();
-
-setInterval(() => {
-  const el = document.getElementById('time');
-  if (el) el.textContent = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
-}, 1000);
 
 // Load profile
 const profile = Profile.get();
@@ -150,7 +141,7 @@ function editProfile() {
   Nav.go('register');
 }
 
-// RA 10173 right to erasure now lives in Edit Profile → "Account & data" (register.html), away from daily actions.
+// RA 10173 right to erasure lives in Edit Profile → "Account & data" (register.html), away from daily actions.
 
 // Load building info from API
 async function loadBuilding() {
@@ -159,66 +150,47 @@ async function loadBuilding() {
   const name     = document.getElementById('bld-name');
   const drrmo    = document.getElementById('bld-drrmo');
   const assembly = document.getElementById('bld-assembly');
-  const sub      = document.getElementById('status-sub');
   if (name)     name.textContent     = data.name     || 'Saint Benedict Hall';
   // No invented locations — if an admin hasn't set these, say so.
-  if (drrmo)    drrmo.textContent    = data.drrmo    || 'Not set — ask building admin';
-  if (assembly) assembly.textContent = data.assembly || 'Not set — ask building admin';
-  if (sub)      sub.textContent      = `${data.name || 'Saint Benedict Hall'} · ${profile?.floor || '—'}`;
+  if (drrmo)    drrmo.textContent    = data.drrmo    || 'Not set. Ask the building admin.';
+  if (assembly) assembly.textContent = data.assembly || 'Not set. Ask the building admin.';
 }
 
-// Status update
+// ── Ambient status banner ────────────────────────────────────
+// Occupants see plain-language states only. Sensor IDs, readings and alarm logs stay on the admin dashboard.
+let _bannerKey = '';
+function setBanner(state, icon, title, sub) {
+  const key = state + '|' + title + '|' + sub;
+  if (key === _bannerKey) return;           // avoid re-rendering the icon on every 3 s poll
+  _bannerKey = key;
+  document.getElementById('status-banner').className = 'status-banner is-' + state;
+  document.getElementById('status-icon').innerHTML   = `<i data-lucide="${icon}"></i>`;
+  document.getElementById('status-text').textContent = title;
+  document.getElementById('status-sub').textContent  = sub;
+  lucide.createIcons();
+}
+
 function updateStatus(data) {
   const sensor = data?.sensor;
-  const online = sensor?.online;
-  const mode   = sensor?.mode || '—';
-  const lastEv = data?.alert?.last_event;
-  const dot    = document.getElementById('status-dot');
-  const txt    = document.getElementById('status-text');
-
-  if (online) {
-    dot.style.animation  = '';   // restore the pulse if we were offline before
-    dot.style.borderColor = '';
-    dot.style.background = mode === 'EARTHQUAKE' ? 'var(--red)'
-                         : mode === 'DRILL'       ? 'var(--amber)'
-                         : 'var(--green)';
-    txt.textContent = mode === 'EARTHQUAKE' ? 'EARTHQUAKE DETECTED'
-                    : mode === 'DRILL'       ? 'Drill Mode Active'
-                    : mode === 'CALIBRATING' ? 'Calibrating...'
-                    : 'Monitoring Active';
-  } else {
-    dot.style.background  = 'var(--dot-offline)';
-    dot.style.borderColor = 'var(--dot-offline-ring)';
-    dot.style.animation   = 'none';
-    // The server answered, so the PHONE is online — it is the building sensor that is silent.
-    txt.textContent      = 'Sensor offline — app alerts paused';
-  }
-
-  if (lastEv) {
-    const peak = Math.max(
-      Math.abs(lastEv.peak_x || 0),
-      Math.abs(lastEv.peak_y || 0),
-      Math.abs(lastEv.peak_z || 0)
-    );
-    const { label, cls } = intensityLabel(peak);
-    document.getElementById('event-num').textContent   = `Alarm #${lastEv.id || lastEv.event_num}`;
-    document.getElementById('event-peak').textContent  = `Peak reading ${peak.toFixed(1)} m/s² · building sensor`;
-    document.getElementById('event-time').textContent  = timeAgo(lastEv.timestamp);
-    const badge = document.getElementById('event-intensity');
-    badge.textContent = label;
-    badge.className   = `level-hero ${cls}`;
-  }
+  const mode   = sensor?.mode;
+  if (!sensor?.online)
+    // Not a "normal" state: the app cannot promise alerts, so say so in plain words (no hardware jargon).
+    return setBanner('muted', 'bell-off', 'App alerts temporarily unavailable', 'Follow the building siren and staff instructions');
+  if (mode === 'EARTHQUAKE')
+    return setBanner('danger', 'alert-triangle', 'Earthquake detected', 'Duck, cover, and hold on');
+  if (mode === 'DRILL')
+    return setBanner('warn', 'megaphone', 'Earthquake drill in progress', 'Follow your drill marshal’s instructions');
+  if (mode === 'CALIBRATING')
+    return setBanner('muted', 'loader', 'Building monitoring is starting', 'Saint Benedict Hall');
+  setBanner('ok', 'shield-check', 'System normal', 'No shaking detected · Saint Benedict Hall');
 }
 
-// Phone-side connection (server unreachable) is a different problem from "sensor offline"
+// Phone-side connection (server unreachable) is a different problem from the building system being unavailable
 window.addEventListener('safe-conn', e => {
   if (e.detail.ok) { loadBuilding(); return; }
-  const dot = document.getElementById('status-dot'), txt = document.getElementById('status-text');
-  dot.style.background = 'var(--dot-offline)'; dot.style.borderColor = 'var(--dot-offline-ring)'; dot.style.animation = 'none';
-  txt.textContent = 'No connection — check your internet';
-  const sub = document.getElementById('status-sub');
-  if (sub) sub.textContent = 'The building siren still works without the app';
+  setBanner('muted', 'wifi-off', 'No internet connection', 'The building siren still works without the app');
 });
+
 // "My Safety Status" tile — this device's OWN status only (aggregate /pwa/status; no other occupant data)
 async function loadMyStatus() {
   const b = document.getElementById('my-status-badge'); if (!b) return;
@@ -227,7 +199,7 @@ async function loadMyStatus() {
   try { pending = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}
   const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
   if (st && st.me && st.me.status === 'help') return set('badge-red', 'Help requested');
-  if (st && st.me && st.me.status === 'safe') return set('badge-green', '✓ Confirmed safe');
+  if (st && st.me && st.me.status === 'safe') return set('badge-green', '✓ Reported Safe');
   if (pending) return set('badge-amber', pending.kind === 'help' ? 'Help not sent yet' : 'Saved · sending');
   if (!st) return set('badge-slate', 'Status unavailable');
   set('badge-slate', 'No active check-in');

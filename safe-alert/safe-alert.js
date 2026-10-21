@@ -66,17 +66,13 @@ const Theme = {
     btn.className = 'theme-toggle';
     btn.type = 'button';
     btn.onclick = () => this.toggle();
-    const nodeBadge = document.getElementById('node-badge');
-    const wrap = document.createElement('div');
-    wrap.className = 'hdr-actions';
-    if (nodeBadge && nodeBadge.parentElement) {
-      // group the toggle next to the node badge on the right (don't let space-between spread it)
-      nodeBadge.parentElement.insertBefore(wrap, nodeBadge);
-      wrap.appendChild(nodeBadge);
-    } else {
+    // Home has a fixed right-side slot (#hdr-actions); sub-pages get a top-right cluster.
+    let wrap = document.getElementById('hdr-actions');
+    if (!wrap) {
       const hdr = document.querySelector('.page-header');
       if (!hdr) return;
-      wrap.classList.add('abs');
+      wrap = document.createElement('div');
+      wrap.className = 'hdr-actions abs';
       hdr.appendChild(wrap);
     }
     wrap.appendChild(btn);
@@ -158,7 +154,7 @@ const Nav = {
     allclear:  'allclear.html',
     iamsafe:   'iamsafe.html',
     emergency: 'emergency.html',
-    history:   'history.html',
+    // history: retired 2026-10-21 (event logs are admin-dashboard only)
     exit:      'exit.html',
   },
 

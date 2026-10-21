@@ -116,12 +116,30 @@ from DRRMO); the server's 401/403 is the real control.
 
 ## 8. Occupant PWA — "SAFE Alert" (mobile, `safe-alert/`)
 
-Installable web app (10 pages) at `safe-system.site/safe-alert/`. Flow:
+Installable web app (9 active pages plus a retired `history.html` redirect) at `safe-system.site/safe-alert/`. Flow:
 **Sign in** (verified enrollment, see below) → **Home** → on a quake, **auto-navigates to the Alert page**
 (or via FCM push) → occupant taps **"I Am Safe"** or **"I Need Help"** → reflected in the admin headcount.
-Also has **Drill** mode, **Emergency** hotlines, **History**, **All Clear** (calm confirmation),
-and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v14`) for background
+Also has **Drill** mode, **Emergency** hotlines, **Exit Map**, **All Clear** (calm confirmation),
+and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v15`) for background
 push even when the app is closed.
+
+**Occupant UX and data isolation (updated 2026-10-21).** The bottom navigation is
+**Home · Exit Map · I'm Safe · Emergency**. The former occupant **History** tab was removed in favor of
+direct Exit Map navigation; `history.html` now only redirects to Home. Seismic telemetry (peak
+acceleration in m/s², X/Y/Z waveforms, node IDs such as `SAFE_NODE_01`, alarm numbers and event logs)
+is shown only on the admin dashboard (Super Admin, Building Safety Officer / Security). The occupant
+PWA shows plain-language states only:
+- **Home header:** SAFE logo, "SAFE Alert", "Saint Benedict Hall · OLFU Valenzuela", theme switch and
+  account avatar (Edit Profile, Log out). No node badge or sensor status pill.
+- **Home status banner:** "System normal" when monitoring is active; "Earthquake drill in progress"
+  during a drill; "App alerts temporarily unavailable" (follow the building siren) when the building
+  system is not reporting; "No internet connection" when the phone cannot reach the server. The
+  "Last Alarm" card was removed.
+- **Alert screen (`alert.html`, opened by FCM push, notification tap, or live polling):** red banner
+  "EARTHQUAKE DETECTED! TAKE COVER", location, Duck-Cover-Hold pictograms and four instructions, then
+  **View Exit Map / Evacuation Routes** (primary), **Report Safety Status** (secondary) and Emergency
+  Contacts. No readings, alarm numbers or sensor IDs.
+- **All Clear screen:** clearance time and who cleared it only.
 
 **Sign-in screen (`register.html`).** There is no open registration: nobody can type a name or ID to
 create or take over a profile. The page asks the server which options are on (`GET /api/pwa/auth/mode`):

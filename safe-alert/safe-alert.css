@@ -83,11 +83,31 @@ button{font-family:var(--font-body);cursor:pointer;}
 /* Home header pieces */
 .hdr-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px;}
 .hdr-brand{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:14px;font-weight:700;letter-spacing:.08em;}
-.hdr-brand img{width:28px;height:28px;border-radius:8px;border:1px solid var(--border);}
-.node-pill{display:inline-flex;align-items:center;height:28px;padding:0 8px;border:1px solid var(--border);border-radius:8px;font-family:var(--font-mono);font-size:11px;font-weight:600;color:var(--text-mid);background:var(--surface);}
-.status-tile{display:flex;align-items:center;gap:12px;padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--bg);}
-.status-tile .st-title{font-size:16px;font-weight:600;line-height:1.3;}
-.status-tile .st-sub{font-size:12px;color:var(--slate);margin-top:2px;}
+.hdr-brand img{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);flex:none;}
+/* Home app header: logo + "SAFE Alert" / building, actions on the right (no hardware metadata) */
+.app-header .hdr-row{margin-bottom:0;}
+.app-header .hdr-brand{min-width:0;font-family:var(--font-body);letter-spacing:0;}
+.hdr-brand-text{min-width:0;}
+.hdr-title{font-size:16px;font-weight:700;line-height:1.25;color:var(--header-ink);}
+.hdr-sub{font-size:12px;font-weight:500;line-height:1.35;color:var(--slate);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* Ambient status banner (Home) — plain language, never sensor readings */
+.status-banner{display:flex;align-items:center;gap:16px;padding:16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);margin-top:8px;}
+.status-banner .sb-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--surface-2);}
+.status-banner .sb-ic svg{width:22px;height:22px;stroke:var(--text-mid);}
+.status-banner .sb-title{font-size:16px;font-weight:600;line-height:1.3;color:var(--text-hi);}
+.status-banner .sb-sub{font-size:13px;color:var(--text-low);margin-top:2px;line-height:1.4;}
+.status-banner.is-ok{background:var(--green-light);border-color:var(--green-line);}
+.status-banner.is-ok .sb-ic{background:var(--green);} .status-banner.is-ok .sb-ic svg{stroke:#fff;}
+.status-banner.is-ok .sb-title{color:var(--green-dark);}
+.status-banner.is-warn{background:var(--amber-light);border-color:var(--amber-line);}
+.status-banner.is-warn .sb-ic{background:var(--amber);} .status-banner.is-warn .sb-ic svg{stroke:#fff;}
+.status-banner.is-danger{background:var(--red-light);border-color:var(--red-line);}
+.status-banner.is-danger .sb-ic{background:var(--red);} .status-banner.is-danger .sb-ic svg{stroke:#fff;}
+.status-banner.is-danger .sb-title{color:var(--red-dark);}
+:root[data-theme="dark"] .status-banner.is-ok .sb-title{color:#6EE7B7;}
+:root[data-theme="dark"] .status-banner.is-danger .sb-title{color:#FCA5A5;}
+.content>.status-banner:first-child+.section-label{margin-top:24px;}
 
 /* ── Theme toggle (injected into headers) ── */
 .theme-toggle{width:38px;height:38px;border-radius:8px;border:1px solid var(--border-hi);
@@ -97,7 +117,6 @@ button{font-family:var(--font-body);cursor:pointer;}
 .theme-toggle svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;}
 .page-header .theme-toggle.abs{position:absolute;top:16px;right:16px;}
 .hdr-row>div:last-child{display:flex;align-items:center;gap:8px;flex:none;}
-.node-pill{height:32px;}
 .page-header:has(> .theme-toggle.abs){padding-right:72px;}
 .page-header.red .theme-toggle,.page-header.amber .theme-toggle,.page-header.green .theme-toggle{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.35);color:#fff;}
 

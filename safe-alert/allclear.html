@@ -31,20 +31,8 @@ body{background:var(--green);min-height:100vh;}
       The building has been declared safe.<br>You may return to your area.
     </div>
 
-    <!-- Event summary -->
+    <!-- Clearance summary (no sensor data) -->
     <div style="background:rgba(255,255,255,0.15);border-radius:16px;padding:16px;width:100%;max-width:320px;margin-bottom:24px;text-align:left;">
-      <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.2);">
-        <span style="opacity:.75;">Event</span>
-        <span style="font-weight:600;" id="clear-event">—</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.2);">
-        <span style="opacity:.75;">Peak</span>
-        <span style="font-weight:600;" id="clear-peak">—</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.2);">
-        <span style="opacity:.75;">Duration</span>
-        <span style="font-weight:600;" id="clear-duration">—</span>
-      </div>
       <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.2);">
         <span style="opacity:.75;">Cleared by</span>
         <span style="font-weight:600;">Building Admin</span>
@@ -88,15 +76,7 @@ async function loadData() {
 
   const lastEv = data.alert?.last_event;
   if (lastEv) {
-    const peak = Math.max(
-      Math.abs(lastEv.peak_x || 0),
-      Math.abs(lastEv.peak_y || 0),
-      Math.abs(lastEv.peak_z || 0)
-    );
-    const { label } = intensityLabel(peak);
-    document.getElementById('clear-event').textContent    = `#${lastEv.id || lastEv.event_num} — ${label}`;
-    document.getElementById('clear-peak').textContent     = `${peak.toFixed(2)} m/s²`;
-    document.getElementById('clear-duration').textContent = `${lastEv.duration_s || '—'} seconds`;
+    // Occupants see when it was cleared, not sensor readings (those stay on the admin dashboard)
     document.getElementById('clear-time').textContent     = formatTs(lastEv.timestamp);
   }
 }
