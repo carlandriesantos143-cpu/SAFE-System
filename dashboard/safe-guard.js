@@ -4,10 +4,13 @@
    (FOUC) before the login redirect.
    The server 401/403 (token + requiredRole) is the REAL control; this only gates the UI.
    1. No safe_token in sessionStorage  -> hide the page and replace() to login.html (no history entry).
-   2. Non-superadmin role              -> keep the page hidden until restricted UI is removed,
-                                          or redirect if the page itself is superadmin-only.
-   - Tag any element with data-role="superadmin" to restrict it.
-   - Put data-page-role="superadmin" on <body> to send non-superadmins back to the Overview. */
+   2. Role gate (rank based):  buildingadmin = 1 · superadmin = 2.
+      - data-role="<role>" on any element      = MINIMUM role that may see it
+        (data-role="superadmin" → Super Admin only; data-role="buildingadmin" → Safety Officer and up).
+      - data-page-role="<role>" on <body>      = minimum role for the whole page; lower roles go back to the Overview.
+      - data-role-only="buildingadmin"         = plain-language variant shown ONLY to the Safety Officer
+        (hidden for Super Admin by safe.css), used where the two tiers see different wording.
+   3. <html data-viewer-role="..."> is set for non-superadmin viewers (pages and safe.css key off it). */
 (function () {
   var html = document.documentElement;
   var token = null, role = null;
@@ -34,26 +37,35 @@
     if (ev.persisted && !t) { hide(); window.location.replace('login.html'); }
   });
 
-  // Superadmin (or legacy session with no role): nothing to restrict — page renders normally.
-  // The server still enforces every role check.
-  if (!role || role === 'superadmin') return;
+  var RANK = { buildingadmin: 1, superadmin: 2 };
+  // Legacy session with no role resolves to superadmin (login.html), so nothing changes for it.
+  var mine = (!role) ? RANK.superadmin : (RANK[role] || 0);
+  window.SAFE_ROLE = role || 'superadmin';
+  window.SAFE_IS_SA = mine >= RANK.superadmin;
 
-  // 2. Role gate — hide until superadmin-only UI is stripped, so it never flashes.
+  // Superadmin: nothing to restrict. The server still enforces every role check.
+  if (mine >= RANK.superadmin) return;
+
+  // 2. Role gate — hide until restricted UI is stripped, so it never flashes.
+  html.setAttribute('data-viewer-role', role);   // set early: safe.css hides superadmin-only UI from first paint
   hide();
+  function need(v) { return RANK[v] || 99; }      // unknown tag value → treat as restricted
   function apply() {
     try {
-      if (document.body && document.body.getAttribute('data-page-role') === 'superadmin') {
+      var pr = document.body && document.body.getAttribute('data-page-role');
+      if (pr && mine < need(pr)) {
         window.location.replace('index.html');
         return; // stay hidden while navigating away
       }
-      var nodes = document.querySelectorAll('[data-role="superadmin"]');
+      var nodes = document.querySelectorAll('[data-role]');
       for (var i = 0; i < nodes.length; i++) {
         var el = nodes[i];
+        if (mine >= need(el.getAttribute('data-role'))) continue;
         el.style.display = 'none';
+        el.setAttribute('data-role-stripped', '');
         var ctrls = el.querySelectorAll('input,select,textarea,button');
         for (var j = 0; j < ctrls.length; j++) ctrls[j].disabled = true;
       }
-      html.setAttribute('data-viewer-role', role);
       reveal();
     } catch (e) {
       reveal(); // failsafe: never leave the page blank because of a guard error

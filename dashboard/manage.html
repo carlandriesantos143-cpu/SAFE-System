@@ -127,20 +127,149 @@
           <span class="crumb">/ Manage</span>
         </div>
         <div class="ah-right">
-          <span class="ah-chip" id="shell-node" title="Sensor node ID">—</span>
-          <span class="ah-chip ah-opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>MQTT TLS 8883</span>
+          <span class="ah-chip" id="shell-node" title="Sensor node ID" data-role="superadmin">—</span>
           <span class="ah-chip"><span class="clock" id="shell-clock">--:--:--</span><span class="muted">PHT</span></span>
           <span class="live-pill off" id="shell-pill" role="status"><span class="dot"></span><span id="shell-pill-txt">Connecting…</span></span>
         </div>
       </header>
 <main class="app-page">
+<!-- Manage is split into three tabs (audit #27). Incident is the default and the target of every help alert. -->
+<div class="tabbar" role="tablist" aria-label="Manage sections">
+  <button type="button" class="tab" role="tab" id="tab-incident" data-tab="incident" aria-controls="panel-incident" aria-selected="true">Incident &amp; Headcount <span class="tab-count" id="tab-help-count" aria-label="active help requests" hidden></span></button>
+  <button type="button" class="tab" role="tab" id="tab-occupants" data-tab="occupants" aria-controls="panel-occupants" aria-selected="false" tabindex="-1">Occupants Registry</button>
+  <button type="button" class="tab" role="tab" id="tab-building" data-tab="building" aria-controls="panel-building" aria-selected="false" tabindex="-1">Building &amp; Floor Plans</button>
+</div>
+
+<!-- ═════════ Tab 1: Incident & Headcount ═════════ -->
+<section class="tabpanel" id="panel-incident" role="tabpanel" aria-labelledby="tab-incident">
+  <div class="card" id="hc-section">
+    <div class="inc-bar">
+      <div>
+        <div class="section-title">Incident &amp; Headcount</div>
+        <span class="hc-note" id="hc-updated"></span>
+      </div>
+      <div class="inc-acts">
+        <button type="button" class="btn btn-secondary" onclick="refreshHeadcount(this)"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
+        <div class="more-wrap">
+          <button type="button" class="btn btn-secondary" id="inc-more" aria-haspopup="menu" aria-expanded="false" aria-controls="inc-more-menu">More ▾</button>
+          <div class="more-menu" id="inc-more-menu" role="menu" hidden>
+            <button type="button" class="more-item" role="menuitem" data-more="csv">Export responses (CSV)<small>Safe / Needs help list with timestamps</small></button>
+            <div class="more-sep" role="separator"></div>
+            <button type="button" class="more-item danger" role="menuitem" data-more="clear">Clear list…<small>Deletes every response. No one is notified.</small></button>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="inc-allclear" onclick="sendAllClear(this)">✓ Announce All-Clear</button>
+      </div>
+    </div>
+    <p class="inc-note">Personal data is shown here for emergency response only (RA 10173).</p>
+
+    <div class="hc-tiles" role="group" aria-label="Roll call summary">
+      <div class="hc-tile crit"><div class="n" id="hc-help">—</div><div class="l">Needs help</div></div>
+      <div class="hc-tile good"><div class="n" id="hc-safe">—</div><div class="l">Safe</div></div>
+      <div class="hc-tile warn"><div class="n" id="un-missing">—</div><div class="l">No response yet</div></div>
+      <div class="hc-tile"><div class="n" id="un-total">—</div><div class="l">Registered</div></div>
+    </div>
+
+    <div class="inc-bar" style="margin-bottom:16px;">
+      <div style="display:flex;gap:8px;" id="hc-filters">
+        <button class="hc-chip on" data-f="all" onclick="setHcFilter('all',this)">All</button>
+        <button class="hc-chip" data-f="help" onclick="setHcFilter('help',this)">Needs help</button>
+        <button class="hc-chip" data-f="safe" onclick="setHcFilter('safe',this)">Safe</button>
+      </div>
+      <span class="hc-note"><span id="hc-total">—</span> responses received in SAFE Alert</span>
+    </div>
+    <div id="hc-list">
+      <div class="tri-empty">No responses yet.</div>
+    </div>
+  </div>
+
+  <!-- No response yet -->
+  <div class="card">
+    <div class="inc-bar">
+      <div class="section-title">No response yet · SAFE Alert users only</div>
+      <button type="button" class="btn btn-secondary" onclick="refreshUnaccounted(this)" style="width:auto;height:32px;font-size:12px;padding:0 16px;"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px;flex-wrap:wrap;">
+      <div class="hc-tile" style="flex:none;min-width:160px;">
+        <div class="n" id="un-accounted">— / —</div>
+        <div class="l">Responded / Registered</div>
+      </div>
+      <div style="flex:1 1 240px;">
+        <div class="hc-bar"><span id="un-bar" style="width:0%;background:var(--good);"></span></div>
+        <p class="inc-note" style="margin:8px 0 0;">Registered occupants who have <strong>not responded yet</strong>. No response does <strong>not</strong> mean missing: they may have no phone, signal or battery.
+        Visitors and people without the app are never counted here. Always confirm with the <strong>physical roll call</strong> at the assembly area.</p>
+      </div>
+    </div>
+    <div id="un-list">
+      <div class="tri-empty">Loading…</div>
+    </div>
+    <div class="pager" id="un-pager" hidden>
+      <span class="pager-info" id="un-page-info">Page 1 of 1</span>
+      <div class="pager-btns">
+        <button type="button" class="btn btn-secondary hc-btn" id="un-prev" onclick="unChangePage(-1)">← Previous</button>
+        <button type="button" class="btn btn-secondary hc-btn" id="un-next" onclick="unChangePage(1)">Next →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════ Tab 2: Occupants Registry ═════════ -->
+<section class="tabpanel" id="panel-occupants" role="tabpanel" aria-labelledby="tab-occupants" hidden>
+<div class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px;">
+    <div class="section-title" style="margin:0;">Registered Building Occupants</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <span class="hc-note" id="occ-count" aria-live="polite"></span>
+      <button class="btn btn-secondary" onclick="openAddOccupant()" style="width:auto;height:32px;font-size:12px;padding:0 16px;white-space:nowrap;">+ Add Occupant</button>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;">
+    <input type="text" id="occ-search" placeholder="Search by name, ID, department..."
+      style="flex:1 1 180px;min-width:140px;height:40px;padding:0 16px;border-radius:8px;font-size:14px;outline:none;"
+      oninput="filterOccupants()"/>
+    <select id="occ-filter-role" onchange="filterOccupants()" style="height:40px;padding:0 8px;border-radius:8px;font-size:14px;outline:none;cursor:pointer;"><option value="">All roles</option></select>
+    <select id="occ-filter-dept" onchange="filterOccupants()" style="height:40px;padding:0 8px;border-radius:8px;font-size:14px;outline:none;cursor:pointer;"><option value="">All departments</option></select>
+    <button type="button" class="btn btn-secondary" onclick="refreshOccupants(this)" style="width:auto;height:40px;font-size:14px;padding:0 16px;"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
+    <button class="btn btn-secondary" onclick="exportOccupantsCSV()" style="width:auto;height:40px;font-size:14px;padding:0 16px;white-space:nowrap;">↓ CSV</button>
+  </div>
+  <div style="overflow-x:auto;">
+<table id="occ-table" style="width:100%;border-collapse:collapse;font-size:12px;">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border);text-align:left;">
+          <th style="padding:8px;color:var(--text-low);">#</th>
+          <th style="padding:8px;color:var(--text-low);">ID</th>
+          <th style="padding:8px;color:var(--text-low);">Full Name</th>
+          <th style="padding:8px;color:var(--text-low);">Role</th>
+          <th style="padding:8px;color:var(--text-low);">Department</th>
+          <th style="padding:8px;color:var(--text-low);">Floor</th>
+          <th style="padding:8px;color:var(--text-low);">Contact</th>
+          <th style="padding:8px;color:var(--text-low);">Action</th>
+        </tr>
+      </thead>
+      <tbody id="occ-tbody">
+        <tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-low);">Loading...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div id="occ-pagination" style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-size:12px;color:var(--text-low);">
+    <span id="occ-page-info"></span>
+    <div style="display:flex;gap:8px;">
+      <button id="occ-prev" class="btn btn-secondary hc-btn" onclick="occChangePage(-1)">← Prev</button>
+      <button id="occ-next" class="btn btn-secondary hc-btn" onclick="occChangePage(1)">Next →</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<!-- ═════════ Tab 3: Building & Floor Plans ═════════ -->
+<section class="tabpanel" id="panel-building" role="tabpanel" aria-labelledby="tab-building" hidden>
 <div class="two-col">
 
   <!-- Left col -->
   <div>
 
     <!-- Building Info -->
-    <div class="card" style="margin-bottom:14px;">
+    <div class="card" style="margin-bottom:24px;">
       <div class="section-title">Building Information</div>
       <div class="field">
         <label>Building Name</label>
@@ -166,12 +295,12 @@
 
     <!-- Floor Plans -->
     <div class="card">
-      <div class="section-title">Floor Plans — Upload per floor</div>
+      <div class="section-title">Floor Plans · upload per floor</div>
       <div class="floor-grid" id="floor-grid">
         <!-- Rendered by JS -->
       </div>
-      <div style="font-size:11px;color:#64748B;margin-top:10px;display:flex;align-items:center;gap:6px;">
-        <i data-lucide="info" style="width:12px;height:12px;stroke:#64748B;"></i>
+      <div style="font-size:12px;color:var(--text-low);margin-top:8px;display:flex;align-items:center;gap:8px;">
+        <i data-lucide="info" style="width:12px;height:12px;stroke:var(--text-low);"></i>
         Upload JPG or PNG. Max 2MB per floor. Displayed in PWA exit map.
       </div>
     </div>
@@ -183,20 +312,20 @@
 
     <!-- Emergency Contacts -->
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
         <div class="section-title" style="margin:0;">Emergency Contacts</div>
-        <button class="btn btn-outline" style="padding:6px 12px;font-size:12px;" onclick="openAddContact()">
+        <button class="btn btn-outline" style="width:auto;height:32px;padding:0 16px;font-size:12px;" onclick="openAddContact()">
           + Add contact
         </button>
       </div>
 
-      <div style="font-size:11px;color:#64748B;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">National Hotlines</div>
+      <div style="font-size:12px;color:var(--text-low);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;">National Hotlines</div>
       <div id="national-contacts"></div>
 
-      <div style="font-size:11px;color:#64748B;margin:14px 0 10px;text-transform:uppercase;letter-spacing:.5px;font-weight:600;">Building Contacts</div>
+      <div style="font-size:12px;color:var(--text-low);margin:16px 0 8px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;">Building Contacts</div>
       <div id="building-contacts"></div>
 
-      <button type="button" class="btn btn-primary" style="margin-top:14px;" onclick="saveContacts(this)">
+      <button type="button" class="btn btn-primary" style="margin-top:16px;" onclick="saveContacts(this)">
         Save All Contacts
       </button>
     </div>
@@ -204,126 +333,7 @@
   </div>
 
 </div>
-
-<!-- Registered Occupants -->
-<div class="card" style="margin-top:20px;">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-    <div class="section-title" style="margin:0;">Registered Building Occupants</div>
-    <div style="display:flex;align-items:center;gap:10px;">
-      <span style="font-size:11px;color:#64748B;" id="occ-count" aria-live="polite"></span>
-      <button class="btn btn-secondary" onclick="openAddOccupant()" style="width:auto;height:30px;font-size:11px;padding:0 12px;white-space:nowrap;">+ Add Occupant</button>
-    </div>
-  </div>
-  <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-    <input type="text" id="occ-search" placeholder="Search by name, ID, department..."
-      style="flex:1 1 180px;min-width:140px;height:36px;padding:0 12px;background:#FFFFFF;color:#0F172A;border:0.5px solid #E2E8F0;border-radius:6px;font-size:12px;outline:none;"
-      oninput="filterOccupants()"/>
-    <select id="occ-filter-role" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#FFFFFF;color:#0F172A;border:0.5px solid #E2E8F0;border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All roles</option></select>
-    <select id="occ-filter-dept" onchange="filterOccupants()" style="height:36px;padding:0 8px;background:#FFFFFF;color:#0F172A;border:0.5px solid #E2E8F0;border-radius:6px;font-size:12px;outline:none;cursor:pointer;"><option value="">All departments</option></select>
-    <button type="button" class="btn btn-secondary" onclick="refreshOccupants(this)" style="width:auto;height:36px;font-size:12px;padding:0 14px;"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
-    <button class="btn btn-secondary" onclick="exportOccupantsCSV()" style="width:auto;height:36px;font-size:12px;padding:0 14px;white-space:nowrap;">↓ CSV</button>
-  </div>
-  <div style="overflow-x:auto;">
-<table id="occ-table" style="width:100%;border-collapse:collapse;font-size:12px;">
-      <thead>
-        <tr style="border-bottom:0.5px solid #E2E8F0;text-align:left;">
-          <th style="padding:8px 10px;color:#64748B;">#</th>
-          <th style="padding:8px 10px;color:#64748B;">ID</th>
-          <th style="padding:8px 10px;color:#64748B;">Full Name</th>
-          <th style="padding:8px 10px;color:#64748B;">Role</th>
-          <th style="padding:8px 10px;color:#64748B;">Department</th>
-          <th style="padding:8px 10px;color:#64748B;">Floor</th>
-          <th style="padding:8px 10px;color:#64748B;">Contact</th>
-          <th style="padding:8px 10px;color:#64748B;">Action</th>
-        </tr>
-      </thead>
-      <tbody id="occ-tbody">
-        <tr><td colspan="8" style="text-align:center;padding:24px;color:#64748B;">Loading...</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <div id="occ-pagination" style="display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:12px;color:#64748B;">
-    <span id="occ-page-info"></span>
-    <div style="display:flex;gap:6px;">
-      <button id="occ-prev" class="btn btn-secondary" style="width:auto;white-space:nowrap;height:30px;font-size:11px;padding:0 12px;" onclick="occChangePage(-1)">← Prev</button>
-      <button id="occ-next" class="btn btn-secondary" style="width:auto;white-space:nowrap;height:30px;font-size:11px;padding:0 12px;" onclick="occChangePage(1)">Next →</button>
-    </div>
-  </div>
-</div>
-
-<!-- Headcount & Help Requests -->
-<div class="card" style="margin-top:14px;">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-    <div class="section-title" style="margin:0;">Not Yet Responded — SAFE Alert users only</div>
-    <button type="button" class="btn btn-secondary" onclick="refreshUnaccounted(this)" style="width:auto;height:30px;font-size:11px;padding:0 10px;"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
-  </div>
-  <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px;">
-    <div style="flex:none;text-align:center;background:#F8FAFC;border-radius:8px;padding:12px 16px;min-width:120px;">
-      <div style="font-size:22px;font-weight:700;color:#059669;" id="un-accounted">— / —</div>
-      <div style="font-size:11px;color:#64748B;margin-top:2px;">Responded / Registered in app</div>
-    </div>
-    <div style="flex:1;">
-      <div style="height:8px;border-radius:99px;background:#E2E8F0;overflow:hidden;">
-        <div id="un-bar" style="height:100%;width:0%;background:#059669;transition:width .3s;"></div>
-      </div>
-      <div style="font-size:11px;color:#64748B;margin-top:6px;">App-registered occupants who have <strong style="color:#0F172A;">not yet responded</strong>. No response does <b>not</b> mean missing — they may have no phone, signal or battery.
-      Visitors and people without the app are never counted here. Always confirm with the <b>physical roll call</b> at the assembly area.</div>
-    </div>
-  </div>
-  <div id="un-list">
-    <div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">Loading…</div>
-  </div>
-  <div class="pager" id="un-pager" hidden>
-    <span class="pager-info" id="un-page-info">Page 1 of 1</span>
-    <div class="pager-btns">
-      <button type="button" class="btn btn-secondary hc-btn" id="un-prev" onclick="unChangePage(-1)">← Previous</button>
-      <button type="button" class="btn btn-secondary hc-btn" id="un-next" onclick="unChangePage(1)">Next →</button>
-    </div>
-  </div>
-</div>
-
-<div class="card" id="hc-section" style="margin-top:14px;">
-  <div class="hc-actionbar">
-    <!-- Row 1: title + utility actions -->
-    <div class="hc-ab-head">
-      <div class="section-title" style="margin:0;">App Responses &amp; Help Requests</div>
-      <div class="hc-ab-util">
-        <button class="btn btn-secondary hc-btn" onclick="exportHeadcountCSV()">↓ CSV</button>
-        <button type="button" class="btn btn-secondary hc-btn" onclick="refreshHeadcount(this)"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
-      </div>
-    </div>
-    <!-- Row 2 (own row on phones): emergency actions -->
-    <div class="hc-ab-emergency">
-      <button type="button" class="btn btn-primary hc-btn" onclick="sendAllClear(this)">✓ Announce All Clear</button>
-      <button type="button" class="btn btn-danger hc-btn" onclick="clearHeadcount(this)">Clear list</button>
-    </div>
-  </div>
-  <div style="display:flex;gap:10px;margin-bottom:14px;">
-    <div style="flex:1;background:#ECFDF5;border-radius:8px;padding:12px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#059669;" id="hc-safe">—</div>
-      <div style="font-size:11px;color:#64748B;margin-top:2px;">Safe</div>
-    </div>
-    <div style="flex:1;background:#FEF2F2;border-radius:8px;padding:12px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#DC2626;" id="hc-help">—</div>
-      <div style="font-size:11px;color:#64748B;margin-top:2px;">Need Help</div>
-    </div>
-    <div style="flex:1;background:#F8FAFC;border-radius:8px;padding:12px;text-align:center;">
-      <div style="font-size:22px;font-weight:700;color:#0F172A;" id="hc-total">—</div>
-      <div style="font-size:11px;color:#64748B;margin-top:2px;">Total responses (app only)</div>
-    </div>
-  </div>
-  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-    <div style="display:flex;gap:6px;" id="hc-filters">
-      <button class="hc-chip on" data-f="all" onclick="setHcFilter('all',this)">All</button>
-      <button class="hc-chip" data-f="safe" onclick="setHcFilter('safe',this)">Safe</button>
-      <button class="hc-chip" data-f="help" onclick="setHcFilter('help',this)">Needs Help</button>
-    </div>
-    <span id="hc-updated" style="font-size:11px;color:#64748B;"></span>
-  </div>
-  <div id="hc-list">
-    <div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">No headcount data yet.</div>
-  </div>
-</div>
+</section>
 </main>
     </div><!-- /.app-main -->
 
@@ -426,6 +436,30 @@
   </div>
 </div>
 
+<!-- Clear list: typed confirmation (audit #28). Separate from All-Clear on purpose. -->
+<div class="sx-modal" id="clear-modal" aria-hidden="true">
+  <form class="sx-dialog" id="clear-form" role="dialog" aria-modal="true" aria-labelledby="clear-title" aria-describedby="clear-desc" novalidate>
+    <div class="sx-head">
+      <div>
+        <h2 class="sx-title" id="clear-title">Clear the response list?</h2>
+        <p class="sx-sub" id="clear-desc">Deletes every Safe / Needs help record. <strong>No notification is sent to occupants.</strong></p>
+      </div>
+      <button type="button" class="sx-x" aria-label="Close" data-close>&times;</button>
+    </div>
+    <div class="sx-body">
+      <p class="inc-note">Use this only for cleanup after the incident is closed. To tell everyone the building is safe, use <strong>Announce All-Clear</strong> instead.</p>
+      <div class="field">
+        <label for="clear-type">Type <strong>CLEAR</strong> to confirm</label>
+        <input type="text" id="clear-type" class="typed-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="clear-desc"/>
+      </div>
+    </div>
+    <div class="sx-foot">
+      <button type="button" class="btn btn-secondary" style="width:auto;" data-close>Cancel</button>
+      <button type="submit" class="btn btn-danger" style="width:auto;" id="clear-go" disabled>Clear list</button>
+    </div>
+  </form>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="vendor/lucide.min.js"></script>
@@ -486,6 +520,10 @@ async function withBusy(btn, task) {
   return ok;
 }
 function escAttr(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+// tel: links keep digits, +, * and # only, so a stored number can never inject into the href
+function telOf(v){ return String(v == null ? '' : v).replace(/[^0-9+*#]/g, ''); }
+// "2nd Floor" stays as is; a bare "2" becomes "Floor 2"
+function floorLabel(f){ f = String(f == null ? '' : f).trim(); if (!f) return 'Floor ?'; return /floor/i.test(f) ? f : 'Floor ' + f; }
 async function getJSON(url) {                                     // null on network/HTTP error (401/403/500…)
   try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch (e) { return null; }
 }
@@ -550,8 +588,8 @@ function contactRow(c) {
         <i data-lucide="${c.icon || 'phone'}" style="width:16px;height:16px;stroke:#0F172A;"></i>
       </div>
       <div style="flex:1;">
-        <div style="font-size:13px;font-weight:500;">${c.name}</div>
-        <div style="font-size:12px;color:#64748B;font-family:'Courier New',monospace;">${c.number}</div>
+        <div style="font-size:14px;font-weight:500;">${escAttr(c.name)}</div>
+        <div style="font-size:12px;color:var(--text-low);font-family:var(--mono);">${escAttr(c.number)}</div>
       </div>
       <div class="contact-actions">
         <button onclick="editContact(${c.id})" style="background:none;border:none;cursor:pointer;padding:4px;">
@@ -807,12 +845,12 @@ function renderOccupants(list) {
   tbody.innerHTML = slice.map((o, i) => `
     <tr style="border-bottom:0.5px solid #E2E8F0;transition:background .15s;" onmouseover="this.style.background='#E2E8F0'" onmouseout="this.style.background=''">
       <td style="padding:8px 10px;color:#64748B;">${start + i + 1}</td>
-      <td style="padding:8px 10px;font-family:monospace;font-weight:600;color:#0F172A;">${o.student_id || o.id || '—'}</td>
-      <td style="padding:8px 10px;font-weight:500;">${o.name || '—'}</td>
-      <td style="padding:8px 10px;color:#64748B;">${o.role || '—'}</td>
-      <td style="padding:8px 10px;color:#64748B;">${o.department || '—'}</td>
-      <td style="padding:8px 10px;color:#64748B;">${o.floor ? 'Floor ' + o.floor : '—'}</td>
-      <td style="padding:8px 10px;">${o.contact_number ? '<a href="tel:'+o.contact_number+'" style="color:#0F172A;text-decoration:none;font-family:monospace;">'+o.contact_number+'</a>' : '<span style="color:#64748B;">—</span>'}</td>
+      <td style="padding:8px 10px;font-family:monospace;font-weight:600;color:#0F172A;">${escAttr(o.student_id || o.id || '—')}</td>
+      <td style="padding:8px 10px;font-weight:500;">${escAttr(o.name || '—')}</td>
+      <td style="padding:8px 10px;color:#64748B;">${escAttr(o.role || '—')}</td>
+      <td style="padding:8px 10px;color:#64748B;">${escAttr(o.department || '—')}</td>
+      <td style="padding:8px 10px;color:#64748B;">${o.floor ? escAttr(floorLabel(o.floor)) : '—'}</td>
+      <td style="padding:8px 10px;">${o.contact_number ? '<a href="tel:'+escAttr(telOf(o.contact_number))+'" style="color:#0F172A;text-decoration:none;font-family:monospace;">'+escAttr(o.contact_number)+'</a>' : '<span style="color:#64748B;">—</span>'}</td>
       <td style="padding:8px 10px;">
         <button type="button" class="occ-remove" data-id="${escAttr(o._rawId)}" aria-label="Remove ${escAttr(o.name || o._rawId)}" style="border:none;background:#FEF2F2;color:#DC2626;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>
       </td>
@@ -887,6 +925,9 @@ function renderUnaccounted() {
 
   const acEl = document.getElementById('un-accounted');
   if (acEl) acEl.textContent = `${accounted} / ${total}`;
+  const mEl = document.getElementById('un-missing'), tEl = document.getElementById('un-total');
+  if (mEl) mEl.textContent = missing.length;
+  if (tEl) tEl.textContent = total;
   const bar = document.getElementById('un-bar');
   if (bar) bar.style.width = total ? `${Math.round(accounted / total * 100)}%` : '0%';
 
@@ -894,12 +935,12 @@ function renderUnaccounted() {
   if (!wrap) return;
   if (!total) {
     setUnPager(0, 1);
-    wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">No registered occupants yet.</div>';
+    wrap.innerHTML = '<div class="tri-empty">No registered occupants yet.</div>';
     return;
   }
   if (!missing.length) {
     setUnPager(0, 1);
-    wrap.innerHTML = '<div style="text-align:center;padding:20px;color:#059669;font-size:12px;font-weight:600;">✅ Every app-registered occupant has responded. Still complete the physical roll call — visitors and non-app users are not counted.</div>';
+    wrap.innerHTML = '<div class="tri-empty ok">Every registered occupant has responded. Still complete the physical roll call: visitors and non-app users are not counted.</div>';
     return;
   }
   missing.sort((a, b) =>
@@ -912,15 +953,15 @@ function renderUnaccounted() {
   const unSlice = missing.slice((unPage - 1) * UN_PER_PAGE, unPage * UN_PER_PAGE);
   setUnPager(missing.length, unPages);
   wrap.innerHTML = unSlice.map(o => {
-    const c = (o.contact_number || o.contact || '').trim();
+    const c = String(o.contact_number || o.contact || '').trim();
     const contact = c
-      ? `<a href="tel:${c}" style="font-family:monospace;font-size:12px;color:#0F172A;text-decoration:none;white-space:nowrap;">☎ ${c}</a>`
-      : `<span style="font-family:monospace;font-size:12px;color:#64748B;white-space:nowrap;">no contact</span>`;
+      ? `<a class="tri-tel" href="tel:${escAttr(telOf(c))}">☎ ${escAttr(c)}</a>`
+      : `<span class="tri-tel" style="color:var(--text-low);">no contact</span>`;
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-bottom:6px;border-radius:6px;background:#F1F5F9;border-left:3px solid #0F172A;">
-        <div style="min-width:0;">
-          <div style="font-size:13px;font-weight:600;color:#0F172A;">${o.name || '—'}</div>
-          <div style="font-size:11px;color:#64748B;margin-top:2px;">ID: ${o.student_id || o.id || '—'} · Floor ${o.floor || '?'} · ${o.department || '—'}</div>
+      <div class="tri-row">
+        <div class="tri-main">
+          <div class="tri-name">${escAttr(o.name || '—')}</div>
+          <div class="tri-meta">ID: ${escAttr(o.student_id || o.id || '—')} · ${escAttr(floorLabel(o.floor))} · ${escAttr(o.department || '—')}</div>
         </div>
         ${contact}
       </div>`;
@@ -955,6 +996,8 @@ async function loadHeadcount(opts = { keepPage: true }) {
   document.getElementById('hc-safe').textContent  = data.safe  ?? 0;
   document.getElementById('hc-help').textContent  = data.help  ?? 0;
   document.getElementById('hc-total').textContent = data.total ?? 0;
+  const tc = document.getElementById('tab-help-count'), nHelp = +data.help || 0;
+  if (tc) { tc.hidden = nHelp <= 0; tc.textContent = nHelp > 0 ? String(nHelp) : ''; }
 
   document.getElementById('hc-updated').textContent = 'Updated ' + new Date().toLocaleTimeString();
 
@@ -969,7 +1012,7 @@ function renderHeadcount() {
   const list = hcFilter === 'all' ? hcAdminList : hcAdminList.filter(p => p.status === hcFilter);
   if (!list.length) {
     document.getElementById('hc-list').innerHTML =
-      `<div style="text-align:center;padding:20px;color:#64748B;font-size:12px;">${hcAdminList.length ? 'No records match this filter.' : 'No headcount data yet.'}</div>`;
+      `<div class="tri-empty">${hcAdminList.length ? 'No records match this filter.' : 'No responses yet.'}</div>`;
     return;
   }
   const totalPages = Math.max(1, Math.ceil(list.length / HC_ADMIN_PER_PAGE));
@@ -977,24 +1020,23 @@ function renderHeadcount() {
   const start = (hcAdminPage - 1) * HC_ADMIN_PER_PAGE;
   const slice = list.slice(start, start + HC_ADMIN_PER_PAGE);
 
+  // Every occupant-supplied field is escaped here (escAttr) on top of cleanRec() at load time.
   let html = slice.map(p => {
     const isHelp = p.status === 'help';
+    const tel = telOf(p.contact_number);
+    const call = isHelp && tel
+      ? `<a class="tri-call" href="tel:${escAttr(tel)}" aria-label="Call ${escAttr(p.name || 'occupant')}">Call ${escAttr(p.contact_number)}</a>`
+      : (tel ? `<a class="tri-tel" href="tel:${escAttr(tel)}">☎ ${escAttr(p.contact_number)}</a>` : '');
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;margin-bottom:6px;border-radius:6px;background:${isHelp ? '#FEF2F2' : '#F8FAFC'};">
-        <div>
-          <div style="font-size:13px;font-weight:600;color:${isHelp ? '#DC2626' : '#0F172A'};">
-            ${isHelp ? '🆘 ' : '✅ '}${p.name || '—'}
-          </div>
-          <div style="font-size:11px;color:#64748B;margin-top:2px;">
-            ID: ${p.student_id || '—'} · ${p.role||'—'} · Floor ${p.floor||'?'}${p.contact_number ? ' · <a href="tel:'+p.contact_number+'" style="color:#0F172A;text-decoration:none;">☎ '+p.contact_number+'</a>' : ''}
-          </div>
+      <div class="tri-row ${isHelp ? 'help' : 'safe'}">
+        <div class="tri-main">
+          <div class="tri-name">${isHelp ? '🆘 ' : ''}${escAttr(p.name || '—')}</div>
+          <div class="tri-meta">ID: ${escAttr(p.student_id || '—')} · ${escAttr(p.role || '—')} · ${escAttr(floorLabel(p.floor))}</div>
         </div>
-        <div style="display:flex;align-items:center;gap:10px;">
-          <div style="font-size:11px;color:#64748B;text-align:right;">
-            <div style="font-weight:600;color:${isHelp ? '#DC2626' : '#059669'};">${isHelp ? 'NEEDS HELP' : 'SAFE'}</div>
-            <div>${p.timestamp ? new Date(p.timestamp).toLocaleTimeString() : ''}</div>
-          </div>
-          <button type="button" class="hc-remove" data-id="${escAttr(p._rawId)}" title="Remove record" aria-label="Remove record for ${escAttr(p.name || p._rawId)}" style="border:none;background:#E2E8F0;color:#64748B;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:15px;line-height:1;flex:none;">&times;</button>
+        <div class="tri-side">
+          ${call}
+          <div class="tri-stat"><b>${isHelp ? 'NEEDS HELP' : 'SAFE'}</b><span class="tri-time">${p.timestamp ? escAttr(new Date(p.timestamp).toLocaleTimeString()) : ''}</span></div>
+          <button type="button" class="hc-remove tri-btn" data-id="${escAttr(p._rawId)}" title="Remove this record from the list" aria-label="Remove record for ${escAttr(p.name || p._rawId)}">Remove</button>
         </div>
       </div>
     `;
@@ -1002,15 +1044,11 @@ function renderHeadcount() {
 
   if (list.length > HC_ADMIN_PER_PAGE) {
     html += `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;color:#64748B;">
-        <span>Page ${hcAdminPage}/${totalPages} · ${list.length} total</span>
-        <div style="display:flex;gap:6px;">
-          <button onclick="hcAdminPage=Math.max(1,hcAdminPage-1);renderHeadcount();"
-            style="height:28px;padding:0 10px;border:0.5px solid #E2E8F0;border-radius:4px;white-space:nowrap;font-size:11px;cursor:pointer;background:#FFFFFF;"
-            ${hcAdminPage <= 1 ? 'disabled' : ''}>← Prev</button>
-          <button onclick="hcAdminPage=Math.min(${totalPages},hcAdminPage+1);renderHeadcount();"
-            style="height:28px;padding:0 10px;border:0.5px solid #E2E8F0;border-radius:4px;white-space:nowrap;font-size:11px;cursor:pointer;background:#FFFFFF;"
-            ${hcAdminPage >= totalPages ? 'disabled' : ''}>Next →</button>
+      <div class="pager">
+        <span class="pager-info">Page ${hcAdminPage} of ${totalPages} · ${list.length} total</span>
+        <div class="pager-btns">
+          <button type="button" class="btn btn-secondary hc-btn" onclick="hcAdminPage=Math.max(1,hcAdminPage-1);renderHeadcount();" ${hcAdminPage <= 1 ? 'disabled' : ''}>← Prev</button>
+          <button type="button" class="btn btn-secondary hc-btn" onclick="hcAdminPage=Math.min(${totalPages},hcAdminPage+1);renderHeadcount();" ${hcAdminPage >= totalPages ? 'disabled' : ''}>Next →</button>
         </div>
       </div>
     `;
@@ -1032,16 +1070,39 @@ document.getElementById('hc-list').addEventListener('click', e => {
 });
 async function sendAllClear(btn){
   if (btn && btn.dataset.busy === '1') return;
-  if(!confirm('Announce ALL CLEAR?\n\n• Every registered phone gets an "All Clear" notification\n• The current Safe / Need Help list is cleared\n\nOnly do this after the Safety Officer has confirmed the building is safe and every Need Help request is resolved.')) return;
+  if(!confirm('Announce the All-Clear?\n\n• An active drill is stopped first\n• Every registered phone gets an "All Clear" notification\n• The current Safe / Needs help list is cleared\n\nOnly do this after the Safety Officer has confirmed the building is safe and every Needs help request is resolved.')) return;
   return withBusy(btn, async () => {
-    const res = await fetch(`${API}/pwa/allclear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
-    if(res?.success){ showToast('\u2713 All Clear sent to registered phones'); await loadHeadcount({ keepPage: false }); return true; }
-    showToast('\u2717 Could not send All Clear', false); return false;
+    // Same sequence as the Overview (safe-shell.js → safeAllClear): stop an active drill, then notify.
+    let res = null;
+    try {
+      res = (typeof window.safeAllClear === 'function')
+        ? await window.safeAllClear()
+        : await fetch(`${API}/pwa/allclear`,{method:'POST'}).then(r=>r.json());
+    } catch (e) { res = null; }
+    if(res?.success){ showToast('\u2713 All-Clear announced to registered phones'); await loadHeadcount({ keepPage: false }); return true; }
+    showToast('\u2717 Could not announce the All-Clear' + (res && res.message ? ' · ' + res.message : ''), false); return false;
   });
 }
-async function clearHeadcount(btn){
+// Clear list lives behind "More" and needs the word CLEAR typed (audit #28); All-Clear stays the primary action.
+function clearHeadcount(){
+  const m = document.getElementById('clear-modal'), inp = document.getElementById('clear-type');
+  inp.value = ''; document.getElementById('clear-go').disabled = true;
+  if (window.safeModal) window.safeModal.open(m, inp);
+  else if (confirm('Clear ALL responses? No notification is sent to occupants.')) clearHeadcountNow(null);
+}
+(function(){
+  const m = document.getElementById('clear-modal'), inp = document.getElementById('clear-type'), go = document.getElementById('clear-go');
+  inp.addEventListener('input', () => { go.disabled = inp.value.trim().toUpperCase() !== 'CLEAR'; });
+  m.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-close]') && window.safeModal) window.safeModal.close(m); });
+  document.getElementById('clear-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (inp.value.trim().toUpperCase() !== 'CLEAR') { inp.focus(); return; }
+    const ok = await clearHeadcountNow(go);
+    if (ok && window.safeModal) window.safeModal.close(m);
+  });
+})();
+async function clearHeadcountNow(btn){
   if (btn && btn.dataset.busy === '1') return;
-  if(!confirm('Clear ALL headcount records?\n\nThis wipes the current safe/help list for cleanup. NO notification is sent to occupants. (Use "Announce All Clear" if you want to notify everyone.)')) return;
   return withBusy(btn, async () => {
     const res = await fetch(`${API}/pwa/headcount/clear`,{method:'POST'}).then(r=>r.json()).catch(()=>null);
     if(res?.success){ showToast(`\u2713 Cleared ${res.cleared||0} records`); await loadHeadcount({ keepPage: false }); return true; }
@@ -1221,11 +1282,73 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') document.querySelectorAll('.modal-overlay.show').forEach(m => m.classList.remove('show'));
 });
 
+// ── Tabs (Incident · Occupants · Building) ─────────────────────
+const TABS = ['incident', 'occupants', 'building'];
+function safeManageTab(name, opts) {
+  if (!TABS.includes(name)) name = 'incident';
+  TABS.forEach(t => {
+    const tab = document.getElementById('tab-' + t), panel = document.getElementById('panel-' + t), on = t === name;
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    tab.tabIndex = on ? 0 : -1;
+    panel.hidden = !on;
+  });
+  // On the Incident tab the help requests are already the first rows on screen, so the floating
+  // help toasts (top-right) are hidden there and never cover the All-Clear button. Chime + badges stay.
+  document.body.classList.toggle('tab-incident', name === 'incident');
+  if (!(opts && opts.keepHash)) { try { history.replaceState(null, '', '#' + name); } catch (e) {} }
+  if (opts && opts.focus) document.getElementById('tab-' + name).focus();
+}
+window.safeManageTab = safeManageTab;
+document.querySelector('.tabbar').addEventListener('click', e => {
+  const t = e.target.closest('[data-tab]'); if (t) safeManageTab(t.dataset.tab);
+});
+document.querySelector('.tabbar').addEventListener('keydown', e => {
+  const cur = TABS.findIndex(t => document.getElementById('tab-' + t).getAttribute('aria-selected') === 'true');
+  let nx = null;
+  if (e.key === 'ArrowRight') nx = (cur + 1) % TABS.length;
+  else if (e.key === 'ArrowLeft') nx = (cur - 1 + TABS.length) % TABS.length;
+  else if (e.key === 'Home') nx = 0; else if (e.key === 'End') nx = TABS.length - 1;
+  if (nx !== null) { e.preventDefault(); safeManageTab(TABS[nx], { focus: true }); }
+});
+(function initialTab(){
+  const h = (location.hash || '').replace('#', '');
+  if (h === 'occupants' || h === 'building') safeManageTab(h, { keepHash: true });
+  else safeManageTab('incident', { keepHash: true });          // default; #incident and legacy #hc-section land here
+})();
+window.addEventListener('hashchange', () => {
+  const h = (location.hash || '').replace('#', '');
+  if (TABS.includes(h)) safeManageTab(h, { keepHash: true });
+  else if (h === 'hc-section') safeManageTab('incident', { keepHash: true });
+});
+
+// ── "More" menu (secondary incident actions) ───────────────────
+(function(){
+  const btn = document.getElementById('inc-more'), menu = document.getElementById('inc-more-menu');
+  function setOpen(open){ menu.hidden = !open; btn.setAttribute('aria-expanded', open ? 'true' : 'false'); if (open) { const f = menu.querySelector('.more-item'); if (f) f.focus(); } }
+  btn.addEventListener('click', e => { e.stopPropagation(); setOpen(menu.hidden); });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) setOpen(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
+  menu.addEventListener('click', e => {
+    const it = e.target.closest('[data-more]'); if (!it) return;
+    setOpen(false);
+    if (it.dataset.more === 'csv') exportHeadcountCSV();
+    else if (it.dataset.more === 'clear') clearHeadcount();
+  });
+})();
+
 // Init
 loadOccupants();
 loadRolesDepts();
 loadHeadcount();
-setInterval(() => loadHeadcount({ keepPage: true }), 15000); // auto-refresh every 15 s, stays on the current page
+/* Adaptive refresh (audit #4): every 5 s while a drill or alarm is active or any response is open,
+   so this list keeps pace with the 5 s help alerts in safe-shell.js; every 15 s when the building is quiet. */
+function hcActive() {
+  const pill = document.getElementById('shell-pill');
+  return !!(pill && /\bis-(alarm|drill)\b/.test(pill.className)) || (respondedList && respondedList.length > 0);
+}
+(function hcLoop(){
+  setTimeout(async () => { try { await loadHeadcount({ keepPage: true }); } finally { hcLoop(); } }, hcActive() ? 5000 : 15000);
+})();
 
 </script>
 <script>

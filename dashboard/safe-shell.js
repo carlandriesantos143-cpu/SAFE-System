@@ -280,6 +280,41 @@
     if (scrim) scrim.addEventListener('click', function () { setDrawer(false); });
   }
 
+  /* ── Shared All-Clear (Overview + Manage use the same sequence) ──
+     1. Read the current mode (or use the one the caller already knows).
+     2. If a drill is running, stop it first (POST /api/cmd/drill {active:false}); abort if that fails,
+        so phones never get "All Clear" while the sensor is still in DRILL.
+     3. POST /api/pwa/allclear (notifies every phone and clears the roll call).
+     Resolves to { success, message? } like the existing endpoints. */
+  function postJSON(path, body) {
+    return fetch(API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-safe-token': ss('safe_token') || '' },
+      body: JSON.stringify(body || {})
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (d) {
+        if (!r.ok && d.success === undefined) d = { success: false, message: d.error || ('HTTP ' + r.status) };
+        return d;
+      });
+    });
+  }
+  function readMode() {
+    return fetch(API + '/overview', { headers: { 'x-safe-token': ss('safe_token') || '' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (ov) { return String((ov && ov.sensor && ov.sensor.mode) || '').toUpperCase(); })
+      .catch(function () { return ''; });
+  }
+  window.safeAllClear = function (knownMode) {
+    var modeP = knownMode != null ? Promise.resolve(String(knownMode).toUpperCase()) : readMode();
+    return modeP.then(function (mode) {
+      if (mode !== 'DRILL') return null;
+      return postJSON('/cmd/drill', { active: false });
+    }).then(function (stop) {
+      if (stop && !stop.success) return stop;
+      return postJSON('/pwa/allclear', {});
+    });
+  };
+
   /* ── Status header feed (secondary pages) ── */
   function initStatus() {
     var clock = $('shell-clock');
@@ -305,15 +340,15 @@
           var s = (ov && ov.sensor) || {};
           if (!s.online) return setState('off', 'Sensor offline', '');
           var m = String(s.mode || '').toUpperCase();
-          if (m === 'EARTHQUAKE') return setState('is-alarm', 'Alarm active', 'crit');
-          if (m === 'DRILL') return setState('is-drill', 'Drill active', 'warn');
-          if (m === 'CALIBRATING') return setState('is-cal', 'Calibrating', 'ok');
-          setState('', 'Monitoring', 'ok');
+          if (m === 'EARTHQUAKE') return setState('is-alarm', 'Earthquake alarm active', 'crit');
+          if (m === 'DRILL') return setState('is-drill', 'Drill in progress', 'warn');
+          if (m === 'CALIBRATING') return setState('is-cal', 'Calibrating sensor', 'ok');
+          setState('', 'System normal \u00b7 Monitoring', 'ok');
         })
         .catch(function () { setState('off', 'Server unreachable', ''); });
     }
     function pollNode() {
-      if (!node) return;
+      if (!node || !window.SAFE_IS_SA) return;            // node ID is Super Admin detail; BSO never requests diagnostics here
       fetch(API + '/diagnostics', { headers: hdrs() })
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) { if (d && d.node_id) node.textContent = d.node_id; })
@@ -397,24 +432,26 @@
         keep[q.key] = true;
         var el = shown[q.key] || (shown[q.key] = makeToast(q.p, q.key));
         var meta = el.querySelector('.ht-meta');
-        if (meta) meta.textContent = 'Needs help · ' + ago(q.p.timestamp) + ' · tap to open Manage';
+        if (meta) meta.textContent = 'Needs help · ' + ago(q.p.timestamp) + ' · tap to open the Incident list';
         if (stack.children[i] !== el) stack.insertBefore(el, stack.children[i] || more);
       });
       Object.keys(shown).forEach(function (k) { if (!keep[k]) { shown[k].remove(); delete shown[k]; } });
       var extra = queue.length - visible.length;
       more.hidden = extra <= 0;
-      more.textContent = extra > 0 ? '+' + extra + ' more help request' + (extra === 1 ? '' : 's') + ' · View all in Manage' : '';
-      more.setAttribute('aria-label', extra + ' more active help requests. Open Manage.');
+      more.textContent = extra > 0 ? '+' + extra + ' more help request' + (extra === 1 ? '' : 's') + ' · View all in Incident' : '';
+      more.setAttribute('aria-label', extra + ' more active help requests. Open the Incident list.');
     }
     function goToManage() {
       if (/manage\.html$/.test(location.pathname)) {
+        if (typeof window.safeManageTab === 'function') window.safeManageTab('incident');
         var sec = $('hc-section'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         var chip = document.querySelector('#hc-filters [data-f="help"]');
         if (chip && typeof window.setHcFilter === 'function') window.setHcFilter('help', chip);
       } else {
-        window.location.href = 'manage.html#hc-section';
+        window.location.href = 'manage.html#incident';
       }
     }
+    window.safeGoToTriage = goToManage;
     function makeToast(p, key) {
       var el = document.createElement('div');
       el.className = 'help-toast'; el.setAttribute('role', 'alert'); el.tabIndex = 0;
@@ -424,10 +461,11 @@
         (p.department && p.department !== '—' ? ' (' + p.department + ')' : '');
       var meta = document.createElement('div'); meta.className = 'ht-meta';
       meta.dataset.ts = p.timestamp || '';
-      meta.textContent = 'Needs help · ' + ago(p.timestamp) + ' · tap to open Manage';
+      meta.textContent = 'Needs help · ' + ago(p.timestamp) + ' · tap to open the Incident list';
       body.appendChild(title); body.appendChild(meta);
       var x = document.createElement('button');
-      x.type = 'button'; x.className = 'ht-x'; x.setAttribute('aria-label', 'Dismiss alert'); x.textContent = '×';
+      x.type = 'button'; x.className = 'ht-x'; x.setAttribute('aria-label', 'Hide this alert on this screen (does not resolve the request)');
+      x.title = 'Hide on this screen. The request stays open in Manage \u2192 Incident.'; x.textContent = '×';
       x.addEventListener('click', function (e) { e.stopPropagation(); ack(key); });
       el.appendChild(body); el.appendChild(x);
       el.addEventListener('click', function () { ack(key); goToManage(); });
@@ -462,7 +500,7 @@
     }
     // Arriving from a toast on another page: Manage renders its lists asynchronously, so the
     // #hc-section anchor lands too early — re-scroll once content is in and show only help requests.
-    if (/manage\.html$/.test(location.pathname) && location.hash === '#hc-section') {
+    if (/manage\.html$/.test(location.pathname) && (location.hash === '#hc-section' || location.hash === '#incident')) {
       [600, 1600].forEach(function (ms) { setTimeout(goToManage, ms); });
     }
 

@@ -125,8 +125,7 @@
           <span class="crumb">/ Overview</span>
         </div>
         <div class="ah-right">
-          <span class="ah-chip" id="h-node" title="Sensor node ID">—</span>
-          <span class="ah-chip ah-opt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>MQTT TLS 8883</span>
+          <span class="ah-chip" id="h-node" title="Sensor node ID" data-role="superadmin">—</span>
           <span class="ah-chip"><span class="clock" id="clock">--:--:--</span><span class="muted">PHT</span></span>
           <span class="live-pill off" id="live-pill" role="status"><span class="dot"></span><span id="live-txt">Offline</span></span>
           <button class="icon-btn" id="refresh-btn" type="button" aria-label="Refresh" title="Refresh">
@@ -143,29 +142,29 @@
             <div>
               <div class="eyebrow" id="hero-eyebrow">System status</div>
               <div class="big" id="hero-title">Connecting…</div>
-              <div class="sub" id="hero-sub">Waiting for ESP32 heartbeat</div>
+              <div class="sub" id="hero-sub">Waiting for the sensor unit</div>
             </div>
           </div>
           <div class="hero-div"></div>
           <div class="hero-meta">
             <div class="hm"><span class="k">Mode</span><span class="v" id="hm-mode">—</span></div>
-            <div class="hm"><span class="k">Last ping</span><span class="v" id="hm-ping">—</span></div>
-            <div class="hm"><span class="k">Trigger threshold</span><span class="v" id="hm-thr">—</span></div>
-            <div class="hm"><span class="k">Sensor bus</span><span class="v" id="hm-i2c">—</span></div>
+            <div class="hm"><span class="k">Last heartbeat</span><span class="v" id="hm-ping">—</span></div>
+            <div class="hm" data-role="superadmin"><span class="k">Trigger threshold</span><span class="v" id="hm-thr">—</span></div>
+            <div class="hm" data-role="superadmin"><span class="k">Sensor bus</span><span class="v" id="hm-i2c">—</span></div>
           </div>
         </section>
 
         <!-- Row 1: Quick actions (Operational | Hardware) -->
         <section class="qa-bar" aria-label="Quick actions">
           <div class="qa-row">
-            <div class="qa-title"><b>Quick actions</b><span>Saint Benedict Hall · <span class="mono" id="qa-node">—</span></span></div>
+            <div class="qa-title"><b>Quick actions</b><span>Saint Benedict Hall<span data-role="superadmin"> · <span class="mono" id="qa-node">—</span></span></span></div>
             <div class="qa-groups">
               <div class="qa-group" role="group" aria-label="Operational controls" data-role="buildingadmin">
                 <span class="qa-label">Operational</span>
                 <button class="btn btn-amber" id="qa-drill" type="button" data-action="drill" disabled>
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>Start Drill</button>
                 <button class="btn btn-em" id="qa-allclear" type="button" data-action="allclear" disabled>
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>Broadcast All-Clear</button>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>Announce All-Clear</button>
               </div>
               <div class="qa-group" role="group" aria-label="Hardware controls" data-role="superadmin">
                 <span class="qa-sep" aria-hidden="true"></span>
@@ -186,9 +185,9 @@
           </div>
         </section>
 
-        <!-- Row 2: KPI cards -->
-        <div class="g12" role="group" aria-label="Key indicators">
-          <div class="kpi s3">
+        <!-- Row 2: KPI cards (Safety Officer sees 3, Super Admin sees 4) -->
+        <div class="kpi-row" role="group" aria-label="Key indicators">
+          <div class="kpi">
             <div class="top">
               <span class="label">Alarm events · 365d</span>
               <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
@@ -196,7 +195,7 @@
             <div class="val" id="k-total-val">—</div>
             <div class="foot" id="k-total-foot">No events yet</div>
           </div>
-          <div class="kpi s3">
+          <div class="kpi">
             <div class="top">
               <span class="label">Highest peak</span>
               <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
@@ -204,7 +203,15 @@
             <div class="val" id="k-peak-val">—<span class="u">m/s²</span></div>
             <div class="foot" id="k-peak-foot"><span class="skeleton">Awaiting data</span></div>
           </div>
-          <div class="kpi s3">
+          <div class="kpi">
+            <div class="top">
+              <span class="label">Registered occupants</span>
+              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+            </div>
+            <div class="val" id="k-reg-val">—</div>
+            <div class="foot" id="k-reg-foot">Enrolled in SAFE Alert</div>
+          </div>
+          <div class="kpi" data-role="superadmin">
             <div class="top">
               <span class="label">Node uptime</span>
               <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
@@ -212,37 +219,28 @@
             <div class="val" id="k-uptime-val">—</div>
             <div class="foot" id="k-uptime-foot">Broker: —</div>
           </div>
-          <div class="kpi s3">
-            <div class="top">
-              <span class="label">Unaccounted occupants</span>
-              <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="17" y1="8" x2="23" y2="8"/></svg></span>
-            </div>
-            <div class="val" id="k-unacc-val">—</div>
-            <div class="foot" id="k-unacc-foot">Awaiting roll call data</div>
-          </div>
         </div>
 
-        <!-- Row 3: Live waveform (8) + Safety headcount (4) -->
-        <div class="g12">
-          <section class="card wf-card s8" aria-label="Live 3-axis waveform">
+        <!-- Row 3: operations row. Monitoring: waveform 8 + headcount 4. Drill / Earthquake: headcount 8 (first) + waveform 4. -->
+        <div class="g12 ops-row">
+          <section class="card wf-card s8" aria-label="Live building vibration">
             <div class="panel-h">
-              <div><span class="t">Live 3-axis waveform</span><span class="sub" id="wf-meta">Last 60 samples · deviation from baseline · ±threshold band</span></div>
+              <div><span class="t">Live building vibration</span><span class="sub" id="wf-meta">Last 12 seconds · dashed lines mark the alarm level</span></div>
               <div class="wf-legend">
                 <span><span class="legend-dot" style="background:var(--x)"></span>X axis</span>
                 <span><span class="legend-dot" style="background:var(--y)"></span>Y axis</span>
                 <span><span class="legend-dot" style="background:var(--z)"></span>Z axis</span>
-                <span><span class="legend-dash"></span>±<span class="mono" id="legend-thr">—</span> limit</span>
+                <span><span class="legend-dash"></span><span data-role-only="buildingadmin">Alarm level</span><span data-role="superadmin">±<span class="mono" id="legend-thr">—</span> limit</span></span>
               </div>
             </div>
             <div class="wf-wrap">
               <div id="chart-placeholder" class="no-data" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-                <div class="no-data-icon">📡</div>
                 Waiting for sensor data…
               </div>
-              <canvas id="history-chart" style="display:none" role="img" aria-label="Live acceleration traces for X, Y and Z axes"></canvas>
+              <canvas id="history-chart" style="display:none" role="img" aria-label="Live building vibration traces for X, Y and Z axes"></canvas>
             </div>
             <div class="wf-foot">
-              <div class="wf-read"><span id="wf-rx">X —</span><span id="wf-ry">Y —</span><span id="wf-rz">Z —</span></div>
+              <div class="wf-read" data-role="superadmin"><span id="wf-rx">X —</span><span id="wf-ry">Y —</span><span id="wf-rz">Z —</span></div>
               <span class="mono" id="wf-stream" style="font-size:12px;color:var(--text-low)">—</span>
             </div>
           </section>
@@ -251,84 +249,66 @@
             <div class="panel-h">
               <div><span class="t">Safety headcount</span><span class="sub" id="hc-sub">SAFE Alert roll call</span></div>
             </div>
+            <div class="hc-alert" id="hc-alert" role="alert" hidden>
+              <span id="hc-alert-txt">—</span>
+              <a class="btn btn-danger" href="manage.html#incident" id="hc-alert-go">Open triage</a>
+            </div>
             <div>
               <div class="hc-big"><span class="n" id="hc-accounted">—</span><span class="d">/ <span id="hc-registered">—</span></span></div>
-              <span class="hc-cap">occupants accounted for · <span class="mono" id="hc-pct">—</span></span>
+              <span class="hc-cap">responded of registered · <span class="mono" id="hc-pct">—</span></span>
             </div>
             <div class="hc-bar" id="hc-bar" role="img" aria-label="Headcount breakdown unavailable">
-              <span id="hc-bar-safe" style="background:var(--good)"></span>
               <span id="hc-bar-help" style="background:var(--crit)"></span>
+              <span id="hc-bar-safe" style="background:var(--good)"></span>
               <span id="hc-bar-unacc" style="background:var(--warn)"></span>
             </div>
             <div class="hc-rows">
+              <div class="hc-row is-link" id="hc-help-row" role="link" tabindex="0" aria-label="Needs help. Open the triage list."><span class="sw" style="background:var(--crit)"></span><span class="nm">Needs help</span><span class="ct" id="hc-help" style="color:var(--crit-ink)">—</span><span class="pc" id="hc-help-pc">—</span></div>
               <div class="hc-row"><span class="sw" style="background:var(--good)"></span><span class="nm">Safe</span><span class="ct" id="hc-safe">—</span><span class="pc" id="hc-safe-pc">—</span></div>
-              <div class="hc-row"><span class="sw" style="background:var(--crit)"></span><span class="nm">Needs help</span><span class="ct" id="hc-help" style="color:var(--crit-ink)">—</span><span class="pc" id="hc-help-pc">—</span></div>
-              <div class="hc-row"><span class="sw" style="background:var(--warn)"></span><span class="nm">Unaccounted</span><span class="ct" id="hc-unacc">—</span><span class="pc" id="hc-unacc-pc">—</span></div>
+              <div class="hc-row"><span class="sw" style="background:var(--warn)"></span><span class="nm">No response yet</span><span class="ct" id="hc-unacc">—</span><span class="pc" id="hc-unacc-pc">—</span></div>
+            </div>
+            <div class="hc-foot">
+              <span class="hc-note">No response does not mean missing. Confirm with the physical roll call.</span>
+              <a class="btn btn-secondary" href="manage.html">Open Incident view</a>
             </div>
           </section>
         </div>
 
-        <!-- Row 4: Recent seismic events (8) + Node diagnostics (4) -->
+        <!-- Row 4: Recent seismic events (8) + Sensor status (4) -->
         <div class="g12">
           <section class="card s8" aria-label="Recent seismic events">
             <div class="panel-h">
               <div><span class="t">Recent seismic events</span><span class="sub">Sensor-relative levels · L1 &lt; 1.5 · L2 1.5–4.0 · L3 ≥ 4.0 m/s²</span></div>
               <a href="events.html" style="font-weight:600">View all</a>
             </div>
-            <div id="events-placeholder" class="no-data"><div class="no-data-icon">🔍</div>No alarm events recorded yet</div>
+            <div id="events-placeholder" class="no-data">No alarm events recorded yet</div>
             <div class="table-wrap">
               <table id="events-table" style="display:none">
                 <thead>
-                  <tr><th>Event #</th><th>Date / time</th><th>Peak m/s²</th><th>Level</th><th>Duration</th></tr>
+                  <tr><th>Event #</th><th>Date / time</th><th>Peak m/s²</th><th>Level</th><th>Alarm duration</th></tr>
                 </thead>
                 <tbody id="events-tbody" class="mono"></tbody>
               </table>
             </div>
+            <div class="meta" id="level-note"></div>
           </section>
 
-          <section class="card s4" aria-label="Node diagnostics">
+          <section class="card s4" aria-label="Sensor status">
             <div class="panel-h">
-              <div><span class="t">Node diagnostics</span><span class="sub">ESP32 · ADXL345</span></div>
+              <div><span class="t">Sensor status</span><span class="sub" data-role="superadmin">ESP32 · ADXL345</span><span class="sub" data-role-only="buildingadmin">Building sensor unit</span></div>
               <span class="badge grey" id="diag-badge"><span class="dot"></span>—</span>
             </div>
             <div class="health">
               <div class="hr-row"><span class="hk">Sensor</span><span class="hv"><span id="k-sensor-val">—</span></span></div>
-              <div class="hr-row"><span class="hk">Heartbeat</span><span class="hv" id="k-sensor-foot">Last ping: —</span></div>
+              <div class="hr-row"><span class="hk">Heartbeat</span><span class="hv" id="k-sensor-foot">Last heartbeat: —</span></div>
+              <div class="hr-row" data-role-only="buildingadmin"><span class="hk">Local siren</span><span class="hv" style="color:var(--text-low)">Works on its own, even offline</span></div>
             </div>
-            <div class="health" id="diag-body" style="border-top:1px solid var(--border)">
+            <div class="health" id="diag-body" data-role="superadmin" style="border-top:1px solid var(--border)">
               <div class="hr-row"><span class="hk">Wi-Fi signal</span><span class="hv skeleton">—</span></div>
               <div class="hr-row"><span class="hk">Free heap</span><span class="hv skeleton">—</span></div>
               <div class="hr-row"><span class="hk">MQTT broker</span><span class="hv skeleton">—</span></div>
               <div class="hr-row"><span class="hk">Firmware</span><span class="hv skeleton">—</span></div>
               <div class="hr-row"><span class="hk">ESP IP</span><span class="hv skeleton">—</span></div>
-            </div>
-          </section>
-        </div>
-
-        <!-- Row 5: Latest event (8) + Shake-level distribution (4) — retained data panels -->
-        <div class="g12" style="align-items:start">
-          <div class="evt-hero s8" id="evt-hero">
-            <div class="eh-top">
-              <span class="eh-tag"><span class="pd"></span>Latest event</span>
-              <span id="eh-badge"></span>
-            </div>
-            <div id="eh-body">
-              <div class="no-data" style="padding:24px 0"><div class="no-data-icon">🔍</div>No alarm events recorded yet</div>
-            </div>
-          </div>
-
-          <section class="card s4" aria-label="Shake level distribution">
-            <div class="panel-h">
-              <div><span class="t">Shake level</span><span class="sub">Sensor-relative · all recorded events</span></div>
-            </div>
-            <div id="donut-empty" class="no-data" style="padding:32px 0"><div class="no-data-icon">📊</div>No events to chart yet</div>
-            <div id="donut-block" style="display:none">
-              <div class="donut-wrap">
-                <canvas id="donut-chart"></canvas>
-                <div class="donut-center"><span class="n" id="donut-total">0</span><span class="l">Events</span></div>
-              </div>
-              <div class="donut-legend" id="donut-legend"></div>
-              <div class="meta" id="level-note"></div>
             </div>
           </section>
         </div>
@@ -360,6 +340,7 @@
       let currentThreshold = null;   // from /api/settings only
       let nodeId = null;              // from /api/diagnostics only
       const AX = { x:'#6c7bff', y:'#2fd08a', z:'#f4c430' };
+      const IS_SA = window.SAFE_IS_SA !== false;   // safe-guard.js: false only for the Building Safety Officer
 
       // Audit 3: sensor-relative shake level (safe-levels.js) — NOT PHIVOLCS Intensity / PEIS.
       const intensity = p => window.safeLevel(p);
@@ -456,41 +437,6 @@
         });
       }
 
-      /* ── Donut ── */
-      let donut=null;
-      function renderDonut(events){
-        const counts = {}; BUCKETS.forEach(b=> counts[b.key]=0);
-        events.forEach(e=>{ const it = intensity(peakOf(e)); if(it) counts[it.key]=(counts[it.key]||0)+1; });
-        const active = BUCKETS.filter(b=> counts[b.key] > 0);
-        const total = events.length;
-        const empty = document.getElementById('donut-empty'), block = document.getElementById('donut-block');
-        if(total===0 || active.length===0){ empty.style.display='block'; block.style.display='none'; return; }
-        empty.style.display='none'; block.style.display='block';
-        document.getElementById('donut-total').textContent = total;
-        const data = active.map(b=> counts[b.key]), colors = active.map(b=> b.color);
-        if(!donut){
-          donut = new Chart(document.getElementById('donut-chart').getContext('2d'), {
-            type:'doughnut',
-            data:{ labels:active.map(b=>b.nm), datasets:[{ data, backgroundColor:colors, borderColor:'#161d2b', borderWidth:3, hoverOffset:5 }] },
-            options:{ cutout:'70%', plugins:{ legend:{display:false},
-              tooltip:{ backgroundColor:'#1e2739', borderColor:'rgba(255,255,255,.12)', borderWidth:1,
-                titleColor:'#e9eef7', bodyColor:'#97a3b8', padding:10, cornerRadius:8,
-                callbacks:{ label:(i)=> ` ${i.label}: ${i.parsed} (${((i.parsed/total)*100).toFixed(0)}%)` } } },
-              animation:{duration:600} }
-          });
-        } else {
-          donut.data.labels = active.map(b=>b.nm);
-          donut.data.datasets[0].data = data; donut.data.datasets[0].backgroundColor = colors; donut.update();
-        }
-        document.getElementById('donut-legend').innerHTML = active.map(b=>`
-          <div class="row">
-            <span class="legend-swatch" style="background:${b.color}"></span>
-            <span class="nm">${b.nm}</span>
-            <span class="ct">${counts[b.key]}</span>
-            <span class="pc">${((counts[b.key]/total)*100).toFixed(0)}%</span>
-          </div>`).join('');
-      }
-
       /* ── Node-health render ── */
       function rssiBars(rssi){
         // rssi in dBm (negative). >-60 strong, >-70 ok, >-80 weak
@@ -504,10 +450,7 @@
       }
       function renderDiag(d){
         const body = document.getElementById('diag-body');
-        const badge = document.getElementById('diag-badge');
-        badge.className = 'badge ' + (d.online ? 'green' : 'grey');
         nodeId = d.node_id || null;
-        badge.innerHTML = `<span class="dot"></span>${esc(nodeId||'—')}`;
         document.getElementById('h-node').textContent = nodeId || '—';
         const rssi = d.rssi;
         const heap = d.free_heap!=null ? (d.free_heap/1024).toFixed(0)+' KB' : '—';
@@ -541,7 +484,7 @@
           sub.textContent='Establishing baseline — hold still';
         } else if(online){
           eyebrow.textContent='System status'; title.textContent='All clear — Monitoring';
-          sub.textContent=`${nodeId||'Sensor node'} · Saint Benedict Hall`;
+          sub.textContent='Saint Benedict Hall · Sensor online';
         } else {
           eyebrow.textContent='System status'; title.textContent='Sensor unit offline';
           sub.textContent='No data from the sensor unit for 15 s+ · the local siren still works on its own while the unit has power';
@@ -559,11 +502,16 @@
 
           // LIVE pill
           const lp = document.getElementById('live-pill'), lt = document.getElementById('live-txt');
-          if(online){ lp.className='live-pill'; lt.textContent='Live'; }
+          const PILL = { EARTHQUAKE:'Earthquake alarm active', DRILL:'Drill in progress', CALIBRATING:'Calibrating sensor' };
+          if(online){ lp.className='live-pill'; lt.textContent = PILL[s.mode] || 'System normal · Monitoring'; }
           else { lp.className='live-pill off'; lt.textContent='Sensor offline'; }
           document.getElementById('wf-meta').textContent = online
-            ? 'Last 60 samples · deviation from baseline · ±threshold band'
-            : 'Frozen — last samples before the sensor went offline';
+            ? (IS_SA ? 'Last 60 samples · deviation from baseline · ±threshold band' : 'Last 12 seconds · dashed lines mark the alarm level')
+            : 'Paused · last readings before the sensor went offline';
+          // Sensor status badge (plain Online / Offline for every role; node ID stays in the Super Admin header chip)
+          const dbg = document.getElementById('diag-badge');
+          dbg.className = 'badge ' + (online ? 'green' : 'grey');
+          dbg.innerHTML = `<span class="dot"></span>${online ? 'Online' : 'Offline'}`;
 
           setHero(s);
 
@@ -580,7 +528,7 @@
           kv.textContent = online ? 'ONLINE' : 'OFFLINE';
           kv.style.color = online ? 'var(--good)' : 'var(--text-low)';
           kv.style.fontSize = '22px';
-          document.getElementById('k-sensor-foot').textContent = s.last_ping ? `Last ping: ${s.last_ping}` : 'Last ping: —';
+          document.getElementById('k-sensor-foot').textContent = s.last_ping ? `Last heartbeat: ${s.last_ping}` : 'Last heartbeat: —';
 
           // KPI: total events
           const totEl = document.getElementById('k-total-val');
@@ -590,31 +538,13 @@
           // KPI: uptime
           document.getElementById('k-uptime-val').textContent = online ? fmtUptime(ov.stats.uptime) : '—';
 
-          // Latest event hero
-          const le = ov.alert.last_event;
-          const ehBadge = document.getElementById('eh-badge'), ehBody = document.getElementById('eh-body'), ehCard = document.getElementById('evt-hero');
-          if(le){
-            const pk = peakOf(le), it = intensity(pk) || {rn:'—',nm:'—',color:'var(--accent)',cls:'sev-micro'};
-            ehCard.style.setProperty('--sev', it.color);
-            ehBadge.innerHTML = `<span class="intensity ${it.cls}"><span class="rn">${it.rn}</span>${it.nm}</span>`;
-            ehBody.innerHTML = `
-              <div class="eh-mag"><span class="eh-num">${pk.toFixed(2)}</span><span class="eh-unit">m/s² peak</span></div>
-              <div class="eh-loc">Event #${esc(le.id||le.event_num)} — ${esc(fmtDate(le.timestamp))} · ${esc(fmtTime(le.timestamp))}</div>
-              <div class="eh-chips">
-                <span class="mini-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>${le.duration_s!=null?(+le.duration_s).toFixed(1)+'s':'—'} alarm onation</span>
-                <span class="mini-chip" style="color:var(--x)">X ${(+le.peak_x||0).toFixed(2)}</span>
-                <span class="mini-chip" style="color:var(--y)">Y ${(+le.peak_y||0).toFixed(2)}</span>
-                <span class="mini-chip" style="color:var(--z)">Z ${(+le.peak_z||0).toFixed(2)}</span>
-              </div>`;
-          }
-
           // Parallel: history, events, stats, settings, diagnostics
           const [hist, evts, estats, settings, diag] = await Promise.all([
             fetch(`${API}/sensor/history?limit=60`).then(r=>r.json()).catch(()=>[]),
             fetch(`${API}/events`).then(r=>r.json()).catch(()=>[]),
             fetch(`${API}/events/stats`).then(r=>r.json()).catch(()=>({})),
             fetch(`${API}/settings`).then(r=>r.json()).catch(()=>({})),
-            fetch(`${API}/diagnostics`).then(r=>r.json()).catch(()=>({})),
+            IS_SA ? fetch(`${API}/diagnostics`).then(r=>r.json()).catch(()=>({})) : Promise.resolve({}),   // device details: Super Admin only
           ]);
 
           if(settings && Number.isFinite(parseFloat(settings.threshold))){ currentThreshold = parseFloat(settings.threshold); }
@@ -652,17 +582,14 @@
             histChart.update();
           }
 
-          // Donut
-          if(window.Chart) renderDonut(Array.isArray(evts)?evts:[]);
-
           // Recent events table
           const ph = document.getElementById('events-placeholder'), tbl = document.getElementById('events-table');
           if(Array.isArray(evts) && evts.length){
             ph.style.display='none'; tbl.style.display='table';
-            document.getElementById('events-tbody').innerHTML = evts.slice(0,6).map(e=>{
+            document.getElementById('events-tbody').innerHTML = evts.slice(0,6).map((e,i)=>{
               const pk = peakOf(e), it = intensity(pk) || {rn:'—',nm:'—',cls:'sev-micro'};
-              return `<tr>
-                <td class="evid">#${esc(e.id||e.event_num)}</td>
+              return `<tr${i===0?' class="is-latest"':''}>
+                <td class="evid">#${esc(e.id||e.event_num)}${i===0?'<span class="latest-tag">Latest</span>':''}</td>
                 <td class="ts">${esc(fmtDate(e.timestamp))} ${esc(fmtTime(e.timestamp))}</td>
                 <td class="mono" style="color:${it.color||'var(--text-hi)'}">${pk.toFixed(2)}</td>
                 <td><span class="intensity ${it.cls}"><span class="rn">${it.rn}</span>${it.nm}</span></td>
@@ -731,10 +658,12 @@
             run: ()=> post('/cmd/drill', { active:true })
           },
           allclear: {
-            title:'Broadcast the All-Clear?',
+            title:'Announce the All-Clear?',
             text:'Every registered phone receives the All-Clear notification and the current roll-call responses are cleared. An active drill is stopped first.',
-            go:'Broadcast All-Clear', ok:'All-Clear broadcast to Saint Benedict Hall',
+            go:'Announce All-Clear', ok:'All-Clear announced to Saint Benedict Hall',
+            // same sequence as Manage → Incident (safe-shell.js): stop an active drill first, then notify
             run: async ()=> {
+              if(typeof window.safeAllClear === 'function') return window.safeAllClear(S.mode);
               if(S.mode === 'DRILL'){ const d = await post('/cmd/drill', { active:false }); if(!d.success) return d; }
               return post('/pwa/allclear', {});
             }
@@ -807,7 +736,7 @@
           $('ah-dot').className = 'ah-dot ' + (!S.online ? '' : S.mode==='EARTHQUAKE' ? 'crit' : S.mode==='DRILL' ? 'warn' : 'ok');
           $('qa-node').textContent = $('h-node').textContent || '—';
           const ping = ($('hm-ping').textContent || '—');
-          $('wf-stream').textContent = S.online ? `Streaming · last ping ${ping}` : (S.reachable ? 'Stream paused · sensor offline' : 'Stream paused · server unreachable');
+          $('wf-stream').textContent = S.online ? `Receiving data · last heartbeat ${ping}` : (S.reachable ? 'Paused · sensor offline' : 'Paused · server unreachable');
           applyButtons();
         }
         function queueSync(){ if(!syncQueued){ syncQueued = true; requestAnimationFrame(syncState); } }
@@ -820,7 +749,8 @@
 
         /* ── Safety headcount (GET /api/pwa/headcount + registered count) ──
            RA 10173 data minimisation: only aggregate counts are rendered; no names or
-           contact numbers from these responses ever reach the DOM. */
+           contact numbers from these responses ever reach the DOM. Names live in Manage → Incident.
+           One vocabulary on every page: Safe · Needs help · No response yet · Registered. */
         let registered = null;
         async function loadRegistered(){
           try {
@@ -829,17 +759,23 @@
             const a = await r.json();
             registered = Array.isArray(a) ? a.length : null;
           } catch(e){ registered = null; }
+          $('k-reg-val').textContent = registered != null ? registered : '—';
+          $('k-reg-foot').textContent = registered != null ? 'Enrolled in SAFE Alert' : 'Occupant list unavailable';
         }
+        // "Needs help" row opens the triage list (Manage → Incident, filtered to help requests)
+        function openTriage(){ if(typeof window.safeGoToTriage === 'function') window.safeGoToTriage(); else location.href = 'manage.html#incident'; }
+        $('hc-help-row').addEventListener('click', openTriage);
+        $('hc-help-row').addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openTriage(); } });
         const pct = (n, d) => d > 0 ? (n / d * 100).toFixed(1) + '%' : '—';
         function renderHeadcount(hc){
           const ok = hc && Number.isFinite(+hc.safe) && Number.isFinite(+hc.help) && registered != null;
           S.responses = hc ? (+hc.total || 0) : 0;
           if(!ok){
-            ['hc-accounted','hc-registered','hc-pct','hc-safe','hc-help','hc-unacc','hc-safe-pc','hc-help-pc','hc-unacc-pc','k-unacc-val']
+            ['hc-accounted','hc-registered','hc-pct','hc-safe','hc-help','hc-unacc','hc-safe-pc','hc-help-pc','hc-unacc-pc']
               .forEach(id => $(id).textContent = '—');
             ['hc-bar-safe','hc-bar-help','hc-bar-unacc'].forEach(id => $(id).style.width = '0');
             $('hc-sub').textContent = 'Roll call data unavailable';
-            $('k-unacc-foot').textContent = 'Roll call data unavailable';
+            $('hc-alert').hidden = true;
             applyButtons(); return;
           }
           const safe = +hc.safe, help = +hc.help, acc = safe + help;
@@ -853,13 +789,15 @@
           $('hc-bar-safe').style.width  = den ? (safe  / den * 100) + '%' : '0';
           $('hc-bar-help').style.width  = den ? (help  / den * 100) + '%' : '0';
           $('hc-bar-unacc').style.width = den ? (unacc / den * 100) + '%' : '0';
-          $('hc-bar').setAttribute('aria-label', `Safe ${safe}, needs help ${help}, unaccounted ${unacc} of ${den}`);
+          $('hc-bar').setAttribute('aria-label', `Needs help ${help}, safe ${safe}, no response yet ${unacc}, of ${den} registered`);
           const live = S.responses > 0;
           $('hc-sub').textContent = live
             ? `${S.mode==='DRILL' ? 'Drill roll call' : 'Roll call'} · responses live · ${den} registered`
             : `No active roll call · ${den} registered`;
-          $('k-unacc-val').textContent = live ? unacc : '—';
-          $('k-unacc-foot').textContent = live ? `of ${den} registered${unacc ? ' · follow up' : ''}` : `No active roll call · ${den} registered`;
+          // Needs help first: a red call-to-action whenever anyone has asked for help
+          $('hc-alert').hidden = help <= 0;
+          $('hc-alert-txt').textContent = `${help} ${help === 1 ? 'person needs' : 'people need'} help`;
+          $('hc-help-row').classList.toggle('is-link', true);
           applyButtons();
         }
         async function refreshHeadcount(){
