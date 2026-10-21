@@ -24,7 +24,10 @@
     { key: 'strong',   nm: 'Strong Shake',   short: 'Strong',   cls: 'shk-strong',   color: '#C2410C' },
     { key: 'severe',   nm: 'Severe Shake',   short: 'Severe',   cls: 'shk-severe',   color: '#B91C1C' },
   ];
-  BUCKETS.forEach(function (b) { b.rn = ''; });   // legacy field kept empty so older markup never shows a code
+  // Compatibility aliases: any template or chart reading .nm, .name, .label, .short or .code gets a real
+  // string, never undefined. .rn / .code stay empty on purpose (no L1–L4 codes in the UI).
+  BUCKETS.forEach(function (b) { b.name = b.nm; b.label = b.nm; b.rn = ''; b.code = ''; });
+  window.SAFE_LEVELS_VERSION = 2;   // pages check this to detect a stale cached copy of this file
 
   function fmt(n) { return n.toFixed(2); }
   window.SAFE_LEVEL_CUTS = CUTS;
@@ -36,9 +39,11 @@
   window.SAFE_LEVEL_NOTE = 'Shake level is sensor-relative (peak deviation of one ADXL345 at Saint Benedict Hall from its calibrated baseline): ' +
     window.SAFE_LEVEL_RANGE_TEXT + '. Not a PHIVOLCS Intensity (PEIS) or magnitude.';
 
+  // Missing or invalid peaks are treated as 0 (Minor Shake), the same way the pages compute a peak
+  // (Math.abs(+axis || 0)), so a bad row can never break a table, legend or export.
   window.safeLevel = function (p) {
-    if (p === null || p === undefined || p === '' || isNaN(p)) return null;
     p = Math.abs(+p);
+    if (!isFinite(p)) p = 0;
     if (p < CUTS.moderate) return BUCKETS[0];
     if (p <= CUTS.strong)  return BUCKETS[1];
     if (p <= CUTS.severe)  return BUCKETS[2];
@@ -47,11 +52,15 @@
   // Plain label for CSV / PDF / text: "Moderate Shake" (never a code)
   window.safeLevelText = function (p) {
     var l = window.safeLevel(p);
-    return l ? l.nm : '—';
+    return (l && l.nm) || 'Minor Shake';
+  };
+  window.safeLevelShort = function (p) {
+    var l = window.safeLevel(p);
+    return (l && l.short) || 'Minor';
   };
   // Badge markup for tables and KPI footers
   window.safeLevelBadge = function (p) {
     var l = window.safeLevel(p);
-    return l ? '<span class="intensity ' + l.cls + '">' + l.nm + '</span>' : '<span class="intensity shk-none">—</span>';
+    return '<span class="intensity ' + ((l && l.cls) || 'shk-minor') + '">' + ((l && l.nm) || 'Minor Shake') + '</span>';
   };
 })();

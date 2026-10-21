@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <title>SAFE System — Overview</title>
-    <link rel="stylesheet" href="safe.css" />
+    <link rel="stylesheet" href="safe.css?v=20261021b" />
     <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico" />
     <script src="vendor/chart.umd.min.js"></script>
     <style>
@@ -16,9 +16,40 @@
       #level-note{margin-top:16px;font-size:12px;line-height:1.5;color:var(--text-low);}
       .wf-read #wf-rx{color:var(--info-ink);} .wf-read #wf-ry{color:var(--y);} .wf-read #wf-rz{color:var(--z);}
     </style>
-      <script src="safe-guard.js"></script>
-    <script src="safe-shell.js" defer></script>
-    <script src="safe-levels.js"></script>
+      <script src="safe-guard.js?v=20261021b"></script>
+    <script src="safe-shell.js?v=20261021b" defer></script>
+    <script src="safe-levels.js?v=20261021b"></script>
+    <script>
+      /* Shake-level failsafe (cache-mismatch guard). If a browser or CDN still holds an older
+         safe-levels.js, replace it with the current scale so a label never reads "undefined" or an
+         old name, and no table, legend or chart loop can stop on a TypeError. A current
+         safe-levels.js (SAFE_LEVELS_VERSION 2) is left untouched. */
+      (function () {
+        var W = window;
+        if (W.SAFE_LEVELS_VERSION >= 2) return;
+        // Older copy detected: install the current 4-tier scale (same values as safe-levels.js; keep in sync).
+        var CUTS = { moderate: 0.90, strong: 2.50, severe: 4.50 };
+        var B = [
+          { key: 'minor',    nm: 'Minor Shake',    short: 'Minor',    cls: 'shk-minor',    color: '#475569' },
+          { key: 'moderate', nm: 'Moderate Shake', short: 'Moderate', cls: 'shk-moderate', color: '#B45309' },
+          { key: 'strong',   nm: 'Strong Shake',   short: 'Strong',   cls: 'shk-strong',   color: '#C2410C' },
+          { key: 'severe',   nm: 'Severe Shake',   short: 'Severe',   cls: 'shk-severe',   color: '#B91C1C' }
+        ];
+        B.forEach(function (b) { b.name = b.label = b.nm; b.rn = b.code = ''; });
+        W.SAFE_LEVEL_CUTS = CUTS; W.SAFE_LEVEL_BUCKETS = B;
+        W.safeLevel = function (p) {
+          p = Math.abs(+p); if (!isFinite(p)) p = 0;
+          return p < CUTS.moderate ? B[0] : p <= CUTS.strong ? B[1] : p <= CUTS.severe ? B[2] : B[3];
+        };
+        W.safeLevelText = function (p) { return W.safeLevel(p).nm; };
+        W.safeLevelShort = function (p) { return W.safeLevel(p).short; };
+        W.safeLevelBadge = function (p) { var l = W.safeLevel(p); return '<span class="intensity ' + l.cls + '">' + l.nm + '</span>'; };
+        W.SAFE_LEVEL_RANGE_TEXT = 'Minor < 0.90 · Moderate 0.90–2.50 · Strong 2.51–4.50 · Severe ≥ 4.51 m/s²';
+        W.SAFE_LEVEL_NOTE = 'Shake level is sensor-relative (peak deviation of one ADXL345 at Saint Benedict Hall from its calibrated baseline): ' +
+          W.SAFE_LEVEL_RANGE_TEXT + '. Not a PHIVOLCS Intensity (PEIS) or magnitude.';
+        W.SAFE_LEVELS_VERSION = 2;
+      })();
+    </script>
     <script>
       /* Enterprise Light: Chart.js theme plugin (additive; no existing function is modified).
          Shake-level colours come from safe-levels.js (Minor slate · Moderate amber · Strong orange · Severe red). */
@@ -342,10 +373,13 @@
 
       // Audit 3: sensor-relative shake level (safe-levels.js) — NOT PHIVOLCS Intensity / PEIS.
       const intensity = p => window.safeLevel(p);
+      // Badge with a last-resort fallback: always a real label ("Minor Shake" if the helper is unavailable)
+      const levelBadge = p => { try { return window.safeLevelBadge(p); } catch(e){ return '<span class="intensity shk-minor">Minor Shake</span>'; } };
       const BUCKETS = window.SAFE_LEVEL_BUCKETS;
       const peakOf = e => Math.max(Math.abs(+e.peak_x||0), Math.abs(+e.peak_y||0), Math.abs(+e.peak_z||0));
       document.getElementById('level-note').textContent = window.SAFE_LEVEL_NOTE;
-      document.getElementById('evt-levels-sub').textContent = 'Sensor-relative shake level · ' + window.SAFE_LEVEL_RANGE_TEXT;
+      document.getElementById('evt-levels-sub').textContent = 'Sensor-relative shake level · ' +
+        (window.SAFE_LEVEL_RANGE_TEXT || 'Minor < 0.90 · Moderate 0.90–2.50 · Strong 2.51–4.50 · Severe ≥ 4.51 m/s²');
       const fmtUptime = s => { s=+s||0; const h=Math.floor(s/3600), m=Math.floor((s%3600)/60); return h>0?`${h}h ${m}m`:`${m}m`; };
       const fmtDate = ts => ts ? (ts+'').split('T')[0].split(' ')[0] : '—';
       const fmtTime = ts => { if(!ts) return '—'; const p=(ts+'').replace('T',' ').split(' '); return p[1]?p[1].slice(0,5):p[0]; };
@@ -550,52 +584,63 @@
           document.getElementById('hm-thr').innerHTML = currentThreshold!=null ? `±${currentThreshold.toFixed(2)} <small>m/s²</small>` : '—';
           document.getElementById('legend-thr').textContent = currentThreshold!=null ? currentThreshold.toFixed(2) : '—';
 
+          // Each panel renders inside its own error boundary: a fault in one (for example a stale cached
+          // helper script) is logged and never stops the waveform, the events table or the other panels.
+          const safely = (name, fn) => { try { fn(); } catch(err){ console.warn(`[overview] ${name} panel:`, err && err.message); } };
+
+          // Waveform first: it never depends on the shake-level helpers
+          safely('waveform', () => {
+            if(Array.isArray(hist) && hist.length && window.Chart){
+              initHist();
+              histChart.data.labels = hist.map((_,i)=>i);
+              histChart.data.datasets[0].data = hist.map(r=> parseFloat(r.x_ms2));
+              histChart.data.datasets[1].data = hist.map(r=> parseFloat(r.y_ms2));
+              histChart.data.datasets[2].data = hist.map(r=> parseFloat(r.z_ms2));
+              histChart.update();
+            }
+          });
+
           // KPI: strongest peak
-          const pkVal = document.getElementById('k-peak-val'), pkFoot = document.getElementById('k-peak-foot');
-          if(estats && estats.strongest_peak){
-            const sp = parseFloat(estats.strongest_peak), it = intensity(sp);
-            pkVal.innerHTML = `${sp.toFixed(2)}<span class="u">m/s²</span>`;
-            pkFoot.innerHTML = it ? window.safeLevelBadge(sp) : '';
-          } else { pkVal.innerHTML = `—<span class="u">m/s²</span>`; pkFoot.innerHTML = '<span class="skeleton">No events yet</span>'; }
+          safely('highest peak', () => {
+            const pkVal = document.getElementById('k-peak-val'), pkFoot = document.getElementById('k-peak-foot');
+            if(estats && estats.strongest_peak){
+              const sp = parseFloat(estats.strongest_peak);
+              pkVal.innerHTML = `${(Number.isFinite(sp) ? sp : 0).toFixed(2)}<span class="u">m/s²</span>`;
+              pkFoot.innerHTML = levelBadge(sp);
+            } else { pkVal.innerHTML = `—<span class="u">m/s²</span>`; pkFoot.innerHTML = '<span class="skeleton">No events yet</span>'; }
+          });
 
-          // KPI: broker footer from diagnostics
-          document.getElementById('k-uptime-foot').textContent =
-            'Broker: ' + (diag && diag.broker_ip ? ((diag.broker_ip+'').includes('hivemq')?'HiveMQ · TLS':'Connected') : '—');
+          // KPI: broker footer from diagnostics + node health (Super Admin rows)
+          safely('sensor status', () => {
+            document.getElementById('k-uptime-foot').textContent =
+              'Broker: ' + (diag && diag.broker_ip ? ((diag.broker_ip+'').includes('hivemq')?'HiveMQ · TLS':'Connected') : '—');
+            renderDiag(diag||{});
+            if(diag && diag.online && !diag.diag_live){
+              // current firmware does not publish safe/system/diagnostics — say so once instead of 5 dashes
+              document.getElementById('diag-body').innerHTML =
+                '<div class="hr-row"><span class="hk">Telemetry</span><span class="hv" style="color:var(--good)">Receiving (5 Hz)</span></div>' +
+                '<div class="hr-row"><span class="hk">Device details</span><span class="hv" style="color:var(--text-low)">Not reported by current firmware</span></div>';
+            }
+          });
 
-          // Node health
-          renderDiag(diag||{});
-          if(diag && diag.online && !diag.diag_live){
-            // current firmware does not publish safe/system/diagnostics — say so once instead of 5 dashes
-            document.getElementById('diag-body').innerHTML =
-              '<div class="hr-row"><span class="hk">Telemetry</span><span class="hv" style="color:var(--good)">Receiving (5 Hz)</span></div>' +
-              '<div class="hr-row"><span class="hk">Device details</span><span class="hv" style="color:var(--text-low)">Not reported by current firmware</span></div>';
-          }
-
-          // Waveform
-          if(Array.isArray(hist) && hist.length && window.Chart){
-            initHist();
-            histChart.data.labels = hist.map((_,i)=>i);
-            histChart.data.datasets[0].data = hist.map(r=> parseFloat(r.x_ms2));
-            histChart.data.datasets[1].data = hist.map(r=> parseFloat(r.y_ms2));
-            histChart.data.datasets[2].data = hist.map(r=> parseFloat(r.z_ms2));
-            histChart.update();
-          }
-
-          // Recent events table
-          const ph = document.getElementById('events-placeholder'), tbl = document.getElementById('events-table');
-          if(Array.isArray(evts) && evts.length){
-            ph.style.display='none'; tbl.style.display='table';
-            document.getElementById('events-tbody').innerHTML = evts.slice(0,6).map((e,i)=>{
-              const pk = peakOf(e), it = intensity(pk) || {nm:'—',cls:'shk-none'};
-              return `<tr${i===0?' class="is-latest"':''}>
-                <td class="evid">#${esc(e.id||e.event_num)}${i===0?'<span class="latest-tag">Latest</span>':''}</td>
-                <td class="ts">${esc(fmtDate(e.timestamp))} ${esc(fmtTime(e.timestamp))}</td>
-                <td class="mono" style="color:${it.color||'var(--text-hi)'}">${pk.toFixed(2)}</td>
-                <td>${window.safeLevelBadge(pk)}</td>
-                <td class="mono dim">${e.duration_s!=null?(+e.duration_s).toFixed(1)+'s':'—'}</td>
-              </tr>`;
-            }).join('');
-          } else { tbl.style.display='none'; ph.style.display='block'; }
+          // Recent events table (one bad row renders as a plain row instead of emptying the table)
+          safely('recent events', () => {
+            const ph = document.getElementById('events-placeholder'), tbl = document.getElementById('events-table');
+            if(Array.isArray(evts) && evts.length){
+              ph.style.display='none'; tbl.style.display='table';
+              document.getElementById('events-tbody').innerHTML = evts.slice(0,6).map((e,i)=>{
+                const pk = peakOf(e);
+                let it = null; try { it = intensity(pk); } catch(err){}
+                return `<tr${i===0?' class="is-latest"':''}>
+                  <td class="evid">#${esc(e.id||e.event_num)}${i===0?'<span class="latest-tag">Latest</span>':''}</td>
+                  <td class="ts">${esc(fmtDate(e.timestamp))} ${esc(fmtTime(e.timestamp))}</td>
+                  <td class="mono" style="color:${(it && it.color)||'var(--text-hi)'}">${pk.toFixed(2)}</td>
+                  <td>${levelBadge(pk)}</td>
+                  <td class="mono dim">${e.duration_s!=null?(+e.duration_s).toFixed(1)+'s':'—'}</td>
+                </tr>`;
+              }).join('');
+            } else { tbl.style.display='none'; ph.style.display='block'; }
+          });
 
           firstLoad = false;
         } catch(e){

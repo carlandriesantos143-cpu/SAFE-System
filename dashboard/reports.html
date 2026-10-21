@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <title>SAFE System — Reports</title>
     <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
-    <link rel="stylesheet" href="safe.css" />
+    <link rel="stylesheet" href="safe.css?v=20261021b" />
     <script src="vendor/chart.umd.min.js"></script>
     <script src="vendor/jspdf.umd.min.js"></script>
     <script src="vendor/jspdf.plugin.autotable.min.js"></script>
@@ -79,9 +79,40 @@
     </style>
   <style>
 </style>
-    <script src="safe-guard.js"></script>
-    <script src="safe-shell.js" defer></script>
-    <script src="safe-levels.js"></script>
+    <script src="safe-guard.js?v=20261021b"></script>
+    <script src="safe-shell.js?v=20261021b" defer></script>
+    <script src="safe-levels.js?v=20261021b"></script>
+    <script>
+      /* Shake-level failsafe (cache-mismatch guard). If a browser or CDN still holds an older
+         safe-levels.js, replace it with the current scale so a label never reads "undefined" or an
+         old name, and no table, legend or chart loop can stop on a TypeError. A current
+         safe-levels.js (SAFE_LEVELS_VERSION 2) is left untouched. */
+      (function () {
+        var W = window;
+        if (W.SAFE_LEVELS_VERSION >= 2) return;
+        // Older copy detected: install the current 4-tier scale (same values as safe-levels.js; keep in sync).
+        var CUTS = { moderate: 0.90, strong: 2.50, severe: 4.50 };
+        var B = [
+          { key: 'minor',    nm: 'Minor Shake',    short: 'Minor',    cls: 'shk-minor',    color: '#475569' },
+          { key: 'moderate', nm: 'Moderate Shake', short: 'Moderate', cls: 'shk-moderate', color: '#B45309' },
+          { key: 'strong',   nm: 'Strong Shake',   short: 'Strong',   cls: 'shk-strong',   color: '#C2410C' },
+          { key: 'severe',   nm: 'Severe Shake',   short: 'Severe',   cls: 'shk-severe',   color: '#B91C1C' }
+        ];
+        B.forEach(function (b) { b.name = b.label = b.nm; b.rn = b.code = ''; });
+        W.SAFE_LEVEL_CUTS = CUTS; W.SAFE_LEVEL_BUCKETS = B;
+        W.safeLevel = function (p) {
+          p = Math.abs(+p); if (!isFinite(p)) p = 0;
+          return p < CUTS.moderate ? B[0] : p <= CUTS.strong ? B[1] : p <= CUTS.severe ? B[2] : B[3];
+        };
+        W.safeLevelText = function (p) { return W.safeLevel(p).nm; };
+        W.safeLevelShort = function (p) { return W.safeLevel(p).short; };
+        W.safeLevelBadge = function (p) { var l = W.safeLevel(p); return '<span class="intensity ' + l.cls + '">' + l.nm + '</span>'; };
+        W.SAFE_LEVEL_RANGE_TEXT = 'Minor < 0.90 · Moderate 0.90–2.50 · Strong 2.51–4.50 · Severe ≥ 4.51 m/s²';
+        W.SAFE_LEVEL_NOTE = 'Shake level is sensor-relative (peak deviation of one ADXL345 at Saint Benedict Hall from its calibrated baseline): ' +
+          W.SAFE_LEVEL_RANGE_TEXT + '. Not a PHIVOLCS Intensity (PEIS) or magnitude.';
+        W.SAFE_LEVELS_VERSION = 2;
+      })();
+    </script>
     <style>
 /* Enterprise Light page overrides */
 .radio-row{display:inline-flex;gap:4px;padding:4px;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;}
@@ -314,6 +345,8 @@ function doLogout(){
 
       /* Shake-level distribution (sensor-relative Minor / Moderate / Strong / Severe from safe-levels.js; moved from the Overview). */
       let levelDonut = null;
+      // Legend / chart label for a level: never "undefined", even with an older cached safe-levels.js
+      const shortOf = b => (b && (b.short || String(b.nm || b.label || b.name || 'Minor Shake').replace(/\s*Shake$/i, ''))) || 'Minor';
       function renderLevelDonut(events) {
         const B = window.SAFE_LEVEL_BUCKETS || [];
         const peakOf = e => Math.max(Math.abs(+e.peak_x||0), Math.abs(+e.peak_y||0), Math.abs(+e.peak_z||0));
@@ -329,26 +362,26 @@ function doLogout(){
         if (!levelDonut) {
           levelDonut = new Chart(document.getElementById('donut-chart').getContext('2d'), {
             type: 'doughnut',
-            data: { labels: active.map(b => b.short), datasets: [{ data, backgroundColor: colors, borderColor: '#FFFFFF', borderWidth: 2, hoverOffset: 4 }] },
+            data: { labels: active.map(shortOf), datasets: [{ data, backgroundColor: colors, borderColor: '#FFFFFF', borderWidth: 2, hoverOffset: 4 }] },
             options: { cutout: '70%', animation: { duration: 400 }, plugins: { legend: { display: false },
               tooltip: { backgroundColor: '#0F172A', cornerRadius: 8, padding: 8,
                 callbacks: { label: i => ` ${i.label}: ${i.parsed} (${((i.parsed / total) * 100).toFixed(0)}%)` } } } }
           });
         } else {
-          levelDonut.data.labels = active.map(b => b.short);
+          levelDonut.data.labels = active.map(shortOf);
           levelDonut.data.datasets[0].data = data; levelDonut.data.datasets[0].backgroundColor = colors; levelDonut.update();
         }
         document.getElementById('donut-legend').innerHTML = active.map(b => `
           <div class="row">
             <span class="legend-swatch" style="background:${b.color}"></span>
-            <span class="nm">${b.short}</span>
+            <span class="nm">${shortOf(b)}</span>
             <span class="ct">${counts[b.key]}</span>
             <span class="pc">${((counts[b.key] / total) * 100).toFixed(0)}%</span>
           </div>`).join('');
       }
 
       // Audit 3: same sensor-relative scale as Overview/Events (safe-levels.js). Never "PHIVOLCS".
-      const levelText = p => window.safeLevelText(p);
+      const levelText = p => { try { return window.safeLevelText(p) || 'Minor Shake'; } catch (e) { return 'Minor Shake'; } };
 
       async function generateReport() {
         const from = document.getElementById('rpt-from').value;
@@ -579,7 +612,7 @@ function doLogout(){
             });
             initBarChart(counts);
           }
-          renderLevelDonut(Array.isArray(allEvents) ? allEvents : []);
+          try { renderLevelDonut(Array.isArray(allEvents) ? allEvents : []); } catch (e) { console.warn('[reports] level chart:', e.message); }
         } catch(e) { console.warn('API:', e.message); }
       }
       load();
