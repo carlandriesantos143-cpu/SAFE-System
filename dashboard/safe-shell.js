@@ -374,7 +374,11 @@
 
     var stack = document.createElement('div');
     stack.className = 'help-toasts'; stack.setAttribute('aria-live', 'assertive');
-    document.body.appendChild(stack);
+    stack.hidden = true;
+    /* Alert strip, not a floating overlay: it sits in the page flow directly under the status header,
+       so it pushes the content down and never covers a button (Export CSV, quick actions, All-Clear). */
+    var hdr = document.querySelector('.app-main > .app-header');
+    if (hdr) hdr.insertAdjacentElement('afterend', stack); else document.body.appendChild(stack);
 
     // session-scoped bookkeeping so page navigation neither re-chimes nor loses an un-acknowledged alert
     function loadSet(k) { try { return JSON.parse(sessionStorage.getItem(k) || '[]'); } catch (e) { return []; } }
@@ -438,6 +442,7 @@
       Object.keys(shown).forEach(function (k) { if (!keep[k]) { shown[k].remove(); delete shown[k]; } });
       var extra = queue.length - visible.length;
       more.hidden = extra <= 0;
+      stack.hidden = !visible.length && extra <= 0;            // no empty strip when nothing is open
       more.textContent = extra > 0 ? '+' + extra + ' more help request' + (extra === 1 ? '' : 's') + ' · View all in Incident' : '';
       more.setAttribute('aria-label', extra + ' more active help requests. Open the Incident list.');
     }

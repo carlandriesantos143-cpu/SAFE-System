@@ -319,7 +319,7 @@
             <td class="py sa-col">${Math.abs(e.peak_y || 0).toFixed(2)}</td>
             <td class="pz sa-col">${Math.abs(e.peak_z || 0).toFixed(2)}</td>
             <td>${e.duration_s != null ? (+e.duration_s).toFixed(1) + 's' : '—'}</td>
-            <td><span class="intensity ${it.cls}"><span class="rn">${it.rn}</span>${it.nm}</span></td>
+            <td>${window.safeLevelBadge(peak)}</td>
           </tr>`;
           })
           .join("");

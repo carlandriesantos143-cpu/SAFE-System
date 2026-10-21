@@ -312,10 +312,9 @@ function doLogout(){
         });
       }
 
-      /* Shake-level distribution (sensor-relative L1/L2/L3 from safe-levels.js; moved from the Overview). */
+      /* Shake-level distribution (sensor-relative Minor / Moderate / Strong / Severe from safe-levels.js; moved from the Overview). */
       let levelDonut = null;
       function renderLevelDonut(events) {
-        const LIGHT = { low:'#64748B', elevated:'#B45309', high:'#B91C1C' };
         const B = window.SAFE_LEVEL_BUCKETS || [];
         const peakOf = e => Math.max(Math.abs(+e.peak_x||0), Math.abs(+e.peak_y||0), Math.abs(+e.peak_z||0));
         const counts = {}; B.forEach(b => counts[b.key] = 0);
@@ -326,23 +325,23 @@ function doLogout(){
         if (!total || !active.length || !window.Chart) { empty.style.display = 'block'; block.style.display = 'none'; return; }
         empty.style.display = 'none'; block.style.display = 'block';
         document.getElementById('donut-total').textContent = total;
-        const data = active.map(b => counts[b.key]), colors = active.map(b => LIGHT[b.key] || b.color);
+        const data = active.map(b => counts[b.key]), colors = active.map(b => b.color);
         if (!levelDonut) {
           levelDonut = new Chart(document.getElementById('donut-chart').getContext('2d'), {
             type: 'doughnut',
-            data: { labels: active.map(b => b.nm), datasets: [{ data, backgroundColor: colors, borderColor: '#FFFFFF', borderWidth: 2, hoverOffset: 4 }] },
+            data: { labels: active.map(b => b.short), datasets: [{ data, backgroundColor: colors, borderColor: '#FFFFFF', borderWidth: 2, hoverOffset: 4 }] },
             options: { cutout: '70%', animation: { duration: 400 }, plugins: { legend: { display: false },
               tooltip: { backgroundColor: '#0F172A', cornerRadius: 8, padding: 8,
                 callbacks: { label: i => ` ${i.label}: ${i.parsed} (${((i.parsed / total) * 100).toFixed(0)}%)` } } } }
           });
         } else {
-          levelDonut.data.labels = active.map(b => b.nm);
+          levelDonut.data.labels = active.map(b => b.short);
           levelDonut.data.datasets[0].data = data; levelDonut.data.datasets[0].backgroundColor = colors; levelDonut.update();
         }
         document.getElementById('donut-legend').innerHTML = active.map(b => `
           <div class="row">
-            <span class="legend-swatch" style="background:${LIGHT[b.key] || b.color}"></span>
-            <span class="nm">${b.nm}</span>
+            <span class="legend-swatch" style="background:${b.color}"></span>
+            <span class="nm">${b.short}</span>
             <span class="ct">${counts[b.key]}</span>
             <span class="pc">${((counts[b.key] / total) * 100).toFixed(0)}%</span>
           </div>`).join('');
@@ -466,7 +465,7 @@ function doLogout(){
           doc.setFontSize(7); doc.setFont('helvetica', 'italic');
           doc.text(doc.splitTextToSize(
             'Values are peak per-axis acceleration deviations (m/s^2) from one ADXL345 MEMS sensor at Saint Benedict Hall, ' +
-            'relative to its calibrated baseline. Shake levels (L1 < 1.5, L2 1.5-4.0, L3 >= 4.0 m/s^2) are sensor-relative only and are ' +
+            'relative to its calibrated baseline. Shake levels (' + window.SAFE_LEVEL_RANGE_TEXT.replace(/ · /g, ', ').replace(/–/g, '-').replace('≥', '>=').replace('m/s²', 'm/s^2') + ') are sensor-relative only and are ' +
             'NOT PHIVOLCS Earthquake Intensity (PEIS) or magnitude. "Alarm on" is how long the siren ran, not the earthquake duration. ' +
             'Log includes test triggers made during development.', W - 28), 14, y);
           y += 14;

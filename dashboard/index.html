@@ -20,11 +20,9 @@
     <script src="safe-shell.js" defer></script>
     <script src="safe-levels.js"></script>
     <script>
-      /* Enterprise Light: page-scoped level colors (L1 slate · L2 amber · L3 red) and
-         a Chart.js theme plugin. Both are additive: no existing function is modified. */
+      /* Enterprise Light: Chart.js theme plugin (additive; no existing function is modified).
+         Shake-level colours come from safe-levels.js (Minor slate · Moderate amber · Strong orange · Severe red). */
       (function(){
-        var LIGHT = { low:'#64748B', elevated:'#B45309', high:'#B91C1C' };
-        (window.SAFE_LEVEL_BUCKETS || []).forEach(function(b){ if(LIGHT[b.key]) b.color = LIGHT[b.key]; });
         if(!window.Chart) return;
         var AXL = ['#0284C7','#BE185D','#6D28D9'];   // X sky · Y rose · Z violet (CVD-calibrated)
         window.Chart.register({
@@ -278,7 +276,7 @@
         <div class="g12">
           <section class="card s8" aria-label="Recent seismic events">
             <div class="panel-h">
-              <div><span class="t">Recent seismic events</span><span class="sub">Sensor-relative levels · L1 &lt; 1.5 · L2 1.5–4.0 · L3 ≥ 4.0 m/s²</span></div>
+              <div><span class="t">Recent seismic events</span><span class="sub" id="evt-levels-sub">Sensor-relative shake level</span></div>
               <a href="events.html" style="font-weight:600">View all</a>
             </div>
             <div id="events-placeholder" class="no-data">No alarm events recorded yet</div>
@@ -347,6 +345,7 @@
       const BUCKETS = window.SAFE_LEVEL_BUCKETS;
       const peakOf = e => Math.max(Math.abs(+e.peak_x||0), Math.abs(+e.peak_y||0), Math.abs(+e.peak_z||0));
       document.getElementById('level-note').textContent = window.SAFE_LEVEL_NOTE;
+      document.getElementById('evt-levels-sub').textContent = 'Sensor-relative shake level · ' + window.SAFE_LEVEL_RANGE_TEXT;
       const fmtUptime = s => { s=+s||0; const h=Math.floor(s/3600), m=Math.floor((s%3600)/60); return h>0?`${h}h ${m}m`:`${m}m`; };
       const fmtDate = ts => ts ? (ts+'').split('T')[0].split(' ')[0] : '—';
       const fmtTime = ts => { if(!ts) return '—'; const p=(ts+'').replace('T',' ').split(' '); return p[1]?p[1].slice(0,5):p[0]; };
@@ -556,7 +555,7 @@
           if(estats && estats.strongest_peak){
             const sp = parseFloat(estats.strongest_peak), it = intensity(sp);
             pkVal.innerHTML = `${sp.toFixed(2)}<span class="u">m/s²</span>`;
-            pkFoot.innerHTML = it ? `<span class="intensity ${it.cls}"><span class="rn">${it.rn}</span>${it.nm}</span>` : '';
+            pkFoot.innerHTML = it ? window.safeLevelBadge(sp) : '';
           } else { pkVal.innerHTML = `—<span class="u">m/s²</span>`; pkFoot.innerHTML = '<span class="skeleton">No events yet</span>'; }
 
           // KPI: broker footer from diagnostics
@@ -587,12 +586,12 @@
           if(Array.isArray(evts) && evts.length){
             ph.style.display='none'; tbl.style.display='table';
             document.getElementById('events-tbody').innerHTML = evts.slice(0,6).map((e,i)=>{
-              const pk = peakOf(e), it = intensity(pk) || {rn:'—',nm:'—',cls:'sev-micro'};
+              const pk = peakOf(e), it = intensity(pk) || {nm:'—',cls:'shk-none'};
               return `<tr${i===0?' class="is-latest"':''}>
                 <td class="evid">#${esc(e.id||e.event_num)}${i===0?'<span class="latest-tag">Latest</span>':''}</td>
                 <td class="ts">${esc(fmtDate(e.timestamp))} ${esc(fmtTime(e.timestamp))}</td>
                 <td class="mono" style="color:${it.color||'var(--text-hi)'}">${pk.toFixed(2)}</td>
-                <td><span class="intensity ${it.cls}"><span class="rn">${it.rn}</span>${it.nm}</span></td>
+                <td>${window.safeLevelBadge(pk)}</td>
                 <td class="mono dim">${e.duration_s!=null?(+e.duration_s).toFixed(1)+'s':'—'}</td>
               </tr>`;
             }).join('');

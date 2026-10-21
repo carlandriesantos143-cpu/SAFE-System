@@ -411,13 +411,20 @@ const RegistrationGuard = {
 };
 
 // ── Shake level label (sensor-relative) ──────────────────────
-// Audit 3: was "Intensity I–VI+" — a single building sensor cannot report PHIVOLCS Intensity (PEIS).
-// Same bands as the admin dashboard (dashboard/safe-levels.js). Name kept for compatibility.
+// A single building sensor cannot report PHIVOLCS Intensity (PEIS), so this is how hard THIS sensor shook
+// (peak per-axis deviation from its calibrated baseline, m/s²). Plain-language 4-tier scale, identical to
+// the admin dashboard (dashboard/safe-levels.js) — change both together:
+//   Minor < 0.90 · Moderate 0.90–2.50 (starts at the official 0.90 m/s² trigger threshold)
+//   · Strong 2.51–4.50 · Severe ≥ 4.51
+// Name kept for compatibility. `cls` is the badge style (safe-alert.css .shk-*); the second class keeps
+// the older badge colours working anywhere a page still styles .badge-*.
+const SHAKE_CUTS = { moderate: 0.90, strong: 2.50, severe: 4.50 };
 function intensityLabel(peak) {
   const p = Math.abs(parseFloat(peak) || 0);
-  if (p < 1.5) return { label: 'Low shake',      short: 'Low',      cls: 'badge-blue'   };
-  if (p < 4.0) return { label: 'Elevated shake', short: 'Elevated', cls: 'badge-yellow' };
-  return              { label: 'High shake',     short: 'High',     cls: 'badge-red'    };
+  if (p <  SHAKE_CUTS.moderate) return { key: 'minor',    label: 'Minor Shake',    short: 'Minor',    cls: 'shk-minor badge-slate'     };
+  if (p <= SHAKE_CUTS.strong)   return { key: 'moderate', label: 'Moderate Shake', short: 'Moderate', cls: 'shk-moderate badge-yellow' };
+  if (p <= SHAKE_CUTS.severe)   return { key: 'strong',   label: 'Strong Shake',   short: 'Strong',   cls: 'shk-strong badge-orange'   };
+  return                               { key: 'severe',   label: 'Severe Shake',   short: 'Severe',   cls: 'shk-severe badge-red'      };
 }
 
 // ── Time formatting ──────────────────────────────────────────

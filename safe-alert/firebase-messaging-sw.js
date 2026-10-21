@@ -10,7 +10,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-com
 //   Offline app-shell cache — so SAFE Alert still opens when the
 //   network is down during an earthquake. Bump CACHE to invalidate.
 // ══════════════════════════════════════════
-const CACHE = 'safe-alert-v15';  // v15: occupant UX overhaul (no History tab / sensor telemetry, Exit Map in bottom nav, action-only alert screen) · v14: self-erasure moved to Edit Profile · v13: verified sign-in (Google SSO / access codes), avatar menu, dark-mode form contrast · v12: floor-plan network-first + cache-busting, light UI, favicons · v11: precache default SVG floor plans · v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
+const CACHE = 'safe-alert-v16';  // v16: 4-tier plain-language shake scale (Minor/Moderate/Strong/Severe, 0.90 m/s² threshold) · v15: occupant UX overhaul (no History tab / sensor telemetry, Exit Map in bottom nav, action-only alert screen) · v14: self-erasure moved to Edit Profile · v13: verified sign-in (Google SSO / access codes), avatar menu, dark-mode form contrast · v12: floor-plan network-first + cache-busting, light UI, favicons · v11: precache default SVG floor plans · v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
 const SHELL = [
   '/safe-alert/index.html', '/safe-alert/home.html', '/safe-alert/register.html',
   '/safe-alert/iamsafe.html', '/safe-alert/emergency.html', '/safe-alert/history.html',

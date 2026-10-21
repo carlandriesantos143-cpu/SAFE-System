@@ -786,3 +786,21 @@ body.tab-incident .help-toasts{display:none;}
 .ops-row>.wf-card .wf-wrap{flex:1 1 auto;min-height:240px;}
 body.alert .ops-row>.wf-card,body.drill .ops-row>.wf-card{align-self:start;}
 body.alert .ops-row .wf-wrap,body.drill .ops-row .wf-wrap{flex:none;min-height:0;}
+
+/* ── Shake-level badges (plain language, safe-levels.js) ──
+   Minor slate · Moderate amber · Strong orange · Severe red. Light theme only: the dashboard has no dark mode. */
+.intensity.shk-minor{background:#F1F5F9;color:#475569;border-color:#CBD5E1;}
+.intensity.shk-moderate{background:#FEF3C7;color:#B45309;border-color:#FDE68A;}
+.intensity.shk-strong{background:#FFEDD5;color:#C2410C;border-color:#FED7AA;}
+.intensity.shk-severe{background:#FEE2E2;color:#B91C1C;border-color:#FECACA;}
+.intensity.shk-none{background:var(--surface-2);color:var(--text-low);border-color:var(--border);}
+
+/* ── Help alerts as an in-flow strip under the header (replaces the fixed top-right overlay) ──
+   The strip takes its own space, so page actions (Events → Export CSV, Overview quick actions,
+   Manage → All-Clear) are never covered. Up to 2 cards side by side + the "+N more" pill. */
+.help-toasts{position:static;top:auto;right:auto;z-index:auto;width:auto;pointer-events:auto;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px;padding:16px 24px 0;}
+.help-toasts[hidden]{display:none;}
+.help-toast{box-shadow:none;}
+.help-more{grid-column:1 / -1;box-shadow:none;}
+@media (max-width:640px){.help-toasts{top:auto;right:auto;padding:16px 16px 0;grid-template-columns:minmax(0,1fr);}}

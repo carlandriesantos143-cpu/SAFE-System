@@ -528,3 +528,14 @@ body.auth-mode > .content{padding:0;width:100%;}
 /* Status banners on the sign-in sheet (e.g. "You are logged out on this phone"): centered, full width */
 .auth-sheet #banner-slot{width:100%;display:flex;flex-direction:column;align-items:stretch;}
 .auth-sheet #banner-slot .notice{width:100%;margin:0 0 16px;text-align:center;}
+
+/* ── Shake-level badges (same 4-tier scale and colours as the admin dashboard) ──
+   Minor slate · Moderate amber · Strong orange · Severe red, with dark-theme variants. */
+.badge.shk-minor,.level-hero.shk-minor{background:#F1F5F9;color:#475569;border-color:#CBD5E1;}
+.badge.shk-moderate,.level-hero.shk-moderate{background:#FEF3C7;color:#B45309;border-color:#FDE68A;}
+.badge.shk-strong,.level-hero.shk-strong{background:#FFEDD5;color:#C2410C;border-color:#FED7AA;}
+.badge.shk-severe,.level-hero.shk-severe{background:#FEE2E2;color:#B91C1C;border-color:#FECACA;}
+:root[data-theme="dark"] .badge.shk-minor,:root[data-theme="dark"] .level-hero.shk-minor{background:#1E293B;color:#94A3B8;border-color:#334155;}
+:root[data-theme="dark"] .badge.shk-moderate,:root[data-theme="dark"] .level-hero.shk-moderate{background:rgba(120,53,15,.3);color:#FBBF24;border-color:rgba(217,119,6,.5);}
+:root[data-theme="dark"] .badge.shk-strong,:root[data-theme="dark"] .level-hero.shk-strong{background:rgba(124,45,18,.3);color:#FB923C;border-color:rgba(234,88,12,.5);}
+:root[data-theme="dark"] .badge.shk-severe,:root[data-theme="dark"] .level-hero.shk-severe{background:rgba(127,29,29,.3);color:#F87171;border-color:rgba(220,38,38,.5);}

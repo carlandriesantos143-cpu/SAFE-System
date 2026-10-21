@@ -288,6 +288,32 @@ const SETTING_RANGES = { threshold: [0.1, 20], sustained_shake: [1, 30], alert_d
 // Device-reported diagnostics (written only by mqtt-client.js, never by the UI).
 const DIAG_KEYS = ['esp_ip','rssi','free_heap','uptime','uptime_ts','fw_version','ssid',
   'baseline_x','baseline_y','baseline_z','cal_samples','i2c_errors','devid','diag_ts','esp_link'];
+// ── Calibrated trigger threshold default ────────────────────────────────────
+// 0.90 m/s² sustained for 5 s: the operational threshold established in three controlled trials on the
+// DOST-PHIVOLCS earthquake simulator (13 Oct 2026; thesis Section 1.2.2, Table 4). The earlier 1.5 m/s²
+// was an uncalibrated draft figure (firmware/include/config.h still compiles 1.5 as its offline fallback).
+// On boot: a missing threshold is seeded with 0.9, and a DB still holding the legacy 1.5 is moved to 0.9
+// ONCE (marker key below), so a value a Super Admin sets later in Settings is never overwritten.
+// mqtt-client.js re-sends the saved threshold to the ESP32 whenever the node comes back online.
+const THRESHOLD_DEFAULT = '0.9';
+const THRESHOLD_MIGRATION_KEY = 'migr_threshold_090';
+async function ensureThresholdDefault() {
+  try {
+    const cur  = (await dbAll("SELECT value FROM settings WHERE key = 'threshold'"))[0];
+    const done = (await dbAll('SELECT value FROM settings WHERE key = ?', [THRESHOLD_MIGRATION_KEY]))[0];
+    let from = null;
+    if (!cur || cur.value === undefined || cur.value === null || String(cur.value).trim() === '') from = '(unset)';
+    else if (!done && Number(cur.value) === 1.5) from = String(cur.value);
+    if (from !== null) {
+      await dbRun('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)', ['threshold', THRESHOLD_DEFAULT]);
+      writeAudit({ username: 'system', role: 'system', action: 'config.threshold.default', route: 'boot', method: '-',
+        detail: `threshold ${from} -> ${THRESHOLD_DEFAULT} m/s2 (calibrated default)` });
+      console.log(`[CONFIG] Trigger threshold ${from} → ${THRESHOLD_DEFAULT} m/s² (calibrated default)`);
+    }
+    if (!done) await dbRun('INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)', [THRESHOLD_MIGRATION_KEY, new Date().toISOString()]);
+  } catch (e) { console.warn('[CONFIG] Threshold default check skipped:', e.message); }
+}
+
 async function getConfigSettings() {
   const all = await getSettings(); const out = {};
   for (const k of [...CONFIG_KEYS, ...DIAG_KEYS]) if (all[k] !== undefined && all[k] !== '') out[k] = all[k];
@@ -1485,7 +1511,8 @@ http.createServer(async (req, res) => {
 ╚══════════════════════════════════════════╝`);
 });
 
-mqttClient.start({ dbRun, getSettings: getConfigSettings });
+// Seed / migrate the calibrated 0.9 m/s² threshold before the MQTT client can re-sync settings to the node.
+ensureThresholdDefault().finally(() => mqttClient.start({ dbRun, getSettings: getConfigSettings }));
 
 // ── DPA retention purge: on boot + every 6 h ──
 purgeRetention('startup');
