@@ -120,7 +120,7 @@ Installable web app (9 active pages plus a retired `history.html` redirect) at `
 **Sign in** (verified enrollment, see below) → **Home** → on a quake, **auto-navigates to the Alert page**
 (or via FCM push) → occupant taps **"I Am Safe"** or **"I Need Help"** → reflected in the admin headcount.
 Also has **Drill** mode, **Emergency** hotlines, **Exit Map**, **All Clear** (calm confirmation),
-and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v18`) for background
+and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v19`) for background
 push even when the app is closed.
 
 **Occupant UX and data isolation (updated 2026-10-21).** The bottom navigation is
@@ -176,8 +176,19 @@ create or take over a profile. The page asks the server which options are on (`G
     content: a SAFE link with `?code=`, or a bare code. On a valid code the phone vibrates briefly
     (`navigator.vibrate(50)`), fills the code and closes the sheet. The camera is opened only after the
     tap, and every video track is stopped (`track.stop()`) whenever the sheet closes: after a scan,
-    **Close / Cancel**, Esc or back gesture, the app going to the background, or leaving the page. If the
-    camera is blocked or unavailable, the message says to type the code instead.
+    **Close / Cancel**, Esc or back gesture, the app going to the background, or leaving the page.
+  - **Upload QR Image (added 2026-10-23):** a secondary button under the camera view opens the phone's
+    gallery or Files picker (`<input type="file" accept="image/*">`) for a screenshot or photo of the QR
+    code, for example a card image received over Messenger or email, or when the camera is blocked in an
+    in-app browser. The image is decoded on the phone only: `BarcodeDetector` first, otherwise `jsQR` on an
+    offscreen canvas at up to three sizes (1280, 2048 and 640 px on the long side, so a small QR inside a
+    tall screenshot is still found; light-on-dark codes are also tried). It is never uploaded to the server.
+    A valid code takes the same path as a live scan (brief vibration, every camera track stopped, sheet
+    closed, code filled). Otherwise an inline message is shown ("No valid QR code detected in this image.
+    Please try another photo.", a QR that is not a SAFE code, a file that is not an image, or an image over
+    25 MB) and the camera keeps running. The file input is cleared after every attempt, so the same file can
+    be chosen again. If the camera is blocked or unavailable, the sheet now stays open in an upload-only
+    state with that message instead of closing.
 
 **Visitor passes (Admin Dashboard, updated 2026-10-23).** Manage → Occupants Registry → **+ Add Occupant**
 opens a modal with a **Regular Occupant / Visitor / Guest** toggle (default Regular):

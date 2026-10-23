@@ -557,3 +557,13 @@ body.auth-mode > .content{padding:0;width:100%;}
 .scan-status{margin:16px 0;min-height:40px;font-size:14px;line-height:1.45;text-align:center;color:var(--text-mid);}
 .scan-sheet .btn{width:100%;min-height:48px;}
 @media (min-width:600px){ .scan-sheet{margin:auto;border-bottom:1px solid var(--border-hi);border-radius:var(--radius-lg);} }
+/* Image route inside the sheet: secondary button + privacy note + inline error */
+.visually-hidden-file{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);border:0;opacity:0;}
+.scan-sheet .scan-upload{display:inline-flex;align-items:center;justify-content:center;gap:8px;}
+.scan-upload svg{width:20px;height:20px;flex:none;}
+.scan-upload[aria-busy="true"]{opacity:.6;cursor:progress;}
+.scan-upload-note{margin:8px 0 0;font-size:12px;line-height:1.45;text-align:center;color:var(--text-mid);}
+.scan-file-error{margin:8px 0 0;justify-content:center;text-align:left;}
+#btn-scan-close{margin-top:16px;}
+.scan-sheet.no-camera .scan-view{display:none;}
+.scan-sheet.no-camera .scan-status{margin-top:0;}

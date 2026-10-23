@@ -249,6 +249,12 @@
       <div class="scan-frame" aria-hidden="true"></div>
     </div>
     <p class="scan-status" id="scan-status" role="status">Starting camera…</p>
+    <!-- Image route: a screenshot or photo of the QR (Messenger, email, camera blocked). Decoded on this phone only. -->
+    <input type="file" id="qrFileInput" class="visually-hidden-file" accept="image/*" tabindex="-1" aria-hidden="true">
+    <button type="button" class="btn btn-outline scan-upload" id="btn-scan-upload" aria-describedby="scan-upload-note">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>Upload QR Image</button>
+    <p class="scan-upload-note" id="scan-upload-note">Screenshot or photo from your gallery. The image is read on this phone and is not sent anywhere.</p>
+    <div class="field-error scan-file-error" id="scan-file-error" role="alert" hidden></div>
     <button type="button" class="btn btn-outline" id="btn-scan-close">Close / Cancel</button>
   </dialog>
 
@@ -542,7 +548,7 @@ function applyCode(code) {
 
 // ── In-app QR scanner: BarcodeDetector when the browser has it, jsQR (vendor/jsQR.js, lazy) otherwise ──
 const scanDlg = $('scan-dialog'), scanVideo = $('scan-video');
-let scanStream = null, scanTimer = null, scanDetector = null, scanCanvas = null, scanBusy = false;
+let scanStream = null, scanTimer = null, scanDetector = null, scanCanvas = null, scanBusy = false, scanFileJob = 0;
 function scanStatus(t) { $('scan-status').textContent = t; }
 function loadJsQR() {
   if (window.jsQR) return Promise.resolve(true);
@@ -567,7 +573,21 @@ function stopScan() {
   if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
   scanVideo.pause(); scanVideo.srcObject = null;
 }
-function closeScan() { stopScan(); if (scanDlg.open) scanDlg.close(); $('btn-scan').focus(); }
+function closeScan() { stopScan(); scanFileJob++; if (scanDlg.open) scanDlg.close(); $('btn-scan').focus(); }
+// Camera missing or blocked: keep the sheet open with only the image route
+function cameraUnavailable(msg) {
+  stopScan();
+  scanDlg.classList.add('no-camera');
+  scanStatus(msg);
+  if (scanDlg.open) $('btn-scan-upload').focus();
+}
+function fileError(msg) { const e = $('scan-file-error'); e.textContent = msg || ''; e.hidden = !msg; }
+// Same success path as the live camera: haptic tick, camera released, sheet closed, code filled
+function scanSuccess(code) {
+  try { navigator.vibrate && navigator.vibrate(50); } catch (_) {}
+  closeScan();
+  applyCode(code);
+}
 async function scanOnce() {
   if (!scanStream || scanBusy) return;
   scanBusy = true;
@@ -593,9 +613,7 @@ async function scanOnce() {
   if (text) {
     const code = extractCode(text);
     if (code) {
-      try { navigator.vibrate && navigator.vibrate(50); } catch (_) {}
-      closeScan();
-      applyCode(code);
+      scanSuccess(code);
       return;
     }
     scanStatus('That QR code is not a SAFE access code. Try the code on your card.');
@@ -604,9 +622,11 @@ async function scanOnce() {
 }
 async function openScan() {
   clearFieldError('code');
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
-    return showError('This browser cannot open the camera. Type the code, or scan the QR with your phone camera app.', 'code');
+  fileError('');
+  scanDlg.classList.remove('no-camera');
   if (scanDlg.showModal) scanDlg.showModal(); else scanDlg.setAttribute('open', '');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return cameraUnavailable('This browser cannot open the camera. Upload a screenshot or photo of the QR code, or type the code.');
   scanStatus('Starting camera…');
   try {
     scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
@@ -619,12 +639,74 @@ async function openScan() {
     scanStatus('Point the camera at the QR code on your card.');
     scanOnce();
   } catch (e) {
-    closeScan();
-    showError(e && e.name === 'NotAllowedError'
-      ? 'Camera access was blocked. Allow the camera for this site, or type the code.'
-      : 'The camera could not start. Type the code instead.', 'code');
+    if (!scanDlg.open) return stopScan();
+    cameraUnavailable(e && e.name === 'NotAllowedError'
+      ? 'Camera access is blocked. Upload a screenshot or photo of the QR code, or allow the camera for this site.'
+      : 'The camera could not start. Upload a screenshot or photo of the QR code instead.');
   }
 }
+
+// ── QR from an image file (gallery / Files). Nothing leaves the phone: decode happens on an offscreen canvas. ──
+let fileCanvas = null;
+const NO_QR_MSG = 'No valid QR code detected in this image. Please try another photo.';
+function loadImageFile(file) {
+  return new Promise((ok, fail) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); ok(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); fail(new Error('decode')); };
+    img.src = url;
+  });
+}
+// Try native detection on the full image, then jsQR at a few sizes (screenshots carry a small QR in a tall image)
+async function decodeQrImage(img) {
+  const detector = scanDetector || await makeDetector();
+  if (detector) {
+    try { const f = await detector.detect(img); if (f && f.length) return f[0].rawValue; } catch (_) {}
+  }
+  if (!(await loadJsQR())) throw new Error('reader');
+  const w = img.naturalWidth, h = img.naturalHeight, longest = Math.max(w, h);
+  const sizes = [...new Set([1280, 2048, 640].map(m => Math.min(m, longest)))];
+  fileCanvas = fileCanvas || document.createElement('canvas');
+  const ctx = fileCanvas.getContext('2d', { willReadFrequently: true });
+  for (const max of sizes) {
+    const k = max / longest;
+    fileCanvas.width = Math.max(1, Math.round(w * k)); fileCanvas.height = Math.max(1, Math.round(h * k));
+    ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, fileCanvas.width, fileCanvas.height);   // transparent PNGs read as white
+    ctx.drawImage(img, 0, 0, fileCanvas.width, fileCanvas.height);
+    const px = ctx.getImageData(0, 0, fileCanvas.width, fileCanvas.height);
+    const r = window.jsQR(px.data, px.width, px.height, { inversionAttempts: 'attemptBoth' });
+    if (r && r.data) return r.data;
+  }
+  fileCanvas.width = fileCanvas.height = 0;                       // drop the pixel buffer
+  return null;
+}
+async function handleQrFile(file) {
+  const job = ++scanFileJob, btn = $('btn-scan-upload');
+  fileError('');
+  if (!file) return;
+  if (!/^image\//.test(file.type || 'image/')) return fileError('That file is not an image. Choose a screenshot or photo of the QR code.');
+  if (file.size > 25 * 1024 * 1024) return fileError('That image is too large. Choose a screenshot or a smaller photo.');
+  btn.disabled = true; btn.setAttribute('aria-busy', 'true');
+  let text = null, failed = null;
+  try { text = await decodeQrImage(await loadImageFile(file)); }
+  catch (e) { failed = e && e.message; }
+  btn.disabled = false; btn.removeAttribute('aria-busy');
+  if (scanDlg.open && (!document.activeElement || document.activeElement === document.body)) btn.focus();   // keep keyboard place after the disabled state
+  if (job !== scanFileJob || !scanDlg.open) return;              // sheet closed (or live scan won) while decoding
+  if (failed === 'reader') return fileError('The QR reader could not load (no connection?). Type the code instead.');
+  if (failed) return fileError('This image could not be opened. Please try another photo.');
+  if (!text) return fileError(NO_QR_MSG);
+  const code = extractCode(text);
+  if (!code) return fileError('That QR code is not a SAFE access code. Use the QR on your card or the link from your officer.');
+  scanSuccess(code);
+}
+const qrFileInput = $('qrFileInput');
+$('btn-scan-upload').addEventListener('click', () => { qrFileInput.value = ''; qrFileInput.click(); });
+qrFileInput.addEventListener('change', () => {
+  const f = qrFileInput.files && qrFileInput.files[0];
+  qrFileInput.value = '';                                         // same file can be picked again
+  handleQrFile(f);
+});
 $('btn-scan').addEventListener('click', openScan);
 $('btn-scan-close').addEventListener('click', closeScan);
 scanDlg.addEventListener('close', stopScan);                     // Esc / back gesture also releases the camera
