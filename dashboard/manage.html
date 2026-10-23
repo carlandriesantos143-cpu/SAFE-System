@@ -58,7 +58,14 @@
 .type-btn{background:#FFFFFF;border:1px solid #CBD5E1;color:#334155;}
 .type-btn.on{background:#0F172A;border-color:#0F172A;color:#FFFFFF;}
 .toast{color:#FFFFFF;}
-#occ-search,#occ-filter-role,#occ-filter-dept,#add-role,#add-dept,#add-floor{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1;}
+#occ-search,#occ-filter-role,#occ-filter-dept,#occ-filter-status,#add-role,#add-dept,#add-floor{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1;}
+/* Registry filters: the department filter follows the role (a single-department role locks it) */
+.occ-filter{height:40px;padding:0 8px;border-radius:8px;font-size:14px;outline:none;cursor:pointer;max-width:100%;}
+.occ-filter:focus-visible,#occ-search:focus-visible{border-color:#0F172A;box-shadow:0 0 0 1px #0F172A;}
+#occ-filter-dept:disabled{background:#F1F5F9;color:#334155;border-color:#E2E8F0;cursor:not-allowed;opacity:1;}
+.occ-clear{height:40px;padding:0 8px;border:0;background:transparent;color:#334155;font:inherit;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
+.occ-clear:hover{color:#0F172A;}
+.occ-clear[hidden]{display:none;}
 /* Add Occupant: department set by the role (same rule as the PWA register form) */
 /* !important: the select carries an inline style (background/cursor) that would otherwise win */
 #add-dept:disabled{background:#F1F5F9 !important;color:#334155 !important;border-color:#E2E8F0 !important;cursor:not-allowed !important;opacity:1;}
@@ -267,8 +274,15 @@
     <input type="text" id="occ-search" placeholder="Search by name, ID, department..."
       style="flex:1 1 180px;min-width:140px;height:40px;padding:0 16px;border-radius:8px;font-size:14px;outline:none;"
       oninput="filterOccupants()"/>
-    <select id="occ-filter-role" onchange="filterOccupants()" style="height:40px;padding:0 8px;border-radius:8px;font-size:14px;outline:none;cursor:pointer;"><option value="">All roles</option></select>
-    <select id="occ-filter-dept" onchange="filterOccupants()" style="height:40px;padding:0 8px;border-radius:8px;font-size:14px;outline:none;cursor:pointer;"><option value="">All departments</option></select>
+    <select id="occ-filter-role" class="occ-filter" aria-label="Filter by role" onchange="syncDeptFilter(); filterOccupants()"><option value="">All roles</option></select>
+    <select id="occ-filter-dept" class="occ-filter" aria-label="Filter by department" onchange="filterOccupants()"><option value="">All departments</option></select>
+    <select id="occ-filter-status" class="occ-filter" aria-label="Filter by account / passcode status" onchange="filterOccupants()">
+      <option value="">All statuses</option>
+      <option value="unclaimed">Unclaimed Passcode</option>
+      <option value="enrolled">Enrolled / Active</option>
+      <option value="used">Code Used / Needs Re-issue</option>
+    </select>
+    <button type="button" class="occ-clear" id="occ-clear" onclick="clearOccFilters()" hidden>Clear filters</button>
     <button type="button" class="btn btn-secondary" onclick="refreshOccupants(this)" style="width:auto;height:40px;font-size:14px;padding:0 16px;"><span class="rf-ico" aria-hidden="true">↻</span> Refresh</button>
     <button class="btn btn-secondary" onclick="exportOccupantsCSV()" style="width:auto;height:40px;font-size:14px;padding:0 16px;white-space:nowrap;">↓ CSV</button>
   </div>
@@ -872,7 +886,7 @@ let allOccupants = [];
 function cleanStr(v){ return String(v).replace(/[<>"`]/g, '').replace(/'/g, '\u2019'); }
 function cleanRec(o){ const r = {}; for (const k in (o||{})) r[k] = typeof o[k] === 'string' ? cleanStr(o[k]) : o[k];
   r._rawId = String((o && (o.student_id || o.id)) || ''); return r; }   // exact ID for API calls (display copy is sanitized)
-let occPage = 1;
+let occPage = 1, occFiltered = false, occView = [];   // occView = rows matching the current filters (CSV export)
 const OCC_PER_PAGE = 10;
 
 let occLoaded = false;
@@ -895,20 +909,51 @@ async function loadOccupants(opts = {}) {
 }
 function refreshOccupants(btn) { return withBusy(btn, () => loadOccupants({ manual: true })); }
 
+// Department filter follows the role filter (same taxonomy as the Add form and the PWA):
+//  - All roles → every department · a role → only its departments
+//  - a single-department role (Visitor / Guest → Others, Admin, Security) → that department, locked
+function syncDeptFilter() {
+  const roleSel = document.getElementById('occ-filter-role'), deptSel = document.getElementById('occ-filter-dept');
+  const roleCode = Object.keys(OCC_ROLES).find(c => OCC_ROLES[c] === roleSel.value);
+  const codes = roleCode ? OCC_ROLE_DEPTS[roleCode] : Object.keys(OCC_DEPTS);
+  const prev = deptSel.disabled ? '' : deptSel.value, locked = codes.length === 1;   // an auto-locked value is not the user's choice
+  deptSel.innerHTML = (locked ? '' : '<option value="">All departments</option>') +
+    codes.map(c => `<option value="${OCC_DEPTS[c]}">${OCC_DEPTS[c]}</option>`).join('');
+  deptSel.value = locked ? OCC_DEPTS[codes[0]] : (codes.some(c => OCC_DEPTS[c] === prev) ? prev : '');
+  deptSel.disabled = locked;
+  deptSel.title = locked ? `Set by the role: ${roleSel.value} is always under ${OCC_DEPTS[codes[0]]}` : '';
+}
+
+// One pass: Search AND Role AND Department AND Status. The page counter and Prev / Next use the result.
 function filterOccupants(opts) {
   const q  = document.getElementById('occ-search').value.trim().toLowerCase();
   const rf = document.getElementById('occ-filter-role')?.value || '';
-  const df = document.getElementById('occ-filter-dept')?.value || '';
-  let filtered = allOccupants;
-  if (q) filtered = filtered.filter(o =>
+  const deptSel = document.getElementById('occ-filter-dept');
+  const df = deptSel && !deptSel.disabled ? deptSel.value : '';   // a locked department is implied by the role
+  const sf = document.getElementById('occ-filter-status')?.value || '';
+  const textMatch = o => !q ||
     (o.name||'').toLowerCase().includes(q) ||
     (o.student_id||o.id||'').toLowerCase().includes(q) ||
     (o.department||'').toLowerCase().includes(q) ||
-    (o.role||'').toLowerCase().includes(q));
-  if (rf) filtered = filtered.filter(o => (o.role||'') === rf);
-  if (df) filtered = filtered.filter(o => { const d = o.department || ''; return d === df || (df === 'Others' && d.startsWith('Others: ')); });
+    (o.role||'').toLowerCase().includes(q);
+  const roleMatch = o => !rf || (o.role||'') === rf;
+  const deptMatch = o => { if (!df) return true; const d = o.department || ''; return d === df || (df === 'Others' && d.startsWith(OCC_OTHERS_PREFIX)); };
+  const statusMatch = o => !sf || (o.code_status || 'none') === sf;
+  const filtered = allOccupants.filter(o => textMatch(o) && roleMatch(o) && deptMatch(o) && statusMatch(o));
+  occFiltered = !!(q || rf || df || sf);
+  occView = filtered;
+  const clr = document.getElementById('occ-clear'); if (clr) clr.hidden = !occFiltered;
   if (!(opts && opts.keepPage)) occPage = 1;
   renderOccupants(filtered);
+}
+function clearOccFilters() {
+  document.getElementById('occ-search').value = '';
+  document.getElementById('occ-filter-role').value = '';
+  document.getElementById('occ-filter-status').value = '';
+  syncDeptFilter();
+  document.getElementById('occ-filter-dept').value = '';
+  filterOccupants();
+  document.getElementById('occ-search').focus();
 }
 
 function renderOccupants(list) {
@@ -919,8 +964,10 @@ function renderOccupants(list) {
 
   const tbody = document.getElementById('occ-tbody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748B;">No occupants found.</td></tr>';
-    document.getElementById('occ-page-info').textContent = '';
+    tbody.innerHTML = occFiltered && allOccupants.length
+      ? '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748B;">No occupants match these filters. <button type="button" class="occ-clear" onclick="clearOccFilters()" style="height:auto;padding:0;">Clear filters</button></td></tr>'
+      : '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748B;">No occupants found.</td></tr>';
+    document.getElementById('occ-page-info').textContent = occFiltered ? `0 of ${allOccupants.length}` : '';
     document.getElementById('occ-prev').disabled = true;
     document.getElementById('occ-next').disabled = true;
     return;
@@ -942,7 +989,8 @@ function renderOccupants(list) {
     </tr>
   `).join('');
 
-  document.getElementById('occ-page-info').textContent = `Page ${occPage} of ${totalPages} · ${list.length} total`;
+  document.getElementById('occ-page-info').textContent = `Page ${occPage} of ${totalPages} · ${list.length} total` +
+    (occFiltered && list.length !== allOccupants.length ? ` (filtered from ${allOccupants.length})` : '');
   document.getElementById('occ-prev').disabled = occPage <= 1;
   document.getElementById('occ-next').disabled = occPage >= totalPages;
 
@@ -1275,13 +1323,16 @@ function downloadCSV(filename, rows){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url), 1000);
 }
+// Exports what the table shows: the filtered rows when a search / filter is on, otherwise everyone
 function exportOccupantsCSV(){
-  const list = allOccupants||[];
-  if(!list.length){ showToast('No occupants to export', false); return; }
+  const all = allOccupants||[];
+  const list = occFiltered ? occView : all;
+  if(!all.length){ showToast('No occupants to export', false); return; }
+  if(!list.length){ showToast('No occupants match the current filters', false); return; }
   const rows = [['#','ID','Full Name','Role','Department','Floor','Contact Number','Building']];
   list.forEach((o,i)=> rows.push([i+1, o.student_id||o.id||'', o.name||'', o.role||'', o.department||'', o.floor||'', o.contact_number||o.contact||'', o.building||'']));
-  downloadCSV(`occupants_${csvStamp()}.csv`, rows);
-  showToast(`✓ Exported ${list.length} occupants`);
+  downloadCSV(`occupants_${occFiltered ? 'filtered_' : ''}${csvStamp()}.csv`, rows);
+  showToast(occFiltered ? `✓ Exported ${list.length} of ${all.length} occupants (filtered view)` : `✓ Exported ${list.length} occupants`);
 }
 function exportHeadcountCSV(){
   const list = respondedList||[];
@@ -1328,6 +1379,7 @@ function loadRolesDepts() {
   const dOpts = Object.values(OCC_DEPTS).map(d => `<option value="${d}">${d}</option>`).join('');
   document.getElementById('occ-filter-role').innerHTML = '<option value="">All roles</option>' + rOpts;
   document.getElementById('occ-filter-dept').innerHTML = '<option value="">All departments</option>' + dOpts;
+  syncDeptFilter();
   // Add form uses the codes (like the PWA) and converts to labels on save
   // Regular mode lists the 4 occupant roles; visitors use the "Visitor / Guest" toggle instead
   document.getElementById('add-role').innerHTML = '<option value="">Select role...</option>' +
