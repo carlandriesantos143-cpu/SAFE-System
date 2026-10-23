@@ -1,205 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 520" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="f4-title f4-desc" data-building="Saint Benedict Hall" data-floor="4"><metadata></metadata>
-  <title id="f4-title">Saint Benedict Hall — 4th Floor Evacuation Plan</title>
-  <desc id="f4-desc">SAFE System evacuation floor plan of the 4th Floor of Saint Benedict Hall, Our Lady of Fatima University Valenzuela. Red dashed routes lead to the west and east emergency stairwells. Based on OLFU Engineering Department evacuation plan, sheet 4. Not to scale.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 500" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="4-title 4-desc" data-building="Saint Benedict Hall" data-floor="4" xmlns:c2pa="http://c2pa.org/manifest"><metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTpkNzU0OGUxZS0xZmU5LTQzZGYtYTBhZi1iZTcyMGNhN2FkYjQAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaB90uYPRZoDY648LZ1MqBmoAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDoyZTcxYTUwYy0yYTMzLTQ3YWEtYjAzZS02MzMyNjlkYjEyMWNscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNozDsMGEPtRYybasO4ZKnvDwAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggw6ZX+B1lNExUUIii2LwzozHbGKobq3eXV8vUendPnIWkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaKPDXS6HjZyN5ncgUUgp1iIAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIMCfqJZ9A7c7LVlmUJJ5P2Yc7lSBsaATa7ebbmJbrzkxZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GQFDZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOmQ3NTQ4ZTFlLTFmZTktNDNkZi1hMGFmLWJlNzIwY2E3YWRiNC9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjdiYTQ4ZTE3LWM0YzYtNGM2OS1hODM3LWQ5NDlmYzI0OGNhZnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDDplf4HWU0TFRQiKLYvDOjMdsYqhurd5dXy9R6d0+chaJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggi1qAASdKg1RHN9KiLvDt99HjC66JUvo5FcmdEvKS9emiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggS3FyGIdtCe8yv7isZBRyWQNt5MajxCHrYqVMU8D33Sl0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQICRfb9Gxs+kgiPeWQj5Nu/mcyI6dGI61NjV8iBYn8Z0IKLAwSOSPnhXy+Xu9bh04JI4Jz5M65GP/ICUYxIF6Xc=</c2pa:manifest></metadata>
+  <title id="4-title">Saint Benedict Hall — 4th Floor Evacuation Plan</title>
+  <desc id="4-desc">SAFE System evacuation floor plan of the 4th Floor of Saint Benedict Hall, Our Lady of Fatima University Valenzuela. Red dashed routes lead to the West and East emergency stairs. Traced from the OLFU Engineering Department evacuation plan, sheet 4. Not to scale.</desc>
   <defs>
-    <marker id="f4-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#ef4444"/>
+    <marker id="ah-4" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#EF4444"/>
     </marker>
     <style>
-      text { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }
-      .bg { fill: #0f172a; }
-      .rm { fill: #1e293b; stroke: #334155; stroke-width: 2.5; stroke-linejoin: round; }
-      .lab { fill: #1e293b; stroke: #38bdf8; stroke-width: 2; stroke-linejoin: round; }
-      .cor { fill: #0f172a; stroke: #334155; stroke-width: 2.5; }
-      .exit { fill: #1e293b; stroke: #10b981; stroke-width: 2; }
-      .tread { stroke: #10b981; stroke-width: 1; opacity: .45; }
-      .door { stroke: #0f172a; stroke-width: 4; }
-      .lbl { fill: #f8fafc; font-size: 11px; font-weight: 600; text-anchor: middle; }
-      .sub { fill: #94a3b8; font-size: 9px; font-weight: 400; text-anchor: middle; }
-      .exit-lbl { fill: #10b981; font-size: 9px; font-weight: 700; text-anchor: middle; letter-spacing: .04em; }
-      .warn { fill: #ef4444; font-size: 8px; font-weight: 700; text-anchor: middle; letter-spacing: .03em; }
-      .route { fill: none; stroke: #ef4444; stroke-width: 2.5; stroke-dasharray: 6,4; stroke-linecap: round; stroke-linejoin: round; }
-      .ext { fill: #ef4444; stroke: #0f172a; stroke-width: 1.5; }
-      .title { fill: #f8fafc; font-size: 15px; font-weight: 700; letter-spacing: .02em; }
-      .meta { fill: #94a3b8; font-size: 9px; }
-      .leg-bar { fill: #1e293b; stroke: #334155; stroke-width: 1; }
-      .leg { fill: #f8fafc; font-size: 10px; font-weight: 500; }
+      text { font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif; }
+      .lbl { letter-spacing: .4px; }
+      .halo { paint-order: stroke; stroke: #FFFFFF; stroke-width: 3px; stroke-linejoin: round; }
+      .rt { fill: none; stroke: #EF4444; stroke-width: 1.8; stroke-dasharray: 5 3.5; stroke-linecap: round; stroke-linejoin: round; }
+      .rt.main { stroke-width: 2.4; stroke-dasharray: 8 5; }
     </style>
   </defs>
-
-  <rect class="bg" x="0" y="0" width="1000" height="520"/>
-
-  <!-- Header -->
-  <g id="header">
-    <text class="title" x="40" y="36">SAINT BENEDICT HALL · 4TH FLOOR</text>
-    <text class="meta" x="960" y="36" text-anchor="end">Evacuation Plan · OLFU Valenzuela · Sheet 4</text>
-  </g>
-
-  <!-- Main corridor -->
-  <rect id="corridor" class="cor" x="105" y="205" width="790" height="50"/>
-
-  <!-- Rooms (data-room / data-evac hooks for dynamic pins) -->
-  <g id="rooms">
-    <g class="room" id="room-rm-401" data-room="RM 401" data-evac="west">
-      <rect class="rm" x="40.0" y="255.0" width="121.5" height="185.0"/>
-      <text class="lbl" x="100.8" y="363.5">RM 401</text>
-    </g>
-    <g class="room" id="room-rm-402" data-room="RM 402" data-evac="west">
-      <rect class="rm" x="161.5" y="255.0" width="95.5" height="185.0"/>
-      <text class="lbl" x="209.2" y="363.5">RM 402</text>
-    </g>
-    <g class="room" id="room-rm-403" data-room="RM 403" data-evac="west">
-      <rect class="rm" x="257.0" y="255.0" width="95.5" height="185.0"/>
-      <text class="lbl" x="304.7" y="363.5">RM 403</text>
-    </g>
-    <g class="room" id="room-rm-405" data-room="RM 405" data-evac="east">
-      <rect class="rm" x="482.6" y="255.0" width="112.8" height="185.0"/>
-      <text class="lbl" x="539.1" y="363.5">RM 405</text>
-    </g>
-    <g class="room" id="room-rm-406-a" data-room="RM 406-A" data-evac="east">
-      <rect class="rm" x="595.5" y="255.0" width="95.5" height="185.0"/>
-      <text class="lbl" x="643.2" y="363.5">RM 406-A</text>
-    </g>
-    <g class="room" id="room-rm-406-b" data-room="RM 406-B" data-evac="east">
-      <rect class="rm" x="690.9" y="255.0" width="86.8" height="185.0"/>
-      <text class="lbl" x="734.3" y="363.5">RM 406-B</text>
-    </g>
-    <g class="room" id="room-rm-407-a" data-room="RM 407-A" data-evac="east">
-      <rect class="rm" x="777.7" y="255.0" width="95.5" height="185.0"/>
-      <text class="lbl" x="825.5" y="363.5">RM 407-A</text>
-    </g>
-    <g class="room" id="room-rm-407-b" data-room="RM 407-B" data-evac="east">
-      <rect class="rm" x="873.2" y="255.0" width="86.8" height="185.0"/>
-      <text class="lbl" x="916.6" y="363.5">RM 407-B</text>
-    </g>
-    <g class="room" id="room-comfort-rooms" data-room="COMFORT ROOMS" data-evac="east">
-      <polygon class="rm" points="590.0,205.0 590.0,132.0 630.0,104.0 672.0,104.0 672.0,205.0"/>
-      <text class="lbl" x="631.0" y="147.0">COMFORT</text>
-      <text class="lbl" x="631.0" y="160.0">ROOMS</text>
-      <text class="sub" x="631.0" y="172.0">Male · Female</text>
-    </g>
-    <g class="room" id="room-faculty-room" data-room="FACULTY ROOM" data-evac="east">
-      <rect class="rm" x="672.0" y="92.0" width="98.0" height="113.0"/>
-      <text class="lbl" x="721.0" y="149.5">FACULTY</text>
-      <text class="lbl" x="721.0" y="162.5">ROOM</text>
-    </g>
-    <g class="room" id="room-rm-408" data-room="RM 408" data-evac="east">
-      <rect class="rm" x="770.0" y="92.0" width="125.0" height="113.0"/>
-      <text class="lbl" x="832.5" y="147.5">RM 408</text>
-      <text class="sub" x="832.5" y="159.5">Lecture room</text>
-    </g>
-    <g class="room" id="room-psychology-laboratory" data-room="PSYCHOLOGY LABORATORY" data-evac="west">
-      <rect class="lab" x="352.5" y="255.0" width="130.2" height="185.0"/>
-      <text class="lbl" x="417.5" y="357.0">PSYCHOLOGY</text>
-      <text class="lbl" x="417.5" y="370.0">LABORATORY</text>
-    </g>
-  </g>
-
-  <g id="doors">
-    <line class="door" x1="92.8" y1="255" x2="108.8" y2="255"/>
-    <line class="door" x1="201.2" y1="255" x2="217.2" y2="255"/>
-    <line class="door" x1="296.7" y1="255" x2="312.7" y2="255"/>
-    <line class="door" x1="409.5" y1="255" x2="425.5" y2="255"/>
-    <line class="door" x1="531.1" y1="255" x2="547.1" y2="255"/>
-    <line class="door" x1="635.2" y1="255" x2="651.2" y2="255"/>
-    <line class="door" x1="726.3" y1="255" x2="742.3" y2="255"/>
-    <line class="door" x1="817.5" y1="255" x2="833.5" y2="255"/>
-    <line class="door" x1="908.6" y1="255" x2="924.6" y2="255"/>
-    <line class="door" x1="623.0" y1="205" x2="639.0" y2="205"/>
-    <line class="door" x1="713.0" y1="205" x2="729.0" y2="205"/>
-    <line class="door" x1="824.5" y1="205" x2="840.5" y2="205"/>
-  </g>
-
-  <!-- Elevator (not an evacuation route) -->
-  <g id="elevator" data-room="Elevator">
-    <rect class="rm" x="125" y="130" width="65" height="75"/>
-    <line x1="133" y1="138" x2="182" y2="197" stroke="#334155" stroke-width="1.5"/>
-    <line x1="182" y1="138" x2="133" y2="197" stroke="#334155" stroke-width="1.5"/>
-    <rect x="129" y="158.5" width="57" height="16" rx="3" fill="#1e293b"/>
-    <text class="lbl" x="157.5" y="170.5">ELEVATOR</text>
-    <text class="warn" x="157.5" y="217">DO NOT USE IN QUAKE</text>
-  </g>
-
-  <!-- Emergency exit stairwells -->
-  <g id="exits">
-    <g id="exit-west" data-exit="west">
-      <rect class="exit" x="40" y="160" width="65" height="95"/>
-      <line class="tread" x1="48" y1="216" x2="97" y2="216"/>
-      <line class="tread" x1="48" y1="221" x2="97" y2="221"/>
-      <line class="tread" x1="48" y1="226" x2="97" y2="226"/>
-      <line class="tread" x1="48" y1="231" x2="97" y2="231"/>
-      <line class="tread" x1="48" y1="236" x2="97" y2="236"/>
-      <line class="tread" x1="48" y1="241" x2="97" y2="241"/>
-      <line class="tread" x1="48" y1="246" x2="97" y2="246"/>
-      <line class="tread" x1="48" y1="251" x2="97" y2="251"/>
-      <circle cx="72.5" cy="174" r="6" fill="#10b981"/>
-      <text class="exit-lbl" x="72.5" y="194">WEST EXIT</text>
-      <text class="exit-lbl" x="72.5" y="206" style="font-size:8px;font-weight:600">STAIRS</text>
-    </g>
-    <g id="exit-east" data-exit="east">
-      <rect class="exit" x="895" y="160" width="65" height="95"/>
-      <line class="tread" x1="903" y1="216" x2="952" y2="216"/>
-      <line class="tread" x1="903" y1="221" x2="952" y2="221"/>
-      <line class="tread" x1="903" y1="226" x2="952" y2="226"/>
-      <line class="tread" x1="903" y1="231" x2="952" y2="231"/>
-      <line class="tread" x1="903" y1="236" x2="952" y2="236"/>
-      <line class="tread" x1="903" y1="241" x2="952" y2="241"/>
-      <line class="tread" x1="903" y1="246" x2="952" y2="246"/>
-      <line class="tread" x1="903" y1="251" x2="952" y2="251"/>
-      <circle cx="927.5" cy="174" r="6" fill="#10b981"/>
-      <text class="exit-lbl" x="927.5" y="194">EAST EXIT</text>
-      <text class="exit-lbl" x="927.5" y="206" style="font-size:8px;font-weight:600">STAIRS</text>
-    </g>
-  </g>
-
-  <!-- Evacuation routes -->
-  <g id="evac-routes" marker-end="url(#f4-arrow)">
-    <polyline class="route" id="route-west" points="472.6,231 362.6,231 252.6,231 142.6,231 103.0,231" marker-mid="url(#f4-arrow)" marker-end="url(#f4-arrow)"/>
-    <polyline class="route" id="route-east" points="492.6,231 602.6,231 712.6,231 822.6,231 897.0,231" marker-mid="url(#f4-arrow)" marker-end="url(#f4-arrow)"/>
-    <line class="route" x1="100.8" y1="297" x2="100.8" y2="259" marker-end="url(#f4-arrow)" data-to="west"/>
-    <line class="route" x1="209.2" y1="297" x2="209.2" y2="259" marker-end="url(#f4-arrow)" data-to="west"/>
-    <line class="route" x1="304.7" y1="297" x2="304.7" y2="259" marker-end="url(#f4-arrow)" data-to="west"/>
-    <line class="route" x1="417.5" y1="297" x2="417.5" y2="259" marker-end="url(#f4-arrow)" data-to="west"/>
-    <line class="route" x1="539.1" y1="297" x2="539.1" y2="259" marker-end="url(#f4-arrow)" data-to="east"/>
-    <line class="route" x1="643.2" y1="297" x2="643.2" y2="259" marker-end="url(#f4-arrow)" data-to="east"/>
-    <line class="route" x1="734.3" y1="297" x2="734.3" y2="259" marker-end="url(#f4-arrow)" data-to="east"/>
-    <line class="route" x1="825.5" y1="297" x2="825.5" y2="259" marker-end="url(#f4-arrow)" data-to="east"/>
-    <line class="route" x1="916.6" y1="297" x2="916.6" y2="259" marker-end="url(#f4-arrow)" data-to="east"/>
-    <line class="route" x1="631.0" y1="189" x2="631.0" y2="214" marker-end="url(#f4-arrow)" data-to="east"/>
-    <line class="route" x1="721.0" y1="189" x2="721.0" y2="214" marker-end="url(#f4-arrow)" data-to="east"/>
-    <line class="route" x1="832.5" y1="189" x2="832.5" y2="214" marker-end="url(#f4-arrow)" data-to="east"/>
-  </g>
-
-  <!-- Fire extinguishers / safety cabinets -->
-  <g id="safety">
-    <circle class="ext" cx="152.5" cy="265.0" r="4.5"/>
-    <circle class="ext" cx="248.0" cy="265.0" r="4.5"/>
-    <circle class="ext" cx="343.5" cy="265.0" r="4.5"/>
-    <circle class="ext" cx="473.6" cy="265.0" r="4.5"/>
-    <circle class="ext" cx="586.5" cy="265.0" r="4.5"/>
-    <circle class="ext" cx="681.9" cy="265.0" r="4.5"/>
-    <circle class="ext" cx="768.7" cy="265.0" r="4.5"/>
-    <circle class="ext" cx="864.2" cy="265.0" r="4.5"/>
-    <circle class="ext" cx="951.0" cy="265.0" r="4.5"/>
-    <circle class="ext" cx="50.0" cy="170.0" r="4.5"/>
-    <circle class="ext" cx="950.0" cy="170.0" r="4.5"/>
-  </g>
-
-  <!-- Reserved layer for a JS-injected "You are here" pin -->
-  <g id="dynamic-pin-layer"/>
-
-  <text class="meta" x="960" y="458" text-anchor="end">Ref: OLFU Engineering Dept. evacuation plan, Sheet 4 · Not to scale</text>
-
-  <!-- Legend -->
+  <rect width="1000" height="500" fill="#F8FAFC"/>
+  <text x="40" y="34" font-size="13" font-weight="700" fill="#334155" letter-spacing="1.2">SAINT BENEDICT HALL — 4TH FLOOR</text>
+  <g id="corridor"><rect x="100" y="226" width="800" height="48" fill="#F1F5F9"/></g>
+  <g id="rooms"><rect x="40" y="274" width="117" height="172" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><rect x="157" y="274" width="113" height="146" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><rect x="270" y="274" width="113" height="146" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><rect x="383" y="274" width="113" height="146" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><rect x="496" y="274" width="109" height="146" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><rect x="605" y="274" width="89" height="146" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><rect x="694" y="274" width="75" height="146" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><rect x="769" y="274" width="110" height="146" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><rect x="879" y="274" width="81" height="146" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><rect x="110" y="176" width="50" height="50" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/><polygon points="735,226 735,132 756,111 790,99.5 790,226" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" stroke-linejoin="miter"/><line x1="735" y1="172" x2="778" y2="172" stroke="#334155" stroke-width="1.5"/><line x1="778" y1="118" x2="778" y2="214" stroke="#334155" stroke-width="1.2"/><polygon points="790,226 790,99.5 845,80 876,80 876,226" fill="#FFFFFF" stroke="#334155" stroke-width="1.5" stroke-linejoin="miter"/><rect x="876" y="80" width="84" height="146" fill="#FFFFFF" stroke="#334155" stroke-width="1.5"/></g>
+  <g id="exits"><rect x="40" y="226" width="60" height="48" fill="#10B981" fill-opacity="0.15" stroke="#10B981" stroke-width="1.75"/><line x1="45" y1="229" x2="45" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="51" y1="229" x2="51" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="57" y1="229" x2="57" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="63" y1="229" x2="63" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="69" y1="229" x2="69" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="75" y1="229" x2="75" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="81" y1="229" x2="81" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="87" y1="229" x2="87" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="93" y1="229" x2="93" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><rect x="900" y="226" width="60" height="48" fill="#10B981" fill-opacity="0.15" stroke="#10B981" stroke-width="1.75"/><line x1="905" y1="229" x2="905" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="911" y1="229" x2="911" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="917" y1="229" x2="917" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="923" y1="229" x2="923" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="929" y1="229" x2="929" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="935" y1="229" x2="935" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="941" y1="229" x2="941" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="947" y1="229" x2="947" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="953" y1="229" x2="953" y2="271" stroke="#10B981" stroke-width="1" stroke-opacity="0.35"/><line x1="116" y1="182" x2="154" y2="210" stroke="#CBD5E1" stroke-width="1"/><line x1="154" y1="182" x2="116" y2="210" stroke="#CBD5E1" stroke-width="1"/></g>
+  <path id="perimeter" d="M40,226 L110,226 L110,176 L160,176 L160,226 L735,226 L735,132 L756,111 L845,80 L960,80 L960,274 L960,274 L960,420 L157,420 L157,446 L40,446 Z" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="miter"/>
+  <g id="doors"><line x1="816.0" y1="226" x2="830.0" y2="226" stroke="#F1F5F9" stroke-width="3.2"/><path d="M816.0,226 L816.0,212 A14,14 0 0 1 830.0,226" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="909.0" y1="226" x2="923.0" y2="226" stroke="#F1F5F9" stroke-width="3.2"/><path d="M909.0,226 L909.0,212 A14,14 0 0 1 923.0,226" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="134.0" y1="274" x2="148.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M134.0,274 L134.0,288 A14,14 0 0 0 148.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="185.0" y1="274" x2="199.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M185.0,274 L185.0,288 A14,14 0 0 0 199.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="251.0" y1="274" x2="265.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M251.0,274 L251.0,288 A14,14 0 0 0 265.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="279.0" y1="274" x2="293.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M279.0,274 L279.0,288 A14,14 0 0 0 293.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="363.0" y1="274" x2="377.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M363.0,274 L363.0,288 A14,14 0 0 0 377.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="392.0" y1="274" x2="406.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M392.0,274 L392.0,288 A14,14 0 0 0 406.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="473.0" y1="274" x2="487.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M473.0,274 L473.0,288 A14,14 0 0 0 487.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="502.0" y1="274" x2="516.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M502.0,274 L502.0,288 A14,14 0 0 0 516.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="579.0" y1="274" x2="593.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M579.0,274 L579.0,288 A14,14 0 0 0 593.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="617.0" y1="274" x2="631.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M617.0,274 L617.0,288 A14,14 0 0 0 631.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="746.0" y1="274" x2="760.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M746.0,274 L746.0,288 A14,14 0 0 0 760.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="778.0" y1="274" x2="792.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M778.0,274 L778.0,288 A14,14 0 0 0 792.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/><line x1="878.0" y1="274" x2="892.0" y2="274" stroke="#F1F5F9" stroke-width="3.2"/><path d="M878.0,274 L878.0,288 A14,14 0 0 0 892.0,274" fill="none" stroke="#64748B" stroke-width="0.9"/></g>
+  <g id="columns"><rect x="37" y="223" width="6" height="6" fill="#0F172A"/><rect x="37" y="271" width="6" height="6" fill="#0F172A"/><rect x="37" y="443" width="6" height="6" fill="#0F172A"/><rect x="97" y="223" width="6" height="6" fill="#0F172A"/><rect x="107" y="173" width="6" height="6" fill="#0F172A"/><rect x="107" y="223" width="6" height="6" fill="#0F172A"/><rect x="154" y="271" width="6" height="6" fill="#0F172A"/><rect x="154" y="417" width="6" height="6" fill="#0F172A"/><rect x="154" y="443" width="6" height="6" fill="#0F172A"/><rect x="157" y="173" width="6" height="6" fill="#0F172A"/><rect x="157" y="223" width="6" height="6" fill="#0F172A"/><rect x="267" y="271" width="6" height="6" fill="#0F172A"/><rect x="267" y="417" width="6" height="6" fill="#0F172A"/><rect x="380" y="271" width="6" height="6" fill="#0F172A"/><rect x="380" y="417" width="6" height="6" fill="#0F172A"/><rect x="493" y="271" width="6" height="6" fill="#0F172A"/><rect x="493" y="417" width="6" height="6" fill="#0F172A"/><rect x="602" y="271" width="6" height="6" fill="#0F172A"/><rect x="602" y="417" width="6" height="6" fill="#0F172A"/><rect x="691" y="271" width="6" height="6" fill="#0F172A"/><rect x="691" y="417" width="6" height="6" fill="#0F172A"/><rect x="732" y="129" width="6" height="6" fill="#0F172A"/><rect x="732" y="223" width="6" height="6" fill="#0F172A"/><rect x="766" y="271" width="6" height="6" fill="#0F172A"/><rect x="766" y="417" width="6" height="6" fill="#0F172A"/><rect x="842" y="77" width="6" height="6" fill="#0F172A"/><rect x="873" y="77" width="6" height="6" fill="#0F172A"/><rect x="873" y="223" width="6" height="6" fill="#0F172A"/><rect x="876" y="271" width="6" height="6" fill="#0F172A"/><rect x="876" y="417" width="6" height="6" fill="#0F172A"/><rect x="897" y="223" width="6" height="6" fill="#0F172A"/><rect x="897" y="271" width="6" height="6" fill="#0F172A"/><rect x="957" y="77" width="6" height="6" fill="#0F172A"/><rect x="957" y="223" width="6" height="6" fill="#0F172A"/><rect x="957" y="271" width="6" height="6" fill="#0F172A"/><rect x="957" y="417" width="6" height="6" fill="#0F172A"/></g>
+  <g id="routes"><path d="M823,196 L823,235" class="rt" marker-end="url(#ah-4)"/><path d="M916,196 L916,235" class="rt" marker-end="url(#ah-4)"/><path d="M141,304 L141,265" class="rt" marker-end="url(#ah-4)"/><path d="M192,304 L192,265" class="rt" marker-end="url(#ah-4)"/><path d="M258,304 L258,265" class="rt" marker-end="url(#ah-4)"/><path d="M286,304 L286,265" class="rt" marker-end="url(#ah-4)"/><path d="M370,304 L370,265" class="rt" marker-end="url(#ah-4)"/><path d="M399,304 L399,265" class="rt" marker-end="url(#ah-4)"/><path d="M480,304 L480,265" class="rt" marker-end="url(#ah-4)"/><path d="M509,304 L509,265" class="rt" marker-end="url(#ah-4)"/><path d="M586,304 L586,265" class="rt" marker-end="url(#ah-4)"/><path d="M624,304 L624,265" class="rt" marker-end="url(#ah-4)"/><path d="M753,304 L753,265" class="rt" marker-end="url(#ah-4)"/><path d="M785,304 L785,265" class="rt" marker-end="url(#ah-4)"/><path d="M885,304 L885,265" class="rt" marker-end="url(#ah-4)"/><path d="M532,250.0 L108,250.0" class="rt main" marker-end="url(#ah-4)"/><path d="M548,250.0 L892,250.0" class="rt main" marker-end="url(#ah-4)"/></g>
+  <g id="fire-equipment"><circle cx="810" cy="217" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="903" cy="217" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="154" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="205" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="271" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="299" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="383" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="412" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="493" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="522" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="599" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="637" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="766" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="798" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="898" cy="283" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><circle cx="46" cy="284" r="3.6" fill="#DC2626" stroke="#FFFFFF" stroke-width="1"/><rect x="532" y="266" width="16" height="7" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.6"/></g>
+  <g id="labels"><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="98.5" y="363.6">RM 401</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="213.5" y="350.6">RM 402</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="326.5" y="350.6">RM 403</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="439.5" y="344.7">PSYCHOLOGY</tspan><tspan x="439.5" y="356.5">LABORATORY</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="550.5" y="350.6">RM 405</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="649.5" y="350.6">RM 406-A</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="731.5" y="350.6">RM 406-B</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="824.0" y="350.6">RM 407-A</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="919.5" y="350.6">RM 407-B</tspan></text><text class="lbl halo" font-size="8.5" fill="#065F46" font-weight="700" text-anchor="middle"><tspan x="70.0" y="248.0">WEST</tspan><tspan x="70.0" y="258.1">STAIRS</tspan></text><text class="lbl halo" font-size="8.5" fill="#065F46" font-weight="700" text-anchor="middle"><tspan x="930.0" y="248.0">EAST</tspan><tspan x="930.0" y="258.1">STAIRS</tspan></text><text class="lbl halo" font-size="8" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="135.0" y="163.9">ELEVATOR</tspan></text><text class="lbl halo" font-size="6.5" fill="#DC2626" font-weight="700" text-anchor="middle"><tspan x="135.0" y="173.3">(DO NOT USE IN QUAKE)</tspan></text><text class="lbl" font-size="7.5" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="756.0" y="146.3">MALE</tspan><tspan x="756.0" y="155.1">CR</tspan></text><text class="lbl" font-size="7.5" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="756.0" y="196.3">FEMALE</tspan><tspan x="756.0" y="205.1">CR</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="833.0" y="152.7">FACULTY</tspan><tspan x="833.0" y="164.5">ROOM</tspan></text><text class="lbl" font-size="10" fill="#0F172A" font-weight="700" text-anchor="middle"><tspan x="918.0" y="158.6">RM 408</tspan></text></g>
   <g id="legend">
-    <rect class="leg-bar" x="40" y="470" width="920" height="38" rx="8"/>
-    <circle cx="66" cy="489" r="6" fill="#10b981"/>
-    <text class="leg" x="80" y="493">Emergency Exit Stairs (West &amp; East)</text>
-    <line class="route" x1="350" y1="489" x2="392" y2="489" marker-end="url(#f4-arrow)"/>
-    <text class="leg" x="404" y="493">Evacuation Route</text>
-    <circle class="ext" cx="570" cy="489" r="5"/>
-    <text class="leg" x="584" y="493">Fire Extinguisher / Safety Cabinet</text>
-    <text class="warn" x="944" y="492" style="text-anchor:end">ELEVATOR: DO NOT USE IN QUAKE</text>
+    <rect x="0" y="465" width="1000" height="35" fill="#FFFFFF"/>
+    <line x1="0" y1="465" x2="1000" y2="465" stroke="#E2E8F0" stroke-width="1"/>
+    <rect x="40" y="476" width="20" height="13" fill="#10B981" fill-opacity="0.15" stroke="#10B981" stroke-width="1.5"/>
+    <text x="68" y="486.5" font-size="11" fill="#334155" font-weight="600">Emergency Exit Stairs / Main Exit</text>
+    <path d="M318,482.5 L352,482.5" class="rt main" marker-end="url(#ah-4)"/>
+    <text x="364" y="486.5" font-size="11" fill="#334155" font-weight="600">Evacuation Route</text>
+    <circle cx="530" cy="482.5" r="4.5" fill="#DC2626"/>
+    <text x="543" y="486.5" font-size="11" fill="#334155" font-weight="600">Fire Extinguisher (FE)</text>
+    <rect x="718" y="478" width="18" height="9" fill="#FFFFFF" stroke="#DC2626" stroke-width="1.6"/>
+    <text x="745" y="486.5" font-size="11" fill="#334155" font-weight="600">Fire Hose Cabinet (FHC)</text>
   </g>
 </svg>

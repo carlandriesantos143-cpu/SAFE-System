@@ -64,17 +64,17 @@
       Evacuation Routes
     </div>
     <div style="display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;">
-        <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;margin-top:4px;"></div>
-        <span><strong>Primary:</strong> Use nearest staircase — proceed to ground floor main exit</span>
+      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;margin-top:6px;"></div>
+        <span><strong>Primary Route:</strong> Follow corridor directional arrows to the nearest emergency staircase (West Stairs or East Stairs).</span>
       </div>
-      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;">
-        <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;margin-top:4px;"></div>
-        <span><strong>Secondary:</strong> Use side exit on ground floor</span>
+      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;margin-top:6px;"></div>
+        <span><strong>Ground Exits:</strong> Disperse to the outside via the Main Entrance Lobby (West Exit) or the East Ground Exit Doors.</span>
       </div>
-      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--red);">
-        <div style="width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;margin-top:4px;"></div>
-        <span>Do <strong>NOT</strong> use elevator during an earthquake</span>
+      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;color:var(--red);">
+        <div style="width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;margin-top:6px;"></div>
+        <span><strong>Elevator Warning:</strong> Strictly do <strong>NOT</strong> use the elevator during or immediately after an earthquake. Always use the stairs.</span>
       </div>
     </div>
   </div>
@@ -83,9 +83,12 @@
   <div style="background:var(--red-light);border-radius:12px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px;">
     <i data-lucide="map-pin" style="width:16px;height:16px;stroke:var(--red);flex-shrink:0;margin-top:1px;"></i>
     <div>
-      <div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:2px;">Assembly Area</div>
-      <div class="fs-12 text-slate" id="assembly-area" style="line-height:1.6;">
-        Loading...
+      <div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px;">Assembly Area</div>
+      <div class="fs-12" style="line-height:1.6;color:var(--text-hi);">
+        <strong>Assembly Point:</strong> <span id="assembly-area">Open Grounds &amp; Parking Area of Tamaraw Building (Tamaraw Hills)</span>
+      </div>
+      <div class="fs-12 text-slate" style="line-height:1.6;margin-top:4px;">
+        <strong>Advisory Protocol:</strong> Proceed directly to the open grounds. Keep clear of building perimeters, glass windows, and overhead utility lines until the All-Clear is declared.
       </div>
     </div>
   </div>
@@ -131,8 +134,8 @@ async function loadBuilding() {
   const data = await API.get('/manage/building');
   if (!data) return;
   buildingInfo = data;
-  document.getElementById('assembly-area').textContent =
-    data.assembly || 'Open ground area — proceed here after evacuating and wait for All Clear signal.';
+  // Official assembly point is the page default; an admin-set value in Manage (if any) overrides it.
+  if (data.assembly && data.assembly.trim()) document.getElementById('assembly-area').textContent = data.assembly.trim();
   document.getElementById('floor-label').textContent =
     `${data.name || 'Saint Benedict Hall'} · ${FLOOR_LABELS[currentFloor]}`;
 }
