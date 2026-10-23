@@ -521,16 +521,39 @@ async function bindDevice(callerTok, occupantId) {
 }
 
 // Non-identity fields an occupant may set. Name, ID and auth stay server-owned.
+// PH mobile number, stored as 09XXXXXXXXX (11 digits). Spaces / dashes are dropped and +639… / 639… become 09….
+// Same rule as safe-alert/register.html. Returns '' for a value that cannot be a PH mobile number.
+const PH_MOBILE_MSG = 'Contact number must start with 09 and be exactly 11 digits.';
+function normPhMobile(v) {
+  let d = String(v ?? '').replace(/\D/g, '');
+  if (/^639\d{9}$/.test(d)) d = '0' + d.slice(2);
+  return /^09\d{9}$/.test(d) ? d : '';
+}
+// Building name from Manage → Building Information (settings.building_info.name). Loaded at boot and
+// refreshed whenever an officer saves the building, so new records carry the current name.
+const BUILDING_DEFAULT = 'Saint Benedict Hall';
+let BUILDING_NAME = BUILDING_DEFAULT;
+async function loadBuildingName() {
+  try {
+    const r = await dbAll("SELECT value FROM settings WHERE key='building_info'");
+    const n = r[0]?.value ? clipTxt(JSON.parse(r[0].value).name, 80) : '';
+    BUILDING_NAME = n || BUILDING_DEFAULT;
+  } catch { BUILDING_NAME = BUILDING_DEFAULT; }
+}
 function occupantFields(raw, cur = {}, { allowContact = true } = {}) {
   const rd = TAX.checkRoleDept(raw.role ?? cur.role, raw.department ?? cur.department);
   if (rd.error) return { error: rd.error };
   const floor = clipTxt(raw.floor ?? cur.floor, 20);
   if (!TAX.FLOORS.includes(floor)) return { error: 'Invalid floor' };
-  const out = { role: rd.role, department: rd.department, floor, building: 'Saint Benedict Hall' };
+  const out = { role: rd.role, department: rd.department, floor, building: BUILDING_NAME };
   if (allowContact) {
-    const c = clipTxt(raw.contact_number ?? cur.contact_number, 20);
-    if (c && !/^(0?9\d{9}|639\d{9})$/.test(c.replace(/\D/g, ''))) return { error: 'Invalid contact number' };
-    out.contact_number = c;
+    const sent = raw.contact_number !== undefined && raw.contact_number !== null;
+    const c = clipTxt(sent ? raw.contact_number : cur.contact_number, 20);
+    if (c && sent) {                                   // anything new must be 09XXXXXXXXX (normalized here)
+      const n = normPhMobile(c);
+      if (!n) return { error: PH_MOBILE_MSG };
+      out.contact_number = n;
+    } else out.contact_number = c;                     // an older stored value is kept as it is
   }
   return out;
 }
@@ -1500,6 +1523,7 @@ async function api(req, res, route) {
     }
     await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES ('building_info',?)",
       [JSON.stringify(body)]);
+    await loadBuildingName();                          // the PWA form and new records use the new name
     return json(res, { success: true });
   }
 
@@ -1654,7 +1678,7 @@ http.createServer(async (req, res) => {
 });
 
 // Seed / migrate the calibrated 0.9 m/s² threshold before the MQTT client can re-sync settings to the node.
-ensureThresholdDefault().then(sealLegacyCodes).finally(() => mqttClient.start({ dbRun, getSettings: getConfigSettings }));
+ensureThresholdDefault().then(sealLegacyCodes).finally(loadBuildingName).finally(() => mqttClient.start({ dbRun, getSettings: getConfigSettings }));
 
 // ── DPA retention purge: on boot + every 6 h ──
 purgeRetention('startup');

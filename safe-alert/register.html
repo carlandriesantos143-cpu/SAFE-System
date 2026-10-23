@@ -141,7 +141,7 @@
       <label class="field-label" for="inp-contact">Contact Number <span class="field-required">*</span></label>
       <div class="field-input">
         <i data-lucide="phone" style="stroke:var(--slate);"></i>
-        <input type="tel" id="inp-contact" placeholder="e.g. 09XX-XXX-XXXX" autocomplete="tel"/>
+        <input type="tel" id="inp-contact" inputmode="numeric" maxlength="11" placeholder="09XXXXXXXXX (e.g. 09123456789)" autocomplete="tel" aria-describedby="err-contact"/>
       </div>
       <div class="field-error" id="err-contact" role="alert" hidden></div>
     </div>
@@ -193,7 +193,7 @@
       <div class="field-label">Building</div>
       <div class="field-input readonly">
         <i data-lucide="building-2" style="stroke:var(--navy-mid);"></i>
-        <input type="text" id="inp-building" value="Saint Benedict Hall" readonly aria-readonly="true" tabindex="-1" aria-label="Building (fixed)"/>
+        <input type="text" id="inp-building" value="" readonly aria-readonly="true" tabindex="-1" aria-label="Building (set by the Building Safety Officer)"/>
         <i data-lucide="lock" style="stroke:var(--slate);width:13px;height:13px;margin-left:auto;"></i>
       </div>
     </div>
@@ -452,6 +452,46 @@ $('inp-id').addEventListener('input', e => {
     try { el.setSelectionRange(at, at); } catch (_) {}
   }
 });
+// ── Contact number: PH mobile, 09XXXXXXXXX (same rule as server/api.js normPhMobile) ──
+const PH_MOBILE_MSG = 'Contact number must start with 09 and be exactly 11 digits.';
+// Digits only; +639… / 639… → 09…; a 10-digit 9XXXXXXXXX gets its leading 0. Result may still be invalid.
+function normPhone(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (/^639\d{9}$/.test(d)) d = '0' + d.slice(2);
+  else if (/^9\d{9}$/.test(d)) d = '0' + d;
+  return d;
+}
+const contactInp = $('inp-contact');
+// Typing: strip anything that is not a digit, never more than 11
+contactInp.addEventListener('input', () => {
+  const v = contactInp.value, clean = v.replace(/\D/g, '').slice(0, 11);
+  if (clean !== v) contactInp.value = clean;
+});
+// Paste: normalize the WHOLE pasted number first (maxlength would otherwise cut "+63 917 123 4567" short)
+contactInp.addEventListener('paste', e => {
+  const t = (e.clipboardData || window.clipboardData)?.getData('text');
+  if (t == null) return;
+  e.preventDefault();
+  const start = contactInp.selectionStart ?? contactInp.value.length, end = contactInp.selectionEnd ?? start;
+  const whole = contactInp.value.slice(0, start) + t + contactInp.value.slice(end);
+  const v = normPhone(whole).slice(0, 11);
+  contactInp.value = v;
+  try { contactInp.setSelectionRange(v.length, v.length); } catch (_) {}
+  clearFieldError('contact');
+});
+
+// ── Building: the name set in Manage → Building Information (public GET /api/manage/building) ──
+// The field stays read-only. The last name seen is kept on the phone so the form shows it offline too.
+const BUILDING_DEFAULT = 'Saint Benedict Hall';
+function setBuilding(name) { $('inp-building').value = name || BUILDING_DEFAULT; }
+async function loadBuildingName() {
+  let cached = null; try { cached = localStorage.getItem('safe_building_name'); } catch (_) {}
+  setBuilding(cached);
+  const r = await API.send('GET', '/manage/building');
+  const name = r.ok && r.data && typeof r.data.name === 'string' ? r.data.name.trim().slice(0, 80) : '';
+  if (name) { setBuilding(name); try { localStorage.setItem('safe_building_name', name); } catch (_) {} }
+}
+
 [['inp-id','id','input'],['inp-contact','contact','input'],['inp-consent','consent','change']]
   .forEach(([id, key, ev]) => $(id).addEventListener(ev, () => clearFieldError(key)));
 $('floor-pills').addEventListener('click', e => { if (e.target.closest('.pill')) clearFieldError('floor'); });
@@ -562,7 +602,7 @@ function showForm(flow, opts = {}) {
   if (first) setTimeout(() => first.focus(), 50);
 }
 function prefillEditable(p) {
-  $('inp-contact').value = p.contact_number || '';
+  $('inp-contact').value = p.contact_number ? normPhone(p.contact_number).slice(0, 11) : '';   // older "0917 123 4567" → 09171234567
   const roleCode = codeOf(ROLES, p.role) || LEGACY_ROLE[p.role] || '';
   applyAccountToRole(roleCode);          // a student account is always Student; a role not allowed is cleared
   applyRoleToDepartment(false);
@@ -865,10 +905,11 @@ function collectFields(requireContact) {
   if (deptCode === 'Others' && deptOther.length < 2) return showError('Please specify your office or department.', 'deptOther');
   const out = { role: ROLES[roleCode], department: deptCode === 'Others' ? OTHERS_PREFIX + deptOther : DEPTS[deptCode] };
   if (requireContact) {
-    const contact = $('inp-contact').value.trim();
-    if (!contact) return showError('Please enter your contact number.', 'contact');
-    if (!/^(0?9\d{9}|639\d{9})$/.test(contact.replace(/\D/g, '')))   // 0917…, 917…, +63917…, spaces/dashes
-      return showError('Please enter a valid PH mobile number (e.g. 0917 123 4567).', 'contact');
+    const raw = $('inp-contact').value.trim();
+    if (!raw) return showError('Please enter your contact number.', 'contact');
+    const contact = normPhone(raw);
+    if (!/^09\d{9}$/.test(contact)) return showError(PH_MOBILE_MSG, 'contact');   // exactly 11 digits, starts with 09
+    $('inp-contact').value = contact;
     out.contact_number = contact;
   }
   if (!selectedFloorValue) return showError('Please select your floor.', 'floor');
@@ -960,6 +1001,7 @@ async function saveProfile() {
 // ── Boot ──
 (async function boot() {
   lucide.createIcons();
+  loadBuildingName();                     // not awaited: the form never waits on it
   if (EDIT_MODE) { showForm('edit'); return; }
   if (Profile.exists()) return;          // redirecting to Home
   showAuthScreen();
