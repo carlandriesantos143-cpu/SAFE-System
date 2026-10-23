@@ -664,6 +664,7 @@ async function submitNeedHelp() {
 (function () {
   const p = location.pathname;
   if (p.endsWith('/index.html') || p.endsWith('/safe-alert/')) return;   // splash — nagre-redirect
+  if (p.endsWith('/register.html')) return;   // register.html has its own contextual install guide card
   if (window.matchMedia('(display-mode: standalone)').matches
       || window.navigator.standalone === true) return;                   // naka-install na
   if (localStorage.getItem('safeInstallDismissed')) return;

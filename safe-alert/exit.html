@@ -115,15 +115,25 @@ const FLOOR_LABELS = {
   '5th':  '5th Floor',
 };
 
-// Official default vector plans (bundled + precached by the service worker) — used whenever the
-// admin hasn't uploaded a custom plan for that floor, or the API is unreachable (offline quake).
-const DEFAULT_FLOORPLANS = {
-  ground: '/safe-alert/assets/floorplans/floor-ground.svg',
-  '2nd':  '/safe-alert/assets/floorplans/floor-2.svg',
-  '3rd':  '/safe-alert/assets/floorplans/floor-3.svg',
-  '4th':  '/safe-alert/assets/floorplans/floor-4.svg',
-  '5th':  '/safe-alert/assets/floorplans/floor-5.svg',
-};
+// Official evacuation plans (blueprint-traced white SVGs, bundled + precached by the service worker).
+// FLOORPLAN_VER is a cache-buster: bump it with every redesign of the SVGs so Cloudflare and the
+// browser (which may keep a .svg for 24 h) fetch the new file instead of the old dark layout.
+const FLOORPLAN_VER = 25;
+const FLOOR_FILES = { ground: 'floor-ground', '2nd': 'floor-2', '3rd': 'floor-3', '4th': 'floor-4', '5th': 'floor-5' };
+const officialPlan = floor => FLOOR_FILES[floor]
+  ? `/safe-alert/assets/floorplans/${FLOOR_FILES[floor]}.svg?v=${FLOORPLAN_VER}` : null;
+
+// Admin uploads saved before the official plans were released (or with no version stamp) are legacy
+// copies of the old layout, so they are ignored. A plan uploaded in Manage after this date still wins.
+const OFFICIAL_PLAN_RELEASED = Date.parse('2026-10-23T00:00:00+08:00');
+
+function validUpload(data) {
+  const img = typeof data?.image === 'string' ? data.image.trim() : '';
+  if (!img || !/^(data:image\/|https?:\/\/|\/)/i.test(img)) return null;   // empty or not an image reference
+  const savedAt = Date.parse(data.updated_at || '');
+  if (!savedAt || savedAt < OFFICIAL_PLAN_RELEASED) return null;          // legacy upload
+  return img;
+}
 
 let floorCache = {};   // floor -> { src, custom }
 let buildingInfo = {};
@@ -156,9 +166,10 @@ async function loadFloorPlan(floor) {
 
   // Custom upload (admin override) wins; otherwise fall back to the bundled default SVG.
   // ?t= busts any HTTP/CDN cache so a fresh admin upload shows immediately; the SW keeps an offline copy.
+  // 404, network error, empty record or legacy upload → the official bundled SVG.
   const data = await API.get(`/manage/floorplan/${floor}?t=${Date.now()}`);
-  const custom = data?.image || null;
-  floorCache[floor] = { src: custom || DEFAULT_FLOORPLANS[floor] || null, custom: !!custom };
+  const custom = validUpload(data);
+  floorCache[floor] = { src: custom || officialPlan(floor), custom: !!custom };
   renderFloor(floor, floorCache[floor]);
 }
 
@@ -178,11 +189,19 @@ function renderFloor(floor, plan) {
       </div>`;
     // src set via property (not template) so an uploaded data-URL can't break out of the attribute.
     const img = document.getElementById('floor-img');
-    img.onerror = () => {   // broken/corrupt upload → bundled default
-      const fallback = DEFAULT_FLOORPLANS[floor];
-      if (plan.custom && fallback && img.getAttribute('src') !== fallback) {
+    img.onerror = () => {   // broken / empty upload → official SVG; if that fails too → placeholder
+      const fallback = officialPlan(floor);
+      if (fallback && img.getAttribute('src') !== fallback) {
         floorCache[floor] = { src: fallback, custom: false };
         renderFloor(floor, floorCache[floor]);
+      } else {
+        delete floorCache[floor];   // retry on the next tap instead of caching the failure
+        wrap.innerHTML = `
+          <div class="floor-placeholder">
+            <i data-lucide="map" style="width:36px;height:36px;stroke:var(--text-low);"></i>
+            <p>Floor plan unavailable right now.<br>Follow the green exit signs to the nearest stairs.</p>
+          </div>`;
+        lucide.createIcons();
       }
     };
     img.src = image;
@@ -254,7 +273,12 @@ function openFullscreen(floor) {
     if (e.target === overlay) closeFullscreen();
   });
   document.body.appendChild(overlay);
-  document.getElementById('fs-img').src = image;
+  const fsImg = document.getElementById('fs-img');
+  fsImg.onerror = () => {
+    const fallback = officialPlan(floor);
+    if (fallback && fsImg.getAttribute('src') !== fallback) fsImg.src = fallback;
+  };
+  fsImg.src = image;
 }
 
 function closeFullscreen() {

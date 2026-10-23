@@ -13,6 +13,8 @@
 <link rel="stylesheet" href="safe-alert.css"/>
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
+<script>/* Install prompt can fire before the page scripts run: hold it for the install guide card. */
+window.__safeBIP=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__safeBIP=e;document.dispatchEvent(new Event('safe:bip'));});</script>
 <style>
 /* Selection pills use the shared neutral-slate style in safe-alert.css (amber = Warning/Drill only). */
 /* Role + Department selects share the field-input chrome; custom chevron sits on the right. */
@@ -33,6 +35,27 @@
 [hidden]{display:none !important;}
 /* icon wrappers must not take the shared `.field-input span{flex:1}` width (keeps the lock at the right edge) */
 .field-input > span.sel-end,#id-lock{flex:none;align-items:center;}
+/* Install & browser guidance card (sign-in step). Surface card, 8-pt spacing, dismissible per session. */
+.ig-card{display:flex;gap:12px;align-items:flex-start;background:#FFFFFF;border:1px solid var(--border);border-radius:12px;padding:16px;margin:0 0 16px;text-align:left;}
+:root[data-theme="dark"] .ig-card{background:#1E293B;border-color:#334155;}
+.ig-card.ig-warn{border-left:4px solid var(--amber);}
+.ig-card svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.ig-ico{flex:none;width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--text-mid);}
+.ig-ico svg{width:18px;height:18px;}
+.ig-warn .ig-ico{background:var(--amber-light);color:var(--amber-dark);}
+.ig-body{flex:1;min-width:0;font-size:13px;line-height:1.5;color:var(--text-mid);}
+.ig-title{font-size:14px;font-weight:700;line-height:1.4;color:var(--text-hi);margin-bottom:4px;}
+.ig-body b{font-weight:600;color:var(--text-hi);}
+.ig-body ol{margin:8px 0 0;padding-left:20px;}
+.ig-body li{margin-bottom:4px;}
+.ig-i{display:inline-flex;vertical-align:-3px;}
+.ig-i svg{width:16px;height:16px;}
+.ig-note{margin-top:8px;font-size:12px;color:var(--text-low);}
+.ig-x{flex:none;width:32px;height:32px;margin:-8px -8px 0 0;border:0;background:none;color:var(--text-low);border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.ig-x:hover{background:var(--surface-2);}
+.ig-x svg{width:16px;height:16px;}
+.ig-btn{margin-top:16px;width:100%;min-height:44px;padding:0 16px;font-size:14px;white-space:nowrap;}
+.ig-btn svg{width:18px;height:18px;}
 </style>
 </head>
 <body class="auth-mode">
@@ -63,6 +86,7 @@
   <section id="auth-screen" hidden>
     <div class="auth-sheet">
       <div id="banner-slot"></div>
+      <div id="install-guide" role="region" aria-label="Install and browser guidance" hidden></div>
       <h2>Sign In to SAFE Alert</h2>
       <p class="sheet-lead">Your phone is linked to one verified identity for the campus emergency headcount.</p>
 
@@ -1028,6 +1052,104 @@ async function saveProfile() {
     try { const u = new URL(window.location.href); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (_) {}
     applyCode(linked);
   }
+})();
+</script>
+<script>
+/* ── Install & browser guidance (sign-in step) ───────────────────────────────
+   A: in-app browser (Messenger / Facebook / Instagram / LINE / Viber) → open in Chrome or Safari
+   B: iPhone / iPad → Add to Home Screen steps (push alerts on iOS need the Home Screen app)
+   C: other mobile browsers → recommend Chrome or the browser's own Install menu
+   D: browser offers the install prompt → one-tap "Install SAFE Alert App" button
+   Hidden when already installed (standalone) or dismissed for this session. */
+(function installGuide() {
+  const box = document.getElementById('install-guide');
+  if (!box) return;
+  const KEY = 'safe_install_guide_dismissed';
+  const ua = navigator.userAgent || '';
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
+  if (isStandalone || dismissed) return;
+
+  const isInApp  = /FBAN|FBAV|FB_IAB|FBIOS|MessengerForiOS|Instagram|\bLine\/|Viber/i.test(ua);
+  const isIOS    = (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) && !window.MSStream;  // iPadOS reports "Mac"
+  const isSafari = isIOS && /WebKit/i.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+  const isMobile  = isAndroid || isIOS || /Mobi/i.test(ua);
+  // window.chrome also exists in Samsung Internet, Edge and Opera: those get the generic tip (case C).
+  const isChrome  = Boolean(window.chrome) && !isInApp && !/SamsungBrowser|EdgA?\/|OPR\/|Opera|YaBrowser|UCBrowser|MiuiBrowser|HeyTapBrowser|Vivaldi/i.test(ua);
+
+  const P = {   // Lucide icon paths
+    alert:  '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    phone:  '<rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/>',
+    info:   '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    dl:     '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+    share:  '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" x2="12" y1="2" y2="15"/>',
+    add:    '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>',
+    x:      '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  };
+  const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+  const inl = (k, label) => `<span class="ig-i" role="img" aria-label="${label}">${svg(k)}</span>`;
+  let shown = null;
+
+  function render(kind, variant, icon, title, body) {
+    shown = kind;
+    box.className = 'ig-card' + (variant ? ' ig-' + variant : '');
+    box.innerHTML = `<div class="ig-ico">${svg(icon)}</div>
+      <div class="ig-body"><div class="ig-title">${title}</div>${body}</div>
+      <button type="button" class="ig-x" aria-label="Dismiss">${svg('x')}</button>`;
+    box.hidden = false;
+    box.querySelector('.ig-x').onclick = () => {
+      try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+      hide();
+    };
+  }
+  function hide() { box.hidden = true; box.innerHTML = ''; shown = 'none'; }
+
+  function showInApp() {
+    render('inapp', 'warn', 'alert', 'You are using an in-app browser',
+      `Emergency push alerts and offline maps cannot be installed here. Please tap the menu (&#8942; or &middot;&middot;&middot;) and select <b>Open in Chrome</b> or <b>Open in Safari</b>.`);
+  }
+  function showIOS() {
+    render('ios', '', 'phone', 'Using an iPhone? To receive emergency earthquake alerts:',
+      `<ol>
+        <li>Tap the Share button ${inl('share', 'Share')} ${isSafari ? 'at the bottom of Safari' : 'in your browser'}.</li>
+        <li>Scroll and tap <b>Add to Home Screen</b> ${inl('add', 'Add')}.</li>
+        <li>Open SAFE Alert from your Home Screen to enable notifications.</li>
+      </ol>` + (isSafari ? '' : `<div class="ig-note">Don't see Add to Home Screen? Open this page in Safari.</div>`));
+  }
+  function showTip(chromeAndroid) {
+    if (chromeAndroid) {
+      render('tip', '', 'info', 'Install SAFE Alert',
+        `For emergency alerts even when the app is closed, tap Chrome's menu (&#8942;) and select <b>Install app</b> or <b>Add to Home screen</b>.`);
+    } else {
+      render('tip', '', 'info', 'Browser tip',
+        `For 1-tap installation and optimal push alert reliability, we recommend Google Chrome. You can also tap your browser's menu (&#8942;) and select <b>Install</b> or <b>Add to Home screen</b>.`);
+    }
+  }
+  function showInstall() {
+    render('install', '', 'dl', 'Install SAFE Alert',
+      `Receive earthquake alerts even when the app is closed, and open the exit map offline.
+       <button type="button" class="btn btn-navy ig-btn" id="ig-install">${svg('dl')}<span>Install SAFE Alert App</span></button>`);
+    document.getElementById('ig-install').onclick = async () => {
+      const ev = window.__safeBIP;
+      if (!ev) { showTip(isAndroid && isChrome); return; }
+      ev.prompt();
+      try { const r = await ev.userChoice; if (r && r.outcome === 'accepted') hide(); } catch (e) {}
+      window.__safeBIP = null;   // a prompt event can only be used once
+    };
+  }
+
+  if (isInApp) { showInApp(); return; }   // A
+  if (isIOS)   { showIOS();   return; }   // B
+  if (window.__safeBIP) showInstall();    // D (already captured)
+  document.addEventListener('safe:bip', () => { if (shown !== 'none') showInstall(); });
+  setTimeout(() => {                       // no install prompt yet → manual guidance on phones
+    if (shown) return;
+    if (isAndroid && isChrome) showTip(true);
+    else if (isMobile) showTip(false);     // C
+  }, 2500);
+  window.addEventListener('appinstalled', hide);
 })();
 </script>
 </body>
