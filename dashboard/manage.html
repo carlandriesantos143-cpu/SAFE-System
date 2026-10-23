@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>SAFE System — Manage</title>
 <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
-<link rel="stylesheet" href="safe.css?v=20261021b"/>
+<link rel="stylesheet" href="safe.css?v=20261023a"/>
 <script src="vendor/lucide.min.js"></script>
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
@@ -134,10 +134,12 @@
       </header>
 <main class="app-page">
 <!-- Manage is split into three tabs (audit #27). Incident is the default and the target of every help alert. -->
+<!-- Tab labels: desktop reads "Incident & Headcount" on one line; on phones (<=640px) the joiner hides and
+     each tab stacks icon + title over a short subtitle in a fixed 3-column row. IDs, data-tab and ARIA unchanged. -->
 <div class="tabbar" role="tablist" aria-label="Manage sections">
-  <button type="button" class="tab" role="tab" id="tab-incident" data-tab="incident" aria-controls="panel-incident" aria-selected="true">Incident &amp; Headcount <span class="tab-count" id="tab-help-count" aria-label="active help requests" hidden></span></button>
-  <button type="button" class="tab" role="tab" id="tab-occupants" data-tab="occupants" aria-controls="panel-occupants" aria-selected="false" tabindex="-1">Occupants Registry</button>
-  <button type="button" class="tab" role="tab" id="tab-building" data-tab="building" aria-controls="panel-building" aria-selected="false" tabindex="-1">Building &amp; Floor Plans</button>
+  <button type="button" class="tab" role="tab" id="tab-incident" data-tab="incident" aria-controls="panel-incident" aria-selected="true"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span><span class="tab-label"><span class="tab-title">Incident</span><span class="tab-join"> &amp; </span><span class="tab-sub">Headcount</span></span><span class="tab-count" id="tab-help-count" aria-label="active help requests" hidden></span></button>
+  <button type="button" class="tab" role="tab" id="tab-occupants" data-tab="occupants" aria-controls="panel-occupants" aria-selected="false" tabindex="-1"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span class="tab-label"><span class="tab-title">Occupants</span><span class="tab-join"> </span><span class="tab-sub">Registry</span></span></button>
+  <button type="button" class="tab" role="tab" id="tab-building" data-tab="building" aria-controls="panel-building" aria-selected="false" tabindex="-1"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M8 10h.01M16 10h.01M12 10h.01M8 14h.01M16 14h.01M12 14h.01"/></svg></span><span class="tab-label"><span class="tab-title">Building</span><span class="tab-join"> &amp; Floor </span><span class="tab-sub">Plans</span></span></button>
 </div>
 
 <!-- ═════════ Tab 1: Incident & Headcount ═════════ -->
@@ -1299,6 +1301,16 @@ function safeManageTab(name, opts) {
   if (opts && opts.focus) document.getElementById('tab-' + name).focus();
 }
 window.safeManageTab = safeManageTab;
+// Sticky tab bar sits directly under the sticky status header. The header wraps to two rows on phones,
+// so its real height is measured (and re-measured on resize) instead of hard-coding 56px.
+(function(){
+  const hdr = document.querySelector('.app-main > .app-header');
+  if (!hdr) return;
+  const set = () => document.documentElement.style.setProperty('--app-header-h', hdr.offsetHeight + 'px');
+  set();
+  if (window.ResizeObserver) new ResizeObserver(set).observe(hdr);
+  window.addEventListener('resize', set);
+})();
 document.querySelector('.tabbar').addEventListener('click', e => {
   const t = e.target.closest('[data-tab]'); if (t) safeManageTab(t.dataset.tab);
 });
