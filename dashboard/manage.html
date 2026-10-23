@@ -424,22 +424,6 @@
   </div>
 </div>
 
-<!-- Access Code Issued (shown once) -->
-<div class="modal-overlay" id="code-issued-modal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ci-title">
-    <div class="modal-title" id="ci-title">Access Code Issued</div>
-    <div style="font-size:13px;line-height:1.5;color:#334155;">
-      Give this single-use code to <strong id="ci-name">—</strong> (<span id="ci-id" style="font-family:var(--mono,monospace);">—</span>).
-      They enter it in SAFE Alert under <strong>Use Visitor Access Code</strong> to link their phone.
-    </div>
-    <div id="ci-code" style="margin:16px 0;padding:16px;border:1px dashed #94A3B8;border-radius:8px;text-align:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:28px;font-weight:700;letter-spacing:.12em;color:#0F172A;background:#F8FAFC;">—</div>
-    <div style="font-size:12px;line-height:1.5;color:#B45309;">This code is shown only once and is not stored in readable form. If it is lost, remove the occupant and add them again to issue a new code.</div>
-    <div class="modal-actions">
-      <button type="button" class="btn btn-outline" id="ci-copy">Copy code</button>
-      <button type="button" class="btn btn-primary" onclick="document.getElementById('code-issued-modal').classList.remove('show')">Done</button>
-    </div>
-  </div>
-</div>
 
 <!-- Add Occupant Modal -->
 <div class="modal-overlay" id="add-occupant-modal">
@@ -538,7 +522,7 @@
           <div class="pc-code" id="pc-code" aria-live="polite">····-····</div>
           <button type="button" class="btn btn-secondary" id="pc-copy" style="width:auto;min-height:44px;">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy code</button>
-          <div class="pc-hint">The visitor can scan the QR code with their phone camera, or open SAFE Alert and type the code. It works on one phone only.</div>
+          <div class="pc-hint">The visitor can scan the QR code with their phone camera, or open SAFE Alert and type the code. Works on one phone only.</div>
         </div>
       </div>
       <div class="pc-msg" id="pc-msg" role="alert" hidden></div>
@@ -1007,7 +991,16 @@ function codeCell(o) {
   if (o.code_status === 'enrolled') return `<span class="occ-codecell"><span class="occ-enrolled" title="The access code was used: this occupant's phone is linked">Enrolled / Active</span>${o.auth_method === 'code' ? reissue('New Code') : ''}</span>`;
   if (o.code_status === 'used') return `<span class="occ-codecell"><span class="occ-used" title="The code was claimed once and is burned; no phone is linked now">Code used</span>${reissue('Issue New Code')}</span>`;
   if (o.code_status === 'unclaimed') return `<button type="button" class="occ-code" data-id="${escAttr(o._rawId)}" aria-label="View passcode for ${escAttr(o.name || o._rawId)}">${ICON_KEY}View Passcode</button>`;
-  return `<span class="occ-nocode">${o.auth_method === 'google' ? 'Google sign-in' : 'No code'}</span>`;
+  if (o.auth_method === 'google') return '<span class="occ-nocode">Google sign-in</span>';
+  // No code_status at all = the API server is older than this page (it still runs pre-passcode code)
+  if (o.code_status === undefined) { warnStaleServer(); return '<span class="occ-nocode" title="Restart the SAFE server (pm2 restart all) to load passcode status">Status unavailable</span>'; }
+  return '<span class="occ-nocode">No code</span>';
+}
+let staleServerWarned = false;
+function warnStaleServer() {
+  if (staleServerWarned) return; staleServerWarned = true;
+  console.warn('[SAFE] /api/pwa/occupants has no code_status: the server is running older code. Run: git pull && pm2 restart all');
+  setTimeout(() => showToast('Passcode status unavailable: restart the SAFE server (pm2 restart all)', false), 300);
 }
 
 // ── Passcode modal (unclaimed accounts) ──
@@ -1031,6 +1024,7 @@ function pcShowCode(code) {
 }
 async function openPasscode(id) {
   pcId = id; pcShowCode(null); pcMsg(''); PC('pc-confirm').hidden = true; PC('pc-regen').disabled = false;
+  PC('pc-title').textContent = 'Access Passcode';
   const o = (allOccupants || []).find(x => x._rawId === id) || {};
   PC('pc-sub').textContent = `${o.name || id} · ${floorLabel(o.floor)} · ${id}`;
   // initial focus on Done (Copy is disabled until the code has loaded)
@@ -1044,6 +1038,17 @@ async function openPasscode(id) {
   // 409 enrolled / 410 code_used: the old code is burned; Re-issue stays available (re-enrollment path)
   if (r && (r.status === 409 || r.status === 410)) { PC('pc-wrap').style.opacity = '.35'; return pcMsg((d && d.message) || 'This code can no longer be used. Re-issue a new code.', 'warn'); }
   pcMsg((d && d.message) || 'Could not load the passcode. Check your connection and try again.');
+}
+// Right after + Add Occupant: same window, filled from the create response (no second fetch, no extra audit entry)
+function showIssuedCode(name, id, code, isVisitor, floor) {
+  if (!code) return openPasscode(id);
+  pcId = id; pcMsg(''); PC('pc-confirm').hidden = true; PC('pc-regen').disabled = false;
+  PC('pc-title').textContent = isVisitor ? 'Visitor Pass Code Issued' : 'Access Code Issued';
+  PC('pc-sub').textContent = `${name} · ${floorLabel(floor)} · ${id}`;
+  pcShowCode(code);
+  pcMsg('You can view or re-issue this code anytime from the Occupants Registry table while it is unclaimed.', 'ok');
+  if (window.safeModal) window.safeModal.open('pc-modal', PC('pc-copy')); else PC('pc-modal').classList.add('show');
+  showToast(`✓ Added ${name}`);
 }
 PC('pc-copy').addEventListener('click', async () => {
   if (!pcCode) return;
@@ -1492,7 +1497,7 @@ async function saveOccupantNow() {
   }).then(r => r.json()).catch(() => null);
   if (res?.success) {
     closeAddOccupant(); await loadOccupants();
-    showIssuedCode(name, res.student_id || id, res.access_code);
+    showIssuedCode(name, res.student_id || id, res.access_code, false, floor);
     return true;
   }
   showToast(`✗ Could not add occupant${res && res.message ? ' — ' + res.message : ''}`, false); return false;
@@ -1509,24 +1514,11 @@ async function saveVisitorNow(name, contact, floor) {
   }).then(r => r.json()).catch(() => null);
   if (res?.success) {
     closeAddOccupant(); await loadOccupants();
-    showIssuedCode(name, res.student_id, res.access_code, true);
+    showIssuedCode(name, res.student_id, res.access_code, true, floor);
     return true;
   }
   showToast(`✗ Could not create the visitor pass${res && res.message ? ' — ' + res.message : ''}`, false); return false;
 }
-function showIssuedCode(name, id, code, isVisitor) {
-  document.getElementById('ci-title').textContent = isVisitor ? 'Visitor Pass Code Issued' : 'Access Code Issued';
-  document.getElementById('ci-name').textContent = name;
-  document.getElementById('ci-id').textContent = id;
-  document.getElementById('ci-code').textContent = code || '—';
-  document.getElementById('code-issued-modal').classList.add('show');
-  showToast(`✓ Added ${name}`);
-}
-document.getElementById('ci-copy').addEventListener('click', async () => {
-  const code = document.getElementById('ci-code').textContent;
-  try { await navigator.clipboard.writeText(code); showToast('✓ Code copied'); }
-  catch (e) { showToast('Copy not available, write the code down', false); }
-});
 // Modals: Esc or a click on the dimmed backdrop closes them
 ['contact-modal', 'add-occupant-modal'].forEach(id => {
   const m = document.getElementById(id);

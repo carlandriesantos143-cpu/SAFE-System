@@ -1198,7 +1198,8 @@ async function api(req, res, route) {
       ...(isVisitor ? { visitor: true } : {}),
       added_by: req.session?.user || '-', auth: { method: 'code', claim_ref: ck } });
     writeAudit({ username: req.session?.user, role: req.session?.role, action: isVisitor ? 'occupant.add-visitor+code' : 'occupant.add+code', route, method: 'POST', ip: clientIp(req), detail: id });
-    return json(res, { success: true, student_id: id, access_code: code, kind: isVisitor ? 'visitor' : 'occupant' });
+    // Returned once for the officer's passcode window; the list then shows it as code_status "unclaimed"
+    return json(res, { success: true, student_id: id, access_code: code, kind: isVisitor ? 'visitor' : 'occupant', code_status: 'unclaimed' }, 200, { 'Cache-Control': 'no-store' });
   }
 
 
