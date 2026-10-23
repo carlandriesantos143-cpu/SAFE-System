@@ -89,7 +89,7 @@ async function inspectDb(file, label, envs, code) {
     info(`testers=${c.testers} · claim_ rows=${c.codes} · auth_mode=${c.mode || '(unset → study)'}`);
     if (!c.codes) bad('no access codes stored in this DB, so every code is "invalid" here');
     const claims = new Map((await all(db, "SELECT key, value FROM settings WHERE key LIKE 'claim_%'")).map(r => [r.key, JSON.parse(r.value)]));
-    const used = [...claims.values()].filter(v => v.used_by).length;
+    const used = [...claims.values()].filter(v => v.used_at || v.used_by).length;
     info(`codes already used: ${used} of ${claims.size}`);
 
     // Sample code: the one you typed, else the first tester's stored reference code
@@ -106,7 +106,7 @@ async function inspectDb(file, label, envs, code) {
       const key = CODES.claimKeyOf(sample, e.pepper);
       const row = claims.get(key);
       const tag = `hash with pepper ${fp(e.pepper)} (${e.label})`;
-      if (row) { (row.used_by ? bad : ok)(`${tag} → FOUND ${row.used_by ? 'but ALREADY USED by a device (used_at ' + row.used_at + ')' : 'and unused: this code is valid for this DB'}`); }
+      if (row) { (row.used_by ? bad : ok)(`${tag} → FOUND ${(row.used_at || row.used_by) ? 'but ALREADY CLAIMED (used_at ' + row.used_at + '): burned, re-issue a code' : 'and unused: this code is valid for this DB'}`); }
       else if (owner && owner.auth && owner.auth.claim_ref && owner.auth.claim_ref !== key) bad(`${tag} → NOT found; the stored hash was made with a DIFFERENT CLAIM_PEPPER`);
       else bad(`${tag} → NOT found in this DB`);
     }

@@ -317,7 +317,11 @@ const Avatar = {
 // Log out = unbind THIS phone on the server (POST /pwa/auth/logout), then forget it locally.
 // The profile stays on the server; full erasure lives in Edit Profile → Account & data management.
 async function signOut() {
-  if (!confirm('Log out of SAFE Alert on this phone?\n\nThis phone will not count in the emergency headcount until you sign in again.')) return;
+  const p = (typeof Profile !== 'undefined' && Profile.get()) || {};
+  const codeNote = p.auth_method === 'code'
+    ? '\n\nYour access code is single-use and will not work again. To sign in later, ask the Building Safety Officer for a new code.'
+    : '';
+  if (!confirm('Log out of SAFE Alert on this phone?\n\nThis phone will not count in the emergency headcount until you sign in again.' + codeNote)) return;
   const r = await API.send('POST', '/pwa/auth/logout', { device_token: DeviceToken.get() });
   RegistrationGuard.stop();
   clearLocalIdentity();

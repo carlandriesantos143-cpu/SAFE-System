@@ -197,7 +197,7 @@ async function wipeDemo() {
         const rows = ck ? await all('SELECT value FROM settings WHERE key = ?', [ck]) : [];
         let claim = null; try { claim = rows.length ? JSON.parse(rows[0].value) : null; } catch (e) {}
         if (!claim) { missing.push(p.student_id); continue; }
-        if (claim.used_by || bound.has(String(p.student_id))) { skipped.push(p.student_id); continue; }
+        if (claim.used_at || claim.used_by || bound.has(String(p.student_id))) { skipped.push(p.student_id); continue; }   // burned voucher: never reprinted
         // sealed copy (current), or the plaintext an older seed run left on the record (verified against the HMAC)
         let code = CODES.openCode(claim.code_enc, PEPPER);
         if (!code && p.access_code && CODES.claimKeyOf(p.access_code, PEPPER) === ck) code = p.access_code;

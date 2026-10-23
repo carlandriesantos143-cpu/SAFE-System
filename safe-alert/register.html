@@ -296,7 +296,7 @@ const qs = new URLSearchParams(location.search);
 if (qs.get('erased') === '1')    banner('notice-ok', 'Your data has been deleted from the SAFE system and this device. You can sign in again anytime to receive earthquake alerts.');
 if (qs.get('removed') === '1')   banner('notice-err', 'Your registration was removed by an administrator. Please sign in again to keep appearing in the emergency headcount.');
 if (qs.get('loggedout') === '1') banner('notice-ok', 'You are logged out on this phone.');
-if (qs.get('loggedout') === 'offline') banner('notice-err', 'Logged out on this phone. The server could not be reached, so ask the Building Safety Officer if your access code does not work on another phone.');
+if (qs.get('loggedout') === 'offline') banner('notice-err', 'Logged out on this phone. The server could not be reached. Access codes are single-use, so ask the Building Safety Officer for a new code to sign in again.');
 
 /* Demographic Profile taxonomy. MUST stay identical to server/occupant-taxonomy.js and dashboard/manage.html.
    <option value> holds the short code; the payload stores the readable label. */
@@ -822,7 +822,7 @@ function needConsent() {
   if ($('inp-consent').checked) return true;
   showError('Please agree to the Data Privacy Notice to continue.', 'consent'); return false;
 }
-const ERR_FIELD = { invalid_code: 'code', id_taken: 'id', invalid_id: 'id', consent_required: 'consent' };
+const ERR_FIELD = { invalid_code: 'code', code_already_claimed: 'code', id_taken: 'id', invalid_id: 'id', consent_required: 'consent' };
 const savedToken = () => localStorage.getItem(DeviceToken.KEY) || undefined;
 
 async function saveProfile() {

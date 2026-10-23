@@ -74,6 +74,9 @@
 .occ-enrolled{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#047857;white-space:nowrap;}
 .occ-enrolled::before{content:'';width:8px;height:8px;border-radius:50%;background:#059669;}
 .occ-nocode{font-size:12px;color:#64748B;white-space:nowrap;}
+.occ-used{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#B45309;white-space:nowrap;}
+.occ-used::before{content:'';width:8px;height:8px;border-radius:50%;background:#D97706;}
+.occ-codecell{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;}
 /* Passcode modal */
 .pc-wrap{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;}
 .pc-qr{width:168px;height:168px;padding:8px;border:1px solid #E2E8F0;border-radius:8px;background:#FFFFFF;}
@@ -84,6 +87,7 @@
 .pc-msg{margin-top:16px;padding:8px 16px;border-radius:8px;font-size:13px;line-height:1.5;}
 .pc-msg.err{background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;}
 .pc-msg.ok{background:#ECFDF5;border:1px solid #A7F3D0;color:#047857;}
+.pc-msg.warn{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;}
 .pc-msg[hidden],.pc-confirm[hidden]{display:none;}
 .pc-confirm{margin-top:16px;padding:16px;border:1px solid #FDE68A;border-radius:8px;background:#FFFBEB;font-size:13px;line-height:1.5;color:#92400E;}
 .pc-confirm .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;}
@@ -525,7 +529,7 @@
       </div>
       <div class="pc-msg" id="pc-msg" role="alert" hidden></div>
       <div class="pc-confirm" id="pc-confirm" hidden>
-        <b>Re-issue this code?</b> The current code stops working immediately, including any printed card or QR code that shows it.
+        <b>Re-issue this code?</b> The current code stops working immediately, including any printed card or QR code that shows it. Any phone still linked to this occupant is signed out.
         <div class="acts">
           <button type="button" class="btn btn-secondary" id="pc-confirm-no">Cancel</button>
           <button type="button" class="btn btn-danger" id="pc-confirm-yes">Yes, re-issue</button>
@@ -950,7 +954,10 @@ function renderOccupants(list) {
 // ── Passcode column ──
 const ICON_KEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8"/><path d="m16 7 3 3"/><path d="m18.5 4.5 2 2"/></svg>';
 function codeCell(o) {
-  if (o.code_status === 'enrolled') return '<span class="occ-enrolled" title="The access code was used: this occupant\'s phone is linked">Enrolled / Active</span>';
+  const reissue = label => `<button type="button" class="occ-code" data-id="${escAttr(o._rawId)}" data-mode="reissue" aria-label="${label} for ${escAttr(o.name || o._rawId)}">${ICON_KEY}${label}</button>`;
+  // Codes are single-use vouchers: once claimed they never work again, so a lost / new phone needs a re-issued code
+  if (o.code_status === 'enrolled') return `<span class="occ-codecell"><span class="occ-enrolled" title="The access code was used: this occupant's phone is linked">Enrolled / Active</span>${o.auth_method === 'code' ? reissue('New Code') : ''}</span>`;
+  if (o.code_status === 'used') return `<span class="occ-codecell"><span class="occ-used" title="The code was claimed once and is burned; no phone is linked now">Code used</span>${reissue('Issue New Code')}</span>`;
   if (o.code_status === 'unclaimed') return `<button type="button" class="occ-code" data-id="${escAttr(o._rawId)}" aria-label="View passcode for ${escAttr(o.name || o._rawId)}">${ICON_KEY}View Passcode</button>`;
   return `<span class="occ-nocode">${o.auth_method === 'google' ? 'Google sign-in' : 'No code'}</span>`;
 }
@@ -986,7 +993,8 @@ async function openPasscode(id) {
   if (pcId !== id) return;                                  // closed or switched meanwhile
   if (r && r.ok && d.code) return pcShowCode(d.code);
   pcShowCode(null);
-  if (r && r.status === 409) { PC('pc-regen').disabled = true; loadOccupants({ keepPage: true }); }
+  // 409 enrolled / 410 code_used: the old code is burned; Re-issue stays available (re-enrollment path)
+  if (r && (r.status === 409 || r.status === 410)) { PC('pc-wrap').style.opacity = '.35'; return pcMsg((d && d.message) || 'This code can no longer be used. Re-issue a new code.', 'warn'); }
   pcMsg((d && d.message) || 'Could not load the passcode. Check your connection and try again.');
 }
 PC('pc-copy').addEventListener('click', async () => {

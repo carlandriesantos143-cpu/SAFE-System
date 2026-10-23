@@ -550,13 +550,11 @@ function selfProfile(o) {
   return { name: o.name, student_id: o.student_id, role: o.role, department: o.department, floor: o.floor,
            building: o.building, contact_number: m === 'code' ? undefined : o.contact_number, auth_method: m };
 }
-// Release the access code held by `tok` (logout / self-erasure) so the same card can sign in again
-async function releaseClaim(rec, tok) {
-  const ck = rec && rec.auth && rec.auth.claim_ref;
-  if (!ck) return;
-  const c = await getJsonSetting(ck);
-  if (c && (!tok || c.used_by === tok)) await putJsonSetting(ck, { ...c, used_by: null });
-}
+// An access code is a ONE-TIME activation voucher. Once any phone has claimed it (used_at is stamped on the
+// first successful claim and never cleared), it stays burned: logout, an offline logout or a lost phone never
+// revive it. A new phone needs a new code (Manage → Occupants Registry → Re-issue code).
+const claimUsed = c => !!(c && (c.used_at || c.used_by));
+const CODE_USED_MSG = 'This access code has already been claimed and is no longer valid.';
 
 // ── API handlers ────────────────────────────────────────────────────────────
 async function api(req, res, route) {
@@ -1020,7 +1018,9 @@ async function api(req, res, route) {
   //    so code + consent is enough and anything else the phone sends is ignored.
   //  - Pre-printed survey card (tools/seed_occupants.js) on its first use: the record holds only a placeholder
   //    profile, so the server answers 400 profile_required and the phone asks for role, department and floor
-  //    once (the survey's demographic data). Re-entering the same card later needs code + consent only.
+  //    once (the survey's demographic data). The voucher is burned only by the successful claim, so the
+  //    profile_required round trip does not use it up.
+  // A code that any phone has already claimed is refused with 409 code_already_claimed, whoever asks.
   if (route === '/api/pwa/auth/claim' && req.method === 'POST') {
     // Generous per-IP limit on purpose: the whole building shares one public IP over Wi-Fi.
     // A code carries ~39 bits, so guessing one at 60 tries/min is not practical.
@@ -1040,10 +1040,10 @@ async function api(req, res, route) {
       return json(res, BAD, 404);
     }
     const callerTok = deviceToken(req, raw);
-    // Already in use: only the phone that holds it may re-enter.
-    if (c.used_by && !(validTok(callerTok) && callerTok === c.used_by && (await ownerId(callerTok)) === String(c.occupant_id))) {
+    // Strict single use: already claimed by ANY phone (including this one before a logout) → burned for good.
+    if (claimUsed(c)) {
       writeAudit({ username: c.occupant_id, role: 'occupant', action: 'pwa.claim.reuse-blocked', route, method: 'POST', ip: clientIp(req) });
-      return json(res, BAD, 409);
+      return json(res, { success: false, code: 'code_already_claimed', error: CODE_USED_MSG, message: CODE_USED_MSG }, 409);
     }
     if (raw.consent !== true)
       return json(res, { success: false, code: 'consent_required', message: 'Please agree to the Data Privacy Notice to continue.' }, 400);
@@ -1063,7 +1063,7 @@ async function api(req, res, route) {
                   consent: true, consent_ts: nowIso(), auth: { method: 'code', claim_ref: ck } };
     await putJsonSetting(`occupant_${c.occupant_id}`, rec);
     const tok = await bindDevice(callerTok, c.occupant_id);
-    await putJsonSetting(ck, { ...c, used_by: tok, used_at: c.used_at || nowIso() });
+    await putJsonSetting(ck, { ...c, used_by: tok, used_at: nowIso() });   // burned: never cleared again
     writeAudit({ username: c.occupant_id, role: 'occupant', action: 'pwa.claim', route, method: 'POST', ip: clientIp(req) });
     console.log(`[PWA] Access code enrolled: ${rec.name} (${rec.student_id})`);
     return json(res, { success: true, device_token: tok, profile: selfProfile(rec) });
@@ -1127,14 +1127,14 @@ async function api(req, res, route) {
   }
 
   // POST /api/pwa/auth/logout (public, device-token authenticated): unbind THIS phone.
-  // The profile stays (unlike "Delete my data"); signing in again re-binds it.
+  // Only this phone's device-token link is removed. The profile stays (unlike "Delete my data") and the
+  // access-code voucher stays burned: an access-code occupant needs a re-issued code to sign in again.
   if (route === '/api/pwa/auth/logout' && req.method === 'POST') {
     const raw = (await readJson(req)) || {};
     const tok = deviceToken(req, raw);
     const sid = validTok(tok) ? await ownerId(tok) : null;
     if (sid) {
       await dbRun('DELETE FROM settings WHERE key = ?', [`devtoken_${tok}`]);
-      await releaseClaim(await getJsonSetting(`occupant_${sid}`), tok);
       writeAudit({ username: sid, role: 'occupant', action: 'pwa.logout', route, method: 'POST', ip: clientIp(req) });
       console.log(`[PWA] Logout: device unbound from ${sid}`);
     }
@@ -1210,7 +1210,7 @@ async function api(req, res, route) {
     const sid = await ownerId(tok);
     if (sid) {
       const rec = await getJsonSetting(`occupant_${sid}`);
-      await releaseClaim(rec, null);                                   // the card can enroll again later
+      if (rec && rec.auth && rec.auth.claim_ref) await dbRun("DELETE FROM settings WHERE key = ?", [rec.auth.claim_ref]);   // voucher revoked with the profile
       if (rec && rec.auth && rec.auth.sub_ref) await dbRun("DELETE FROM settings WHERE key = ?", [rec.auth.sub_ref]);
       await dbRun("DELETE FROM settings WHERE key = ?", [`occupant_${sid}`]);
       await dbRun("DELETE FROM settings WHERE key = ?", [`headcount_${sid}`]);
@@ -1249,17 +1249,22 @@ async function api(req, res, route) {
   }
 
   // GET /api/pwa/occupants
-  // code_status: "enrolled" (a phone is bound) · "unclaimed" (a valid access code is waiting) · "none".
+  // code_status: "enrolled" (a phone is bound) · "unclaimed" (a valid access code is waiting) ·
+  //              "used" (the code was claimed and is burned, no phone bound now: re-issue needed) · "none".
   // The code itself is never in this list; staff fetch it one at a time (GET /api/manage/occupants/:id/code, audited).
   if (route === '/api/pwa/occupants' && req.method === 'GET') {
     const rows = await dbAll(`SELECT value FROM settings WHERE key LIKE 'occupant_%'`);
     const bound  = new Set((await dbAll("SELECT value FROM settings WHERE key LIKE 'devtoken_%'")).map(r => String(r.value)));
-    const claims = new Set((await dbAll("SELECT key FROM settings WHERE key LIKE 'claim_%'")).map(r => r.key));
+    const claims = new Map((await dbAll("SELECT key, value FROM settings WHERE key LIKE 'claim_%'")).map(r => {
+      let used = false; try { used = claimUsed(JSON.parse(r.value)); } catch {}
+      return [r.key, used];
+    }));
     const occupants = rows.map(r => {
       try {
         const o = JSON.parse(r.value); const m = authMethodOf(o);
         const ck = o.auth && o.auth.claim_ref;
-        o.code_status = bound.has(String(o.student_id)) ? 'enrolled' : (ck && claims.has(ck) ? 'unclaimed' : 'none');
+        o.code_status = bound.has(String(o.student_id)) ? 'enrolled'
+          : !(ck && claims.has(ck)) ? 'none' : claims.get(ck) ? 'used' : 'unclaimed';
         delete o.auth; delete o.access_code; o.auth_method = m; return o;
       } catch { return null; }
     }).filter(Boolean);
@@ -1409,7 +1414,9 @@ async function api(req, res, route) {
   // ── Passcodes for unclaimed accounts (Manage → Occupants Registry → View Passcode) ──
   // GET  /api/manage/occupants/:id/code             → { code, name, floor, student_id }   (audited, no-store)
   // POST /api/manage/occupants/:id/regenerate-code  → { code }  old code revoked, new code sealed + audited
-  // Both refuse an account whose code is already bound to a phone (409 enrolled).
+  // View refuses a code that can no longer be used: 409 enrolled (a phone is bound) or 410 code_used (burned).
+  // Re-issue is the re-enrollment path (lost or replaced phone, or after a logout): it burns the old voucher
+  // and signs out any phone still linked to this occupant, so only the new code can enroll a phone.
   const pcm = route.match(/^\/api\/manage\/occupants\/([^/]+)\/(code|regenerate-code)$/);
   if (pcm) {
     let id; try { id = decodeURIComponent(pcm[1]); } catch { id = ''; }
@@ -1420,13 +1427,14 @@ async function api(req, res, route) {
     if (!rec) return json(res, { success: false, message: 'Occupant not found' }, 404);
     const ck = rec.auth && rec.auth.claim_ref;
     const claim = ck ? await getJsonSetting(ck) : null;
-    const enrolled = (await dbAll("SELECT key FROM settings WHERE key LIKE 'devtoken_%' AND value = ?", [String(id)])).length > 0
-                     || !!(claim && claim.used_by);
+    const enrolled = (await dbAll("SELECT key FROM settings WHERE key LIKE 'devtoken_%' AND value = ?", [String(id)])).length > 0;
     const who = { username: req.session?.user, role: req.session?.role, route, ip: clientIp(req) };
-    if (enrolled)
-      return json(res, { success: false, code: 'enrolled', message: 'This code is already in use on an enrolled phone.' }, 409);
 
     if (action === 'code' && req.method === 'GET') {
+      if (enrolled)
+        return json(res, { success: false, code: 'enrolled', message: 'This code was used and a phone is linked to this occupant. If that phone was lost or replaced, re-issue a code: the linked phone will be signed out.' }, 409);
+      if (claimUsed(claim))
+        return json(res, { success: false, code: 'code_used', message: 'This code was already used and cannot be used again (for example, the occupant logged out). Re-issue a code to enroll their phone.' }, 410);
       if (!claim) return json(res, { success: false, code: 'no_code', message: authMethodOf(rec) === 'google'
         ? 'This occupant signs in with an OLFU Google account, not an access code.'
         : 'No access code is on file for this occupant. Use Re-issue to create one.' }, 404);
@@ -1441,13 +1449,14 @@ async function api(req, res, route) {
       if (authMethodOf(rec) === 'google')
         return json(res, { success: false, code: 'google_account', message: 'This occupant signs in with an OLFU Google account, not an access code.' }, 400);
       if (claim) await dbRun('DELETE FROM settings WHERE key = ?', [ck]);   // old HMAC claim key invalidated
+      const unbound = await dbChanges("DELETE FROM settings WHERE key LIKE 'devtoken_%' AND value = ?", [String(id)]);   // lost / old phone signed out
       const code = CODES.newAccessCode(), nk = CODES.claimKeyOf(code, CLAIM_PEPPER);
       await putJsonSetting(nk, { occupant_id: id, alias: rec.name, issued_by: req.session?.user || '-', issued_at: nowIso(),
                                  used_by: null, used_at: null, code_enc: CODES.sealCode(code, CLAIM_PEPPER) });
       const next = { ...rec, auth: { ...(rec.auth || {}), method: 'code', claim_ref: nk } };
       delete next.access_code;                                              // no plaintext on the record
       await putJsonSetting(`occupant_${id}`, next);
-      writeAudit({ ...who, action: 'occupant.code.regenerate', method: 'POST', detail: id });
+      writeAudit({ ...who, action: 'occupant.code.regenerate', method: 'POST', detail: id + (unbound ? ` (${unbound} linked phone signed out)` : '') });
       console.log(`[MANAGE] Access code re-issued: ${id}`);
       return json(res, { success: true, code, student_id: id }, 200, { 'Cache-Control': 'no-store' });
     }

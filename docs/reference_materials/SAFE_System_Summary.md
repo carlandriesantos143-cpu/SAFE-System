@@ -120,7 +120,7 @@ Installable web app (9 active pages plus a retired `history.html` redirect) at `
 **Sign in** (verified enrollment, see below) → **Home** → on a quake, **auto-navigates to the Alert page**
 (or via FCM push) → occupant taps **"I Am Safe"** or **"I Need Help"** → reflected in the admin headcount.
 Also has **Drill** mode, **Emergency** hotlines, **Exit Map**, **All Clear** (calm confirmation),
-and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v19`) for background
+and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v20`) for background
 push even when the app is closed.
 
 **Occupant UX and data isolation (updated 2026-10-21).** The bottom navigation is
@@ -161,8 +161,14 @@ create or take over a profile. The page asks the server which options are on (`G
     (Student / CCS). On a card's **first** use the server answers `400 profile_required`, and the phone shows
     one more step ("One More Step") with the code locked, asking for **role, department and floor**. These
     are the survey's demographic data, so they are not skipped; without this step every respondent would
-    be stored as a CCS student. Re-entering the same card later (after Log out) needs the code and consent
-    only.
+    be stored as a CCS student.
+  - **Single-use vouchers (updated 2026-10-23):** an access code works once. The first successful claim
+    stamps `used_at` on the claim and it is never cleared: Log out removes only that phone's device link,
+    so the same code (printed card, QR or link) is refused afterwards on any phone, including the one that
+    used it (`409 code_already_claimed`). The Log out confirmation tells access-code users this. To enroll
+    again (new or lost phone, or after a logout) the Building Safety Officer re-issues a code from the
+    Occupants Registry (**New Code** on an Enrolled / Active row, **Issue New Code** on a "Code used" row);
+    re-issuing also signs out any phone still linked to that occupant.
 - **QR onboarding (updated 2026-10-23).** Every access code can travel as a link,
   `https://safe-system.site/safe-alert/register.html?code=XXXX-XXXX`, printed as a QR code on the survey cards
   and shown as a QR code in the dashboard's passcode window.
