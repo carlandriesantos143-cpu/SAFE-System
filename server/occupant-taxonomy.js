@@ -46,4 +46,34 @@ function checkRoleDept(roleLabel, deptLabel) {
   return { role: ROLES[rc], department: DEPTS[dc] };
 }
 
-module.exports = { ROLES, DEPTS, ROLE_DEPTS, OTHERS_PREFIX, FLOORS, checkRoleDept };
+// OLFU Google Workspace account type, from the VERIFIED email domain (exact match, no suffix match).
+// Only the type is stored on the record; the email address itself is never stored.
+const ACCOUNT_DOMAINS = { 'student.fatima.edu.ph': 'student', 'fatima.edu.ph': 'employee' };
+// What each account type may hold. MUST stay identical to ACCOUNT_RULES in safe-alert/register.html.
+//  student : role locked to Student · department one of the three colleges (no "Others") · numeric Student ID
+//  employee: Faculty / Teaching Staff, Non-Teaching Staff / Administrative or Security / Maintenance
+//            (departments follow ROLE_DEPTS: Faculty may use "Others", the other two are locked)
+const ACCOUNT_RULES = {
+  student:  { roles: ['Student'], depts: { Student: ['CCS', 'CRT', 'CPT'] }, idPattern: /^\d{4,32}$/ },
+  employee: { roles: ['Faculty', 'AdminStaff', 'SecurityMaintenance'], depts: {} },
+};
+function accountTypeOfEmail(email) {
+  const e = String(email || '').toLowerCase();
+  return e.includes('@') ? (ACCOUNT_DOMAINS[e.slice(e.lastIndexOf('@') + 1)] || null) : null;
+}
+// Returns an error message when (role, department) is not allowed for this account type, else null.
+// An unknown type (codes, legacy records, other allowed domains) keeps the general ROLE_DEPTS rules.
+function checkAccountProfile(type, roleLabel, deptLabel) {
+  const rule = ACCOUNT_RULES[type];
+  if (!rule) return null;
+  const rc = codeOf(ROLES, roleLabel);
+  if (!rule.roles.includes(rc)) return type === 'student'
+    ? 'Student accounts are registered with the role Student.'
+    : 'Employee accounts must choose Faculty / Teaching Staff, Non-Teaching Staff / Administrative or Security / Maintenance.';
+  const allowed = rule.depts[rc];
+  if (allowed && !allowed.includes(codeOf(DEPTS, deptLabel))) return 'Choose your college: CCS, CRT or CPT.';
+  return null;
+}
+
+module.exports = { ROLES, DEPTS, ROLE_DEPTS, OTHERS_PREFIX, FLOORS, checkRoleDept,
+                   ACCOUNT_RULES, accountTypeOfEmail, checkAccountProfile };

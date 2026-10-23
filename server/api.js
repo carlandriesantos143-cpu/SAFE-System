@@ -548,7 +548,8 @@ const authMethodOf = o => (o && o.auth && o.auth.method) || (o && o.seed ? 'code
 function selfProfile(o) {
   const m = authMethodOf(o);
   return { name: o.name, student_id: o.student_id, role: o.role, department: o.department, floor: o.floor,
-           building: o.building, contact_number: m === 'code' ? undefined : o.contact_number, auth_method: m };
+           building: o.building, contact_number: m === 'code' ? undefined : o.contact_number, auth_method: m,
+           account_type: m === 'google' ? ((o.auth && o.auth.account_type) || undefined) : undefined };   // 'student' | 'employee'
 }
 // An access code is a ONE-TIME activation voucher. Once any phone has claimed it (used_at is stamped on the
 // first successful claim and never cleared), it stays burned: logout, an offline logout or a lost phone never
@@ -1093,6 +1094,7 @@ async function api(req, res, route) {
         message: `Use your OLFU Google account (${G_ALLOWED_DOMAINS.map(d => '@' + d).join(' or ')}). Personal accounts are not accepted.` }, 403);
     }
     const ref = ssoRef(p.sub);
+    const acct = TAX.accountTypeOfEmail(p.email);   // 'student' | 'employee' | null (only the type is kept)
     const callerTok = deviceToken(req, raw);
     let sid = (await dbAll('SELECT value FROM settings WHERE key = ?', [ref]))[0]?.value || null;
     let cur = sid ? await getJsonSetting(`occupant_${sid}`) : null;
@@ -1101,9 +1103,12 @@ async function api(req, res, route) {
       // First sign-in for this Google account: link one Student / Employee ID, exactly once.
       const wanted = clipTxt(raw.student_id, 32);
       if (!wanted || raw.consent !== true)
-        return json(res, { success: false, code: 'profile_required', name: clipTxt(p.name, 80), message: 'Complete your profile to finish signing in.' }, 400);
+        return json(res, { success: false, code: 'profile_required', name: clipTxt(p.name, 80), account_type: acct || undefined,
+                           message: 'Complete your profile to finish signing in.' }, 400);
       if (!/^[A-Za-z0-9-]{4,32}$/.test(wanted) || /^(SAFE|VIS)-/i.test(wanted))   // SAFE-* demo accounts, VIS-* visitor passes
         return json(res, { success: false, code: 'invalid_id', message: 'Enter your Student / Employee ID (letters, numbers and dashes only).' }, 400);
+      if (acct === 'student' && !TAX.ACCOUNT_RULES.student.idPattern.test(wanted))
+        return json(res, { success: false, code: 'invalid_id', message: 'Your Student ID must contain numbers only.' }, 400);
       const existing = await getJsonSetting(`occupant_${wanted}`);
       if (existing && (existing.seed || (existing.auth && existing.auth.sub_ref !== ref))) {
         writeAudit({ username: wanted, role: 'occupant', action: 'pwa.sso.id-conflict', route, method: 'POST', ip: clientIp(req) });
@@ -1112,13 +1117,15 @@ async function api(req, res, route) {
       const f = occupantFields(raw, existing || {}, { allowContact: true });
       if (f.error) return json(res, { success: false, code: 'invalid_field', message: f.error }, 400);
       if (!f.contact_number) return json(res, { success: false, code: 'invalid_field', message: 'Contact number is required' }, 400);
+      const acctErr = TAX.checkAccountProfile(acct, f.role, f.department);   // student → Student + college · employee → staff roles
+      if (acctErr) return json(res, { success: false, code: 'invalid_field', message: acctErr }, 400);
       // A verified owner replaces an unverified (legacy, typed-ID) registration of the same ID.
       cur = { ...(existing || {}), ...f, student_id: wanted, consent: true, consent_ts: nowIso() };
       sid = wanted;
       await dbRun('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', [ref, sid]);
     }
     const rec = { ...cur, name: clipTxt(p.name, 80) || cur.name, student_id: String(sid),
-                  auth: { method: 'google', sub_ref: ref } };
+                  auth: { method: 'google', sub_ref: ref, ...(acct ? { account_type: acct } : {}) } };
     await putJsonSetting(`occupant_${sid}`, rec);
     const tok = await bindDevice(callerTok, sid);
     writeAudit({ username: sid, role: 'occupant', action: 'pwa.sso', route, method: 'POST', ip: clientIp(req) });
@@ -1160,6 +1167,10 @@ async function api(req, res, route) {
     }
     const f = occupantFields(raw, cur, { allowContact: authMethodOf(cur) !== 'code' });
     if (f.error) return json(res, { success: false, code: 'invalid_field', message: f.error }, 400);
+    if (authMethodOf(cur) === 'google') {   // the same account-type rules as the first sign-in
+      const acctErr = TAX.checkAccountProfile(cur.auth && cur.auth.account_type, f.role, f.department);
+      if (acctErr) return json(res, { success: false, code: 'invalid_field', message: acctErr }, 400);
+    }
     const rec = { ...cur, ...f };
     await putJsonSetting(`occupant_${sid}`, rec);
     console.log(`[PWA] Profile updated: ${rec.name} (${sid})`);

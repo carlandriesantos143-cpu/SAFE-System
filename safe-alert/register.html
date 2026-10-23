@@ -150,9 +150,9 @@
          Profile, and once for a pre-printed survey card (server answers profile_required). -->
     <div class="field profile-only" id="role-field">
       <label class="field-label" for="inp-role">Role / Position <span class="field-required">*</span></label>
-      <div class="field-input has-select">
+      <div class="field-input has-select" id="role-box">
         <i data-lucide="briefcase" style="stroke:var(--slate);"></i>
-        <select id="inp-role" aria-describedby="err-role">
+        <select id="inp-role" aria-describedby="role-note err-role">
           <option value="">Select your role...</option>
           <option value="Student">Student</option>
           <option value="Faculty">Faculty / Teaching Staff</option>
@@ -160,8 +160,10 @@
           <option value="SecurityMaintenance">Security / Maintenance</option>
           <option value="Visitor">Visitor / Guest</option>
         </select>
-        <i class="sel-end" data-lucide="chevron-down" style="stroke:var(--slate);"></i>
+        <span class="sel-end" id="role-icon-open" style="display:flex;"><i data-lucide="chevron-down" style="stroke:var(--slate);"></i></span>
+        <span class="sel-end" id="role-icon-lock" style="display:none;" aria-hidden="true"><i data-lucide="lock" style="stroke:var(--slate);width:14px;height:14px;"></i></span>
       </div>
+      <div class="field-note" id="role-note" hidden></div>
       <div class="field-error" id="err-role" role="alert" hidden></div>
     </div>
 
@@ -180,7 +182,7 @@
         <div class="field-input">
           <i data-lucide="pencil" style="stroke:var(--slate);"></i>
           <input type="text" id="deptOther" maxlength="60" autocomplete="organization"
-                 placeholder="e.g., Visitor / Guest, Contractor, Library" aria-label="Please specify your department" aria-describedby="err-dept-other"/>
+                 placeholder="Please specify your office or department (e.g., Library, Guidance)..." aria-label="Please specify your office or department" aria-required="true" aria-describedby="err-dept-other"/>
         </div>
         <div class="field-error" id="err-dept-other" role="alert" hidden></div>
       </div>
@@ -324,7 +326,17 @@ const ROLE_DEPTS = {
   Visitor:             ['Others'],
 };
 const OTHERS_PREFIX = 'Others: ';
-const OTHERS_DEFAULT = 'Visitor / Guest';
+// OLFU Google account type (from the server, which reads the verified email domain; the email itself never
+// reaches this page). MUST stay identical to ACCOUNT_RULES in server/occupant-taxonomy.js, which enforces it too.
+//  student  (@student.fatima.edu.ph): role locked to Student · colleges only (no "Others") · numeric Student ID
+//  employee (@fatima.edu.ph): staff roles only · departments follow ROLE_DEPTS
+//  null (access code / survey card / older records): every role, as before
+const ACCOUNT_RULES = {
+  student:  { roles: ['Student'], depts: { Student: ['CCS', 'CRT', 'CPT'] } },
+  employee: { roles: ['Faculty', 'AdminStaff', 'SecurityMaintenance'], depts: {} },
+};
+let ACCOUNT = null;
+const deptsFor = role => (ACCOUNT_RULES[ACCOUNT] && ACCOUNT_RULES[ACCOUNT].depts[role]) || ROLE_DEPTS[role] || [];
 // Older saved profiles used these labels; map them to the current codes when possible.
 const LEGACY_ROLE = { 'Faculty': 'Faculty', 'Non-Teaching Staff': 'AdminStaff', 'Security Guard': 'SecurityMaintenance', 'Maintenance Staff': 'SecurityMaintenance' };
 const LEGACY_DEPT = { 'Administration': 'AdminOffice' };
@@ -333,20 +345,37 @@ const codeOf = (map, label) => Object.keys(map).find(k => map[k] === label);
 const roleSel = $('inp-role'), deptSel = $('inp-dept'), deptBox = $('dept-box');
 const deptNote = $('dept-note'), otherWrap = $('dept-other-wrap'), otherInp = $('deptOther');
 
-// "Others": reveal the text box, pre-fill "Visitor / Guest" and select it, so the first keystroke replaces it.
+// "Others": reveal an EMPTY, required text box (no pre-filled value) and move the cursor into it.
 function syncOtherField(fromUser) {
   const show = deptSel.value === 'Others';
   otherWrap.hidden = !show;
+  otherInp.required = show;
   if (!show) { otherInp.value = ''; clearFieldError('deptOther'); return; }
-  if (fromUser) {
-    if (!otherInp.value.trim()) otherInp.value = OTHERS_DEFAULT;
-    requestAnimationFrame(() => { otherInp.focus(); otherInp.select(); });
-  }
+  if (fromUser) requestAnimationFrame(() => otherInp.focus());
+}
+// Role list for the account type. Student accounts: one locked option. Employees: the three staff roles.
+function applyAccountToRole(preferred) {
+  const rule = ACCOUNT_RULES[ACCOUNT];
+  const codes = rule ? rule.roles : Object.keys(ROLES);
+  const want = preferred !== undefined ? preferred : roleSel.value;
+  const locked = codes.length === 1;
+  roleSel.innerHTML = (locked ? '' : `<option value="">${ACCOUNT === 'employee' ? 'Select your position...' : 'Select your role...'}</option>`) +
+    codes.map(c => `<option value="${c}">${ROLES[c]}</option>`).join('');
+  roleSel.value = locked ? codes[0] : (codes.includes(want) ? want : '');
+  roleSel.disabled = locked;
+  $('role-box').classList.toggle('locked', locked);
+  $('role-icon-open').style.display = locked ? 'none' : 'flex';
+  $('role-icon-lock').style.display = locked ? 'flex' : 'none';
+  const note = $('role-note');
+  note.hidden = !ACCOUNT;
+  note.textContent = ACCOUNT === 'student' ? 'Student · Verified from your OLFU student Google account.'
+    : ACCOUNT === 'employee' ? 'Employee positions only, from your OLFU employee Google account.' : '';
+  if (locked) clearFieldError('role');
 }
 // Rebuild the Department list for the chosen role (options that do not apply are removed, not just greyed)
 function applyRoleToDepartment(fromUser) {
   const role = roleSel.value;
-  const allowed = ROLE_DEPTS[role] || [];
+  const allowed = deptsFor(role);
   const prev = deptSel.value;
   const locked = allowed.length === 1;
   if (!role) deptSel.innerHTML = '<option value="">Select your role first</option>';
@@ -412,6 +441,17 @@ function showError(msg, key) {
     if (FIELD_ERR[key].focus) target.focus({ preventScroll: true });
   }
 }
+// Student accounts: digits only, stripped as they type or paste (the caret stays where it was)
+$('inp-id').addEventListener('input', e => {
+  if (!(FLOW === 'google' && ACCOUNT === 'student')) return;
+  const el = e.target, v = el.value, pos = el.selectionStart;
+  const clean = v.replace(/\D/g, '');
+  if (clean !== v) {
+    el.value = clean;
+    const at = Math.max(0, (pos || 0) - (v.slice(0, pos || 0).length - v.slice(0, pos || 0).replace(/\D/g, '').length));
+    try { el.setSelectionRange(at, at); } catch (_) {}
+  }
+});
 [['inp-id','id','input'],['inp-contact','contact','input'],['inp-consent','consent','change']]
   .forEach(([id, key, ev]) => $(id).addEventListener(ev, () => clearFieldError(key)));
 $('floor-pills').addEventListener('click', e => { if (e.target.closest('.pill')) clearFieldError('floor'); });
@@ -447,6 +487,16 @@ function showAuthScreen() {
   $('hdr-sub').textContent = 'Your phone is linked to one verified identity, so nobody else can answer for you in the emergency headcount.';
   clearErrors();
 }
+// Student / Employee / Visitor Pass ID label. Students type digits only (numeric keypad on phones).
+function setIdField(kind) {
+  const inp = $('inp-id');
+  const LABEL = { student: 'Student ID', employee: 'Employee ID', visitor: 'Visitor Pass ID' };
+  const HOLD  = { student: 'Enter your Student ID (e.g., 01230006023)', employee: 'Enter your Employee ID' };
+  $('id-label-txt').textContent = LABEL[kind] || 'Student / Employee ID';
+  inp.placeholder = HOLD[kind] || 'e.g. 2021-00123';
+  if (kind === 'student') { inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('pattern', '[0-9]*'); }
+  else { inp.removeAttribute('inputmode'); inp.removeAttribute('pattern'); }
+}
 function showForm(flow, opts = {}) {
   FLOW = flow; CODE_STEP = 1; clearErrors(); authError('');
   setAuthLayout(false);
@@ -454,6 +504,8 @@ function showForm(flow, opts = {}) {
   const isCode = flow === 'code', isGoogle = flow === 'google', isEdit = flow === 'edit';
   const p = Profile.get() || {};
   const codeAccount = isCode || (isEdit && p.auth_method === 'code');
+  ACCOUNT = isGoogle ? (ACCOUNT_RULES[opts.account_type] ? opts.account_type : null)
+          : (isEdit && p.auth_method === 'google' && ACCOUNT_RULES[p.account_type]) ? p.account_type : null;
 
   $('code-field').hidden = !isCode;
   $('inp-code').readOnly = false;
@@ -469,7 +521,7 @@ function showForm(flow, opts = {}) {
 
   // ID: editable only on the first Google sign-in (linked exactly once), locked afterwards
   const idEditable = isGoogle;
-  $('id-label-txt').textContent = 'Student / Employee ID';
+  setIdField(ACCOUNT);
   $('inp-id').readOnly = !idEditable;
   $('inp-id').tabIndex = idEditable ? 0 : -1;
   $('id-box').classList.toggle('readonly', !idEditable);
@@ -483,7 +535,9 @@ function showForm(flow, opts = {}) {
     $('inp-name').value = opts.name || '';
     $('name-note').textContent = 'From your OLFU Google account.';
     $('hdr-title').textContent = 'Finish Signing In';
-    $('hdr-sub').textContent = 'One more step: link your Student / Employee ID and floor.';
+    $('hdr-sub').textContent = ACCOUNT === 'student' ? 'One more step: link your Student ID and choose your college and floor.'
+      : ACCOUNT === 'employee' ? 'One more step: link your Employee ID and choose your position, department and floor.'
+      : 'One more step: link your Student / Employee ID and floor.';
     $('btn-save-txt').textContent = 'Finish Sign-in';
   } else if (isCode) {
     $('hdr-title').textContent = 'Visitor Access Code';
@@ -492,9 +546,9 @@ function showForm(flow, opts = {}) {
   } else {
     $('inp-name').value = p.name || '';
     $('inp-id').value = p.student_id || '';
-    // Visitors (officer-issued passes) see "Visitor Pass ID"; everyone else "Student / Employee ID"
+    // Visitors (officer-issued passes) see "Visitor Pass ID"; Google accounts "Student ID" / "Employee ID"
     const isVisitor = p.role === 'Visitor / Guest' || /^VIS-/i.test(String(p.student_id || ''));
-    $('id-label-txt').textContent = isVisitor ? 'Visitor Pass ID' : 'Student / Employee ID';
+    setIdField(isVisitor ? 'visitor' : ACCOUNT);
     if (isVisitor) $('id-note').textContent = 'Issued by the Building Safety Officer with your visitor pass. It cannot be changed.';
     $('name-note').textContent = AUTH_LABEL[p.auth_method] || AUTH_LABEL.legacy;
     $('hdr-title').textContent = 'Edit Profile';
@@ -502,7 +556,7 @@ function showForm(flow, opts = {}) {
     $('btn-save-txt').textContent = 'Save Changes';
     prefillEditable(p);
   }
-  if (!isEdit) applyRoleToDepartment(false);
+  if (!isEdit) { applyAccountToRole(''); applyRoleToDepartment(false); }
   lucide.createIcons();
   const first = isCode ? $('inp-code') : isGoogle ? $('inp-id') : null;
   if (first) setTimeout(() => first.focus(), 50);
@@ -510,15 +564,15 @@ function showForm(flow, opts = {}) {
 function prefillEditable(p) {
   $('inp-contact').value = p.contact_number || '';
   const roleCode = codeOf(ROLES, p.role) || LEGACY_ROLE[p.role] || '';
-  roleSel.value = roleCode;
+  applyAccountToRole(roleCode);          // a student account is always Student; a role not allowed is cleared
   applyRoleToDepartment(false);
   const d = String(p.department || '');
-  if (roleCode) {
-    if (d.startsWith(OTHERS_PREFIX) && (ROLE_DEPTS[roleCode] || []).includes('Others')) {
+  if (roleSel.value) {
+    if (d.startsWith(OTHERS_PREFIX) && deptsFor(roleSel.value).includes('Others')) {
       deptSel.value = 'Others'; syncOtherField(false); otherInp.value = d.slice(OTHERS_PREFIX.length);
     } else if (!deptSel.disabled) {
       const dc = codeOf(DEPTS, d) || LEGACY_DEPT[d] || '';
-      if ((ROLE_DEPTS[roleCode] || []).includes(dc)) deptSel.value = dc;
+      if (deptsFor(roleSel.value).includes(dc)) deptSel.value = dc;
       syncOtherField(false);
     }
   }
@@ -785,7 +839,7 @@ async function onGoogleCredential(resp) {
   authError('');
   const r = await API.send('POST', '/pwa/auth/google', { credential: googleCredential, device_token: localStorage.getItem(DeviceToken.KEY) || undefined });
   if (r.ok) return finishEnrollment(r.data, 'Signed in');
-  if (r.data.code === 'profile_required') return showForm('google', { name: r.data.name });
+  if (r.data.code === 'profile_required') return showForm('google', { name: r.data.name, account_type: r.data.account_type });
   authError(r.status === 0 ? 'No connection. Signing in for the first time needs internet.' : (r.data.message || 'Sign-in failed. Please try again.'));
 }
 
@@ -803,9 +857,12 @@ function finishEnrollment(data, label) {
 function collectFields(requireContact) {
   const roleCode = roleSel.value, deptCode = deptSel.value;
   const deptOther = otherInp.value.replace(/\s+/g, ' ').trim();
-  if (!ROLES[roleCode]) return showError('Please select your role.', 'role');
-  if (!(ROLE_DEPTS[roleCode] || []).includes(deptCode)) return showError('Please select your department.', 'dept');
-  if (deptCode === 'Others' && deptOther.length < 2) return showError('Please specify your department.', 'deptOther');
+  const rule = ACCOUNT_RULES[ACCOUNT];
+  if (!ROLES[roleCode] || (rule && !rule.roles.includes(roleCode)))
+    return showError(ACCOUNT === 'employee' ? 'Please select your position.' : 'Please select your role.', 'role');
+  if (!deptsFor(roleCode).includes(deptCode))
+    return showError(ACCOUNT === 'student' ? 'Please select your college (CCS, CRT or CPT).' : 'Please select your department.', 'dept');
+  if (deptCode === 'Others' && deptOther.length < 2) return showError('Please specify your office or department.', 'deptOther');
   const out = { role: ROLES[roleCode], department: deptCode === 'Others' ? OTHERS_PREFIX + deptOther : DEPTS[deptCode] };
   if (requireContact) {
     const contact = $('inp-contact').value.trim();
@@ -846,7 +903,7 @@ async function saveProfile() {
       CODE_STEP = 2;
       $('inp-code').readOnly = true;
       setProfileFieldsVisible(true);
-      applyRoleToDepartment(false);
+      ACCOUNT = null; applyAccountToRole(''); applyRoleToDepartment(false);
       $('hdr-title').textContent = 'One More Step';
       $('hdr-sub').textContent = `Code accepted${r.data.alias ? ' for ' + r.data.alias : ''}. Choose your role, department and floor.`;
       $('btn-save-txt').textContent = 'Finish Enrollment';
@@ -859,7 +916,12 @@ async function saveProfile() {
 
   if (FLOW === 'google') {
     const id = $('inp-id').value.trim();
-    if (!/^[A-Za-z0-9-]{4,32}$/.test(id)) return showError('Enter your Student / Employee ID (letters, numbers and dashes only).', 'id');
+    if (ACCOUNT === 'student') {
+      if (!id) return showError('Enter your Student ID.', 'id');
+      if (!/^\d{4,32}$/.test(id)) return showError('Your Student ID must contain numbers only.', 'id');
+    } else if (!/^[A-Za-z0-9-]{4,32}$/.test(id))
+      return showError(ACCOUNT === 'employee' ? 'Enter your Employee ID (letters, numbers and dashes only).'
+                                              : 'Enter your Student / Employee ID (letters, numbers and dashes only).', 'id');
     const f = collectFields(true); if (!f) return;
     if (!needConsent()) return;
     btn.disabled = true;
