@@ -508,6 +508,15 @@ function occupantFields(raw, cur = {}, { allowContact = true } = {}) {
   }
   return out;
 }
+// Next free visitor pass ID for this year: VIS-2026-001, VIS-2026-002, …
+async function nextVisitorId() {
+  const prefix = `VIS-${new Date().getFullYear()}-`;
+  const rows = await dbAll('SELECT key FROM settings WHERE key LIKE ?', [`occupant_${prefix}%`]);
+  let n = rows.reduce((mx, r) => Math.max(mx, parseInt(r.key.slice(('occupant_' + prefix).length), 10) || 0), 0);
+  let id;
+  do { n++; id = prefix + String(n).padStart(3, '0'); } while (await getJsonSetting(`occupant_${id}`));
+  return id;
+}
 const authMethodOf = o => (o && o.auth && o.auth.method) || (o && o.seed ? 'code' : 'legacy');
 // What the occupant's own device may see about itself (no internal auth references)
 function selfProfile(o) {
@@ -980,7 +989,12 @@ async function api(req, res, route) {
   }
 
   // POST /api/pwa/auth/claim (public): enroll with a single-use Visitor / Officer-Issued Access Code.
-  // The occupant record (alias + ID) is pre-provisioned; the phone only supplies non-identifying fields.
+  // Payload: { code, consent, device_token }. The occupant record is pre-provisioned:
+  //  - Officer-issued (Manage → Add Occupant / Visitor): role, department and floor were set by the officer,
+  //    so code + consent is enough and anything else the phone sends is ignored.
+  //  - Pre-printed survey card (tools/seed_occupants.js) on its first use: the record holds only a placeholder
+  //    profile, so the server answers 400 profile_required and the phone asks for role, department and floor
+  //    once (the survey's demographic data). Re-entering the same card later needs code + consent only.
   if (route === '/api/pwa/auth/claim' && req.method === 'POST') {
     // Generous per-IP limit on purpose: the whole building shares one public IP over Wi-Fi.
     // A code carries ~39 bits, so guessing one at 60 tries/min is not practical.
@@ -1007,8 +1021,17 @@ async function api(req, res, route) {
     }
     if (raw.consent !== true)
       return json(res, { success: false, code: 'consent_required', message: 'Please agree to the Data Privacy Notice to continue.' }, 400);
-    const cur = (await getJsonSetting(`occupant_${c.occupant_id}`)) || { name: c.alias, student_id: c.occupant_id };
-    const f = occupantFields(raw, cur, { allowContact: false });   // no phone numbers on the code path
+    const stored = await getJsonSetting(`occupant_${c.occupant_id}`);
+    const cur = stored || { name: c.alias, student_id: c.occupant_id };
+    const officerSet = !!(stored && stored.added_by && !stored.seed);           // profile entered by a Safety Officer
+    const storedOk = !occupantFields({}, cur, { allowContact: false }).error;   // stored role/department/floor are valid
+    const needsProfile = !officerSet && (!storedOk || (cur.seed && !cur.consent_ts));
+    const sent = ['role', 'department', 'floor'].some(k => raw[k] !== undefined && raw[k] !== null && raw[k] !== '');
+    if (needsProfile && !sent)
+      return json(res, { success: false, code: 'profile_required', alias: cur.name || c.alias,
+        message: 'One more step: choose your role, department and floor.' }, 400);
+    // Officer-issued records keep the officer's details; only survey cards take the phone's choices.
+    const f = occupantFields(officerSet || !needsProfile ? {} : raw, cur, { allowContact: false });   // no phone numbers on the code path
     if (f.error) return json(res, { success: false, code: 'invalid_field', message: f.error }, 400);
     const rec = { ...cur, ...f, name: cur.name || c.alias, student_id: String(c.occupant_id),
                   consent: true, consent_ts: nowIso(), auth: { method: 'code', claim_ref: ck } };
@@ -1053,7 +1076,7 @@ async function api(req, res, route) {
       const wanted = clipTxt(raw.student_id, 32);
       if (!wanted || raw.consent !== true)
         return json(res, { success: false, code: 'profile_required', name: clipTxt(p.name, 80), message: 'Complete your profile to finish signing in.' }, 400);
-      if (!/^[A-Za-z0-9-]{4,32}$/.test(wanted) || /^SAFE-/i.test(wanted))   // SAFE-* is reserved for demo accounts
+      if (!/^[A-Za-z0-9-]{4,32}$/.test(wanted) || /^(SAFE|VIS)-/i.test(wanted))   // SAFE-* demo accounts, VIS-* visitor passes
         return json(res, { success: false, code: 'invalid_id', message: 'Enter your Student / Employee ID (letters, numbers and dashes only).' }, 400);
       const existing = await getJsonSetting(`occupant_${wanted}`);
       if (existing && (existing.seed || (existing.auth && existing.auth.sub_ref !== ref))) {
@@ -1119,22 +1142,36 @@ async function api(req, res, route) {
 
   // POST /api/pwa/occupant (Building Safety Officer): add an occupant and issue a single-use access code.
   // The code is returned ONCE (only its HMAC is stored); hand it to the occupant to enroll their phone.
+  // kind: "visitor" → no ID typed by the officer: the server assigns VIS-YYYY-NNN and binds
+  // role "Visitor / Guest" + department "Others: Visitor"; the officer only gives a name, floor and optional contact.
   if (route === '/api/pwa/occupant' && req.method === 'POST') {
     if (!CLAIM_PEPPER) return json(res, { success: false, message: 'CLAIM_PEPPER is not configured on the server' }, 503);
     const raw = await readJson(req);
     if (!raw) return json(res, { success: false, message: 'Bad request' }, 400);
-    const id = clipTxt(raw.student_id, 32), name = clipTxt(raw.name, 80);
-    if (!name) return json(res, { success: false, message: 'Full name is required' }, 400);
-    if (!/^[A-Za-z0-9-]{3,32}$/.test(id)) return json(res, { success: false, message: 'ID may use letters, numbers and dashes only' }, 400);
-    if (await getJsonSetting(`occupant_${id}`)) return json(res, { success: false, message: 'An occupant with this ID already exists' }, 409);
-    const f = occupantFields(raw, {}, { allowContact: true });
+    const isVisitor = raw.kind === 'visitor';
+    const name = clipTxt(raw.name, 80);
+    if (!name) return json(res, { success: false, message: isVisitor ? 'Visitor name is required' : 'Full name is required' }, 400);
+    let id;
+    if (isVisitor) {
+      id = await nextVisitorId();
+    } else {
+      id = clipTxt(raw.student_id, 32);
+      if (!/^[A-Za-z0-9-]{3,32}$/.test(id)) return json(res, { success: false, message: 'ID may use letters, numbers and dashes only' }, 400);
+      if (/^VIS-/i.test(id)) return json(res, { success: false, message: 'IDs starting with VIS- are reserved for visitor passes' }, 400);
+      if (await getJsonSetting(`occupant_${id}`)) return json(res, { success: false, message: 'An occupant with this ID already exists' }, 409);
+    }
+    const src = isVisitor
+      ? { role: TAX.ROLES.Visitor, department: TAX.OTHERS_PREFIX + 'Visitor', floor: raw.floor, contact_number: raw.contact_number }
+      : raw;
+    const f = occupantFields(src, {}, { allowContact: true });
     if (f.error) return json(res, { success: false, message: f.error }, 400);
     const code = CODES.newAccessCode(), ck = CODES.claimKeyOf(code, CLAIM_PEPPER);
     await putJsonSetting(ck, { occupant_id: id, alias: name, issued_by: req.session?.user || '-', issued_at: nowIso(), used_by: null, used_at: null });
     await putJsonSetting(`occupant_${id}`, { name, student_id: id, ...f, consent: false, consent_ts: null,
+      ...(isVisitor ? { visitor: true } : {}),
       added_by: req.session?.user || '-', auth: { method: 'code', claim_ref: ck } });
-    writeAudit({ username: req.session?.user, role: req.session?.role, action: 'occupant.add+code', route, method: 'POST', ip: clientIp(req), detail: id });
-    return json(res, { success: true, student_id: id, access_code: code });
+    writeAudit({ username: req.session?.user, role: req.session?.role, action: isVisitor ? 'occupant.add-visitor+code' : 'occupant.add+code', route, method: 'POST', ip: clientIp(req), detail: id });
+    return json(res, { success: true, student_id: id, access_code: code, kind: isVisitor ? 'visitor' : 'occupant' });
   }
 
 

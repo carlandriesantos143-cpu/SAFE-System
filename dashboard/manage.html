@@ -65,6 +65,16 @@
 .add-note{margin-top:8px;font-size:12px;line-height:16px;color:#64748B;}
 .add-note[hidden],#add-dept-other-wrap[hidden]{display:none;}
 #add-dept-other-wrap{margin-top:8px;}
+/* Add Occupant: Regular / Visitor segmented toggle */
+.kind-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px;}
+.kind-opt{min-height:44px;padding:0 16px;border:1px solid #CBD5E1;border-radius:8px;background:#FFFFFF;color:#64748B;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;}
+.kind-opt:hover{background:#E2E8F0;color:#334155;}
+.kind-opt[aria-checked="true"]{background:#0F172A;border-color:#0F172A;color:#FFFFFF;font-weight:600;box-shadow:0 2px 6px rgba(15,23,42,.18);}
+.kind-opt:focus-visible{outline:2px solid #0F172A;outline-offset:2px;}
+.kind-note{margin:-8px 0 16px;}
+.kind-note[hidden]{display:none;}
+[data-kind-only][hidden]{display:none;}
+.opt-tag{font-weight:400;color:#64748B;}
 </style>
 </head>
 <body class="app-shell">
@@ -391,26 +401,32 @@
 
 <!-- Add Occupant Modal -->
 <div class="modal-overlay" id="add-occupant-modal">
-  <div class="modal">
-    <div class="modal-title">Add Occupant</div>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="add-title">
+    <div class="modal-title" id="add-title">Add Occupant</div>
+    <!-- Occupant type: Regular (ID, role, department) or Visitor / Guest (name + visiting floor only) -->
+    <div class="kind-seg" role="radiogroup" aria-label="Occupant type">
+      <button type="button" class="kind-opt" role="radio" data-kind="regular" aria-checked="true">Regular Occupant</button>
+      <button type="button" class="kind-opt" role="radio" data-kind="visitor" aria-checked="false" tabindex="-1">Visitor / Guest</button>
+    </div>
+    <div class="add-note kind-note" id="add-kind-note" hidden>The server assigns a visitor pass ID (VIS-YYYY-NNN), role "Visitor / Guest" and department "Others: Visitor". The visitor only enters the pass code on their phone.</div>
     <div class="field">
-      <label>Full Name *</label>
+      <label for="add-name" id="add-name-label">Full Name *</label>
       <input type="text" id="add-name" placeholder="e.g. Juan Dela Cruz"/>
     </div>
-    <div class="field">
-      <label>Student / Employee ID *</label>
+    <div class="field" id="add-id-field" data-kind-only="regular">
+      <label for="add-id">Student / Employee ID *</label>
       <input type="text" id="add-id" placeholder="e.g. 2021-00123"/>
     </div>
     <div class="field">
-      <label>Contact Number</label>
+      <label for="add-contact">Contact Number <span class="opt-tag">(optional)</span></label>
       <input type="tel" id="add-contact" placeholder="e.g. 09XX-XXX-XXXX"/>
     </div>
-    <div class="field">
+    <div class="field" id="add-role-field" data-kind-only="regular">
       <label for="add-role">Role / Position *</label>
       <select id="add-role" style="width:100%;height:38px;padding:0 10px;background:#F8FAFC;color:#0F172A;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;" aria-describedby="add-role-err"><option value="">Select role...</option></select>
       <div class="field-error" id="add-role-err" role="alert"></div>
     </div>
-    <div class="field">
+    <div class="field" id="add-dept-field" data-kind-only="regular">
       <label for="add-dept">Department / College *</label>
       <select id="add-dept" style="width:100%;height:38px;padding:0 10px;background:#F8FAFC;color:#0F172A;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;" aria-describedby="add-dept-note add-dept-err" disabled><option value="">Select a role first</option></select>
       <div class="add-note" id="add-dept-note" hidden></div>
@@ -421,7 +437,7 @@
       <div class="field-error" id="add-dept-err" role="alert"></div>
     </div>
     <div class="field">
-      <label for="add-floor">Floor *</label>
+      <label for="add-floor" id="add-floor-label">Floor *</label>
       <select id="add-floor" style="width:100%;height:38px;padding:0 10px;background:#F8FAFC;color:#0F172A;border:1.5px solid var(--border);border-radius:8px;font-size:13px;outline:none;cursor:pointer;">
         <option value="">Select floor...</option>
         <option value="Ground Floor">Ground Floor</option>
@@ -433,7 +449,7 @@
     </div>
     <div class="modal-actions">
       <button class="btn btn-outline" onclick="closeAddOccupant()">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="saveOccupant(this)">Add Occupant</button>
+      <button type="button" class="btn btn-primary" id="add-submit" onclick="saveOccupant(this)">Add Occupant</button>
     </div>
   </div>
 </div>
@@ -1179,8 +1195,9 @@ function loadRolesDepts() {
   document.getElementById('occ-filter-role').innerHTML = '<option value="">All roles</option>' + rOpts;
   document.getElementById('occ-filter-dept').innerHTML = '<option value="">All departments</option>' + dOpts;
   // Add form uses the codes (like the PWA) and converts to labels on save
+  // Regular mode lists the 4 occupant roles; visitors use the "Visitor / Guest" toggle instead
   document.getElementById('add-role').innerHTML = '<option value="">Select role...</option>' +
-    Object.keys(OCC_ROLES).map(c => `<option value="${c}">${OCC_ROLES[c]}</option>`).join('');
+    Object.keys(OCC_ROLES).filter(c => c !== 'Visitor').map(c => `<option value="${c}">${OCC_ROLES[c]}</option>`).join('');
   applyAddRole();
 }
 function addFieldErr(id, msg) {
@@ -1222,11 +1239,40 @@ document.getElementById('add-role').addEventListener('change', () => { addFieldE
 document.getElementById('add-dept').addEventListener('change', () => { addFieldErr('add-dept', ''); syncAddOther(true); });
 document.getElementById('add-dept-other').addEventListener('input', () => addFieldErr('add-dept-other', ''));
 
+// ── Occupant type toggle (Regular / Visitor) ──
+let addKind = 'regular';
+function setAddKind(kind, focusBtn) {
+  addKind = kind === 'visitor' ? 'visitor' : 'regular';
+  const vis = addKind === 'visitor';
+  document.querySelectorAll('.kind-opt').forEach(b => {
+    const on = b.dataset.kind === addKind;
+    b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1;
+    if (on && focusBtn) b.focus();
+  });
+  document.querySelectorAll('#add-occupant-modal [data-kind-only]').forEach(el => { el.hidden = el.dataset.kindOnly !== addKind; });
+  document.getElementById('add-kind-note').hidden = !vis;
+  document.getElementById('add-title').textContent = vis ? 'Add Visitor / Guest' : 'Add Occupant';
+  document.getElementById('add-name-label').textContent = vis ? 'Visitor Name / Description *' : 'Full Name *';
+  document.getElementById('add-name').placeholder = vis ? 'e.g. Parent - Maria Santos, Contractor / Aircon Tech' : 'e.g. Juan Dela Cruz';
+  document.getElementById('add-floor-label').textContent = vis ? 'Visiting Floor *' : 'Floor *';
+  document.getElementById('add-submit').textContent = vis ? 'Generate Visitor Pass Code' : 'Add Occupant';
+  ['add-role','add-dept','add-dept-other'].forEach(id => addFieldErr(id, ''));
+}
+document.querySelector('.kind-seg').addEventListener('click', e => {
+  const b = e.target.closest('.kind-opt'); if (b) setAddKind(b.dataset.kind);
+});
+document.querySelector('.kind-seg').addEventListener('keydown', e => {
+  if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key)) {
+    e.preventDefault(); setAddKind(addKind === 'visitor' ? 'regular' : 'visitor', true);
+  }
+});
+
 function openAddOccupant() {
   ['add-name','add-id','add-contact','add-dept-other'].forEach(id => document.getElementById(id).value = '');
   ['add-role','add-floor'].forEach(id => document.getElementById(id).value = '');
   ['add-role','add-dept','add-dept-other'].forEach(id => addFieldErr(id, ''));
   applyAddRole();
+  setAddKind('regular');
   document.getElementById('add-occupant-modal').classList.add('show');
   setTimeout(() => document.getElementById('add-name').focus(), 0);
 }
@@ -1240,7 +1286,9 @@ async function saveOccupantNow() {
   const deptCode = document.getElementById('add-dept').value;
   const deptOther = document.getElementById('add-dept-other').value.replace(/\s+/g, ' ').trim();
   const floor   = document.getElementById('add-floor').value;
+  if (addKind === 'visitor') return saveVisitorNow(name, contact, floor);
   if (!name || !id) { showToast('Full Name and ID are required', false); return false; }
+  if (/^VIS-/i.test(id)) { showToast('IDs starting with VIS- are reserved for visitor passes', false); return false; }
   if (!/^[A-Za-z0-9-]{3,32}$/.test(id)) { showToast('ID may use letters, numbers and dashes only', false); return false; }
   // Same rules as the PWA register form
   if (!OCC_ROLES[roleCode]) { addFieldErr('add-role', 'Select a role.'); document.getElementById('add-role').focus(); return false; }
@@ -1263,7 +1311,25 @@ async function saveOccupantNow() {
   }
   showToast(`✗ Could not add occupant${res && res.message ? ' — ' + res.message : ''}`, false); return false;
 }
-function showIssuedCode(name, id, code) {
+// Visitor pass: name + visiting floor (+ optional contact). The server assigns the VIS-YYYY-NNN ID and
+// binds role "Visitor / Guest" + department "Others: Visitor", so nothing else is sent.
+async function saveVisitorNow(name, contact, floor) {
+  if (!name) { showToast('Enter the visitor name or a short description', false); document.getElementById('add-name').focus(); return false; }
+  if (!floor) { showToast('Select the visiting floor', false); document.getElementById('add-floor').focus(); return false; }
+  const res = await fetch(`${API}/pwa/occupant`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ kind: 'visitor', name, contact_number: contact, floor })
+  }).then(r => r.json()).catch(() => null);
+  if (res?.success) {
+    closeAddOccupant(); await loadOccupants();
+    showIssuedCode(name, res.student_id, res.access_code, true);
+    return true;
+  }
+  showToast(`✗ Could not create the visitor pass${res && res.message ? ' — ' + res.message : ''}`, false); return false;
+}
+function showIssuedCode(name, id, code, isVisitor) {
+  document.getElementById('ci-title').textContent = isVisitor ? 'Visitor Pass Code Issued' : 'Access Code Issued';
   document.getElementById('ci-name').textContent = name;
   document.getElementById('ci-id').textContent = id;
   document.getElementById('ci-code').textContent = code || '—';

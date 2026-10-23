@@ -120,7 +120,7 @@ Installable web app (9 active pages plus a retired `history.html` redirect) at `
 **Sign in** (verified enrollment, see below) → **Home** → on a quake, **auto-navigates to the Alert page**
 (or via FCM push) → occupant taps **"I Am Safe"** or **"I Need Help"** → reflected in the admin headcount.
 Also has **Drill** mode, **Emergency** hotlines, **Exit Map**, **All Clear** (calm confirmation),
-and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v15`) for background
+and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v17`) for background
 push even when the app is closed.
 
 **Occupant UX and data isolation (updated 2026-10-21).** The bottom navigation is
@@ -147,9 +147,34 @@ create or take over a profile. The page asks the server which options are on (`G
   mode the page does not even load Google's script). The name comes from the Google account and is
   read-only. On the first sign-in the occupant links a Student / Employee ID once, plus contact number,
   role, department and floor, and accepts the privacy notice.
-- **"Use Visitor Access Code"**: the occupant types the single-use `XXXX-XXXX` code from a printed card
-  (survey) or from the Building Safety Officer. The alias and ID come from the server; the phone only
-  supplies role, department and floor. No name, ID number, email or phone number is asked on this path.
+- **"Use Visitor Access Code"** (code-only enrollment, updated 2026-10-23): the screen shows only the
+  `XXXX-XXXX` code box (typing is upper-cased and the hyphen is inserted automatically), the Data Privacy
+  Notice with its consent checkbox, and **Enter / Verify Code**. No name, ID, phone number, role,
+  department or floor field is shown. The phone sends `{ code, consent, device_token }` to
+  `POST /api/pwa/auth/claim`; the server uses the details already on record for that code, binds the
+  phone and returns the profile, and the app opens **Home**.
+  - **Officer-issued codes** (Manage → Add Occupant, Regular or Visitor / Guest): one step. Role,
+    department and floor were set by the Building Safety Officer, and anything else the phone sends is
+    ignored.
+  - **Pre-printed survey cards (exception, kept on purpose):** the 100 cards from
+    `node tools/seed_occupants.js` (IDs `SAFE-2026-001` to `SAFE-2026-100`) hold only a placeholder profile
+    (Student / CCS). On a card's **first** use the server answers `400 profile_required`, and the phone shows
+    one more step ("One More Step") with the code locked, asking for **role, department and floor**. These
+    are the survey's demographic data, so they are not skipped; without this step every respondent would
+    be stored as a CCS student. Re-entering the same card later (after Log out) needs the code and consent
+    only.
+
+**Visitor passes (Admin Dashboard, updated 2026-10-23).** Manage → Occupants Registry → **+ Add Occupant**
+opens a modal with a **Regular Occupant / Visitor / Guest** toggle (default Regular):
+- **Regular Occupant:** Full Name, Student / Employee ID, optional contact number, Role (the 4 occupant
+  roles: Student, Faculty / Teaching Staff, Non-Teaching Staff / Administrative, Security / Maintenance),
+  dependent Department, and Floor. Button: **Add Occupant**.
+- **Visitor / Guest:** Visitor Name / Description (for example "Parent - Maria Santos" or
+  "Contractor / Aircon Tech"), optional contact number and **Visiting Floor** only. Button:
+  **Generate Visitor Pass Code**. The dashboard sends `{ kind: "visitor", name, contact_number, floor }`;
+  the server assigns the next free ID `VIS-YYYY-NNN` (for example `VIS-2026-001`), sets role
+  **Visitor / Guest** and department **Others: Visitor**, and returns the single-use code once in a
+  "Visitor Pass Code Issued" dialog. The visitor then enters only that code on their phone.
 
 **Header avatar.** Every inner page shows a circular avatar (initials) next to the theme toggle. Its menu
 shows the verified name, ID and how the account was verified, plus **Edit Profile** and **Log out**.
@@ -178,7 +203,10 @@ server (`server/occupant-taxonomy.js`), which also validates every submission:
 | Visitor / Guest | locked to Others |
 
 Choosing **Others** (or the Visitor / Guest role) reveals a text box pre-filled with "Visitor / Guest",
-focused and selected so one keystroke replaces it. It is stored as `Others: <text>`.
+focused and selected so one keystroke replaces it. It is stored as `Others: <text>`. Officer-issued
+visitor passes are stored as `Others: Visitor`. The dashboard's Regular mode lists the 4 occupant roles;
+visitors are added through the Visitor / Guest toggle instead (the PWA's Google sign-in and Edit Profile
+still list all 5 roles).
 
 **Dark mode.** Inputs, selects and open option lists use one dark surface (`#0F172A`, locked fields
 `#1E293B`) with `#F8FAFC` text, including disabled (locked) selects and browser autofill.
@@ -223,14 +251,27 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
   allow-list (exact match: `fatima.edu.ph`, `student.fatima.edu.ph`); personal (no `hd`) or
   other-domain accounts get 403 `domain_not_allowed`. A Google account links one Student / Employee ID
   once; an ID already linked to another verified account returns 409 `id_taken`, and `SAFE-*` demo IDs
-  cannot be linked. Stored: name from Google and an HMAC of the Google subject ID (`guser_<hmac>`); the
+  and `VIS-*` visitor pass IDs cannot be linked. Stored: name from Google and an HMAC of the Google subject ID (`guser_<hmac>`); the
   email address is not stored. A verified owner replaces an unverified legacy registration of the same ID.
 - **`POST /api/pwa/auth/claim`**: single-use access codes (`XXXX-XXXX`, ~39 bits, no look-alike
-  characters). Only an HMAC keyed with `CLAIM_PEPPER` is stored (`claim_<hmac>`). A code already in use
-  returns 409 on any other phone. 100 demo codes for Tester 01 to Tester 100 come from
-  `node tools/seed_occupants.js` (prints `visitor_cards.csv` + `visitor_cards.html`, both git-ignored);
-  a Building Safety Officer issues one per occupant from **Manage → Add Occupant** (`POST /api/pwa/occupant`,
-  code shown once).
+  characters; case and hyphen are ignored). Only an HMAC keyed with `CLAIM_PEPPER` is stored
+  (`claim_<hmac>`). A code already in use returns 409 on any other phone. Payload: `{ code, consent,
+  device_token }`; consent is required (400 `consent_required`).
+  - Officer-issued record (`added_by` set, not a seed): enrolls with code + consent only; the stored role,
+    department, floor and contact number are kept and any fields sent by the phone are ignored.
+  - Survey card (`seed: true`) on first use, or a record whose stored profile is invalid: 400
+    `profile_required` (with the card alias) until the phone sends role, department and floor, which are
+    then validated against the taxonomy. After the first enrollment (`consent_ts` set), re-entry needs
+    code + consent only.
+  - 100 demo codes for Tester 01 to Tester 100 come from `node tools/seed_occupants.js` (prints
+    `visitor_cards.csv` + `visitor_cards.html`, both git-ignored).
+- **`POST /api/pwa/occupant`** (Building Safety Officer and up): creates an occupant and issues one code,
+  returned once.
+  - Regular (default): `{ name, student_id, contact_number, role, department, floor }`; `VIS-` IDs are
+    reserved and rejected (400); an existing ID returns 409.
+  - Visitor: `{ kind: "visitor", name, contact_number, floor }`; the server assigns `VIS-YYYY-NNN` and binds
+    role Visitor / Guest and department `Others: Visitor` (role, department or ID sent by the client are
+    ignored); name and floor are required, contact number is optional. The record is marked `visitor: true`.
 - **`POST /api/pwa/register`** is now **edit-only**: identity comes from the caller's bound device token;
   a changed name or ID returns 403 `identity_locked`; it cannot create an occupant or move an ID.
 - **`POST /api/pwa/auth/logout`** unbinds the caller's device token.
@@ -238,7 +279,8 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
   the occupant's access code and Google link; self-erasure releases the code and deletes the Google link.
 - Every enrollment event is written to `audit_log` (`pwa.claim`, `pwa.claim.fail`,
   `pwa.claim.reuse-blocked`, `pwa.sso`, `pwa.sso.fail`, `pwa.sso.domain-rejected`, `pwa.sso.id-conflict`,
-  `pwa.edit.identity-blocked`, `pwa.logout`, `occupant_self_erasure`, `auth.mode`, `occupant.add+code`).
+  `pwa.edit.identity-blocked`, `pwa.logout`, `occupant_self_erasure`, `auth.mode`, `occupant.add+code`,
+  `occupant.add-visitor+code`).
 - Residual risk: on the first Google sign-in the linked Student / Employee ID is still declared by the
   user. It is single-claim, tied to a verified OLFU account and audited, and disputes go to the Building
   Safety Officer (remove the occupant to unlink).
@@ -247,9 +289,11 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
 
 **Data Privacy Act (RA 10173) compliance:**
 - **Consent + notice** at enrollment (`register.html`): a Data Privacy Notice whose first sentence states
-  exactly what that path collects (access code: alias, role, department, floor only; Google: name, ID,
-  contact, role, department, floor, no email) + required consent checkbox; the server records `consent`
-  and its own `consent_ts` timestamp (lawful-basis evidence).
+  exactly what that path uses (access code: the details already on record for the card, meaning the name or
+  alias, floor and optional contact number entered by the Building Safety Officer, or for a survey card the
+  alias plus the role, department and floor the respondent chooses; the phone itself sends no name, ID,
+  email or phone number. Google: name, ID, contact, role, department, floor, no email) + required consent
+  checkbox; the server records `consent` and its own `consent_ts` timestamp (lawful-basis evidence).
 - **Right to erasure** (Edit Profile → `POST /api/pwa/forget`, device-token authed): wipes the
   occupant's profile, headcount, device links, Google link and this phone's FCM push token server-side,
   releases any access code, logs `occupant_self_erasure` in `audit_log`, and clears the device.

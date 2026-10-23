@@ -143,7 +143,9 @@
       <div class="field-error" id="err-contact" role="alert" hidden></div>
     </div>
 
-    <div class="field">
+    <!-- Profile fields: hidden on the access-code step (the officer already set them); shown for Google, Edit
+         Profile, and once for a pre-printed survey card (server answers profile_required). -->
+    <div class="field profile-only" id="role-field">
       <label class="field-label" for="inp-role">Role / Position <span class="field-required">*</span></label>
       <div class="field-input has-select">
         <i data-lucide="briefcase" style="stroke:var(--slate);"></i>
@@ -160,7 +162,7 @@
       <div class="field-error" id="err-role" role="alert" hidden></div>
     </div>
 
-    <div class="field">
+    <div class="field profile-only" id="dept-field">
       <label class="field-label" for="inp-dept">Department / College <span class="field-required">*</span></label>
       <div class="field-input has-select" id="dept-box">
         <i data-lucide="graduation-cap" style="stroke:var(--slate);"></i>
@@ -182,7 +184,7 @@
       <div class="field-error" id="err-dept" role="alert" hidden></div>
     </div>
 
-    <div class="field">
+    <div class="field profile-only" id="building-field">
       <div class="field-label">Building</div>
       <div class="field-input readonly">
         <i data-lucide="building-2" style="stroke:var(--navy-mid);"></i>
@@ -191,7 +193,7 @@
       </div>
     </div>
 
-    <div class="field">
+    <div class="field profile-only" id="floor-field">
       <div class="field-label">Primary Floor Location <span class="field-required">*</span></div>
       <div class="pill-row" id="floor-pills">
         <div class="pill" data-val="Ground Floor">Ground</div>
@@ -260,6 +262,8 @@ const EDIT_MODE = sessionStorage.getItem('safe_edit') === '1' && Profile.exists(
 if (Profile.exists() && !EDIT_MODE) window.location.href = 'home.html';
 
 let FLOW = null;              // 'code' | 'google' | 'edit'
+let CODE_STEP = 1;            // code flow: 1 = code + consent only · 2 = survey card asks role / department / floor once
+function setProfileFieldsVisible(on) { document.querySelectorAll('.profile-only').forEach(el => { el.hidden = !on; }); }
 let googleCredential = null;  // ID token from Google Identity Services (valid ~1 h)
 let selectedFloorValue = null;
 const $ = id => document.getElementById(id);
@@ -395,7 +399,7 @@ $('floor-pills').addEventListener('click', e => { if (e.target.closest('.pill'))
 function authError(msg) { const el = $('auth-error'); el.textContent = msg || ''; el.hidden = !msg; }
 
 const CONSENT_TEXT = {
-  code:   'With an access code, SAFE stores only the alias printed on your card together with the role, department and floor you choose, to account for your safety during an earthquake or drill at Saint Benedict Hall. No real name, ID number, email address or phone number is collected.',
+  code:   'With an access code, SAFE uses the details already on record for your card: the name or alias, floor and (if given) contact number that the Building Safety Officer entered when issuing it, or for a printed survey card the alias plus the role, department and floor you choose. They are used only to account for your safety during an earthquake or drill at Saint Benedict Hall. Your phone does not send any name, ID number, email address or phone number.',
   google: 'SAFE receives your verified name from your OLFU Google account and stores it with your Student / Employee ID, contact number, role, department and floor, only to account for your safety during an earthquake or drill at Saint Benedict Hall. Your email address is not stored.',
 };
 
@@ -424,7 +428,7 @@ function showAuthScreen() {
   clearErrors();
 }
 function showForm(flow, opts = {}) {
-  FLOW = flow; clearErrors(); authError('');
+  FLOW = flow; CODE_STEP = 1; clearErrors(); authError('');
   setAuthLayout(false);
   $('auth-screen').hidden = true; $('profile-form').hidden = false;
   const isCode = flow === 'code', isGoogle = flow === 'google', isEdit = flow === 'edit';
@@ -432,6 +436,8 @@ function showForm(flow, opts = {}) {
   const codeAccount = isCode || (isEdit && p.auth_method === 'code');
 
   $('code-field').hidden = !isCode;
+  $('inp-code').readOnly = false;
+  setProfileFieldsVisible(!isCode);          // code step 1: code + consent only
   $('name-field').hidden = isCode;
   $('id-field').hidden = isCode;
   $('contact-field').hidden = codeAccount;   // no phone numbers on the access-code path
@@ -460,8 +466,8 @@ function showForm(flow, opts = {}) {
     $('btn-save-txt').textContent = 'Finish Sign-in';
   } else if (isCode) {
     $('hdr-title').textContent = 'Visitor Access Code';
-    $('hdr-sub').textContent = 'Enter the code on your card. Your demo alias is assigned by the system.';
-    $('btn-save-txt').textContent = 'Enroll with Access Code';
+    $('hdr-sub').textContent = 'Enter the code from your card or from the Building Safety Officer. Your details are already on record.';
+    $('btn-save-txt').textContent = 'Enter / Verify Code';
   } else {
     $('inp-name').value = p.name || '';
     $('inp-id').value = p.student_id || '';
@@ -497,6 +503,13 @@ function prefillEditable(p) {
   });
 }
 $('btn-use-code').addEventListener('click', () => showForm('code'));
+// XXXX-XXXX: uppercase, drop anything that is not a letter or digit, insert the hyphen automatically
+$('inp-code').addEventListener('input', e => {
+  const el = e.target, raw = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  const v = raw.length > 4 ? raw.slice(0, 4) + '-' + raw.slice(4) : raw;
+  if (el.value !== v) { el.value = v; try { el.setSelectionRange(v.length, v.length); } catch (_) {} }
+  clearFieldError('code');
+});
 $('btn-cancel').addEventListener('click', () => { sessionStorage.removeItem('safe_edit'); window.location.href = 'home.html'; });
 
 // ── Self-erasure (RA 10173): step 1 = Danger Zone link, step 2 = this dialog ──
@@ -608,15 +621,29 @@ async function saveProfile() {
   if (btn.disabled) return;
 
   if (FLOW === 'code') {
-    const code = $('inp-code').value.replace(/[^A-Z0-9]/gi, '');
+    const code = $('inp-code').value.replace(/[^A-Z0-9]/gi, '').toUpperCase();
     if (code.length !== 8) return showError('Enter the 8-character code printed on your card.', 'code');
-    const f = collectFields(false); if (!f) return;
+    let f = {};
+    if (CODE_STEP === 2) { f = collectFields(false); if (!f) return; }   // survey card: role, department, floor
     if (!needConsent()) return;
     btn.disabled = true;
     const r = await API.send('POST', '/pwa/auth/claim', { code, consent: true, ...f, device_token: savedToken() });
     if (r.ok) return finishEnrollment(r.data, 'Enrolled');
     btn.disabled = false;
     if (r.status === 0) return showError('No connection. Enrolling for the first time needs internet.');
+    if (r.data.code === 'profile_required' && CODE_STEP === 1) {
+      // Pre-printed survey card on its first use: ask role, department and floor once, keep the verified code
+      CODE_STEP = 2;
+      $('inp-code').readOnly = true;
+      setProfileFieldsVisible(true);
+      applyRoleToDepartment(false);
+      $('hdr-title').textContent = 'One More Step';
+      $('hdr-sub').textContent = `Code accepted${r.data.alias ? ' for ' + r.data.alias : ''}. Choose your role, department and floor.`;
+      $('btn-save-txt').textContent = 'Finish Enrollment';
+      lucide.createIcons();
+      setTimeout(() => roleSel.focus(), 50);
+      return;
+    }
     return showError(r.data.message || 'Could not enroll. Please check the code.', ERR_FIELD[r.data.code]);
   }
 
