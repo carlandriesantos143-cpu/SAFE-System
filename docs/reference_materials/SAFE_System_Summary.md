@@ -120,7 +120,7 @@ Installable web app (9 active pages plus a retired `history.html` redirect) at `
 **Sign in** (verified enrollment, see below) → **Home** → on a quake, **auto-navigates to the Alert page**
 (or via FCM push) → occupant taps **"I Am Safe"** or **"I Need Help"** → reflected in the admin headcount.
 Also has **Drill** mode, **Emergency** hotlines, **Exit Map**, **All Clear** (calm confirmation),
-and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v17`) for background
+and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v18`) for background
 push even when the app is closed.
 
 **Occupant UX and data isolation (updated 2026-10-21).** The bottom navigation is
@@ -163,6 +163,21 @@ create or take over a profile. The page asks the server which options are on (`G
     are the survey's demographic data, so they are not skipped; without this step every respondent would
     be stored as a CCS student. Re-entering the same card later (after Log out) needs the code and consent
     only.
+- **QR onboarding (updated 2026-10-23).** Every access code can travel as a link,
+  `https://safe-system.site/safe-alert/register.html?code=XXXX-XXXX`, printed as a QR code on the survey cards
+  and shown as a QR code in the dashboard's passcode window.
+  - **Phone camera / link:** opening the link starts the "Use Visitor Access Code" step with the code
+    already filled in and the consent checkbox focused, so the occupant only ticks consent and taps
+    **Enter / Verify Code**. The `?code=` value is removed from the address bar and history as soon as it is
+    read.
+  - **In-app scanner:** a 44 × 44 px scan button sits inside the code box. It opens a camera sheet
+    (rear camera) that reads QR codes with the browser's `BarcodeDetector` when available, otherwise with
+    `safe-alert/vendor/jsQR.js` (Apache-2.0, loaded only when needed, for example on iPhone). Accepted
+    content: a SAFE link with `?code=`, or a bare code. On a valid code the phone vibrates briefly
+    (`navigator.vibrate(50)`), fills the code and closes the sheet. The camera is opened only after the
+    tap, and every video track is stopped (`track.stop()`) whenever the sheet closes: after a scan,
+    **Close / Cancel**, Esc or back gesture, the app going to the background, or leaving the page. If the
+    camera is blocked or unavailable, the message says to type the code instead.
 
 **Visitor passes (Admin Dashboard, updated 2026-10-23).** Manage → Occupants Registry → **+ Add Occupant**
 opens a modal with a **Regular Occupant / Visitor / Guest** toggle (default Regular):
@@ -175,6 +190,29 @@ opens a modal with a **Regular Occupant / Visitor / Guest** toggle (default Regu
   the server assigns the next free ID `VIS-YYYY-NNN` (for example `VIS-2026-001`), sets role
   **Visitor / Guest** and department **Others: Visitor**, and returns the single-use code once in a
   "Visitor Pass Code Issued" dialog. The visitor then enters only that code on their phone.
+
+**View Passcode / Re-issue (Admin Dashboard, updated 2026-10-23).** The Action column of the Occupants
+Registry shows one of: **View Passcode** (the account has a valid code that no phone has used yet),
+a green **Enrolled / Active** (a phone is linked, so the code is spent and cannot be viewed), or
+"Google sign-in" / "No code".
+- **View Passcode** opens a window with the occupant's name, floor and ID, the code in large monospace
+  type with **Copy code**, and a QR code of the `?code=` link (drawn in the browser by
+  `dashboard/vendor/qrcode-generator.js`, MIT, no internet needed) that a visitor in the lobby can scan from
+  the guard's monitor. The code is fetched only when the window opens and is cleared from the page when it
+  closes.
+- **Re-issue code** asks for confirmation inside the window (the current code stops working at once,
+  including on any printed card), then shows the new code and QR code.
+
+**Printable survey cards (`tools/seed_occupants.js`, updated 2026-10-23).** `visitor_cards.html`
+(git-ignored) is grouped by floor, Ground to 5th, and each floor starts on a new page: 10 cards per page
+(2 columns × 5 rows, dashed cut lines), 10 pages in total, fitting Letter and A4. Each card shows the
+card number, alias, ID, role, floor and the code in bold monospace on the left, a QR code of about 24 mm
+(≈ 90 px) on the right, and the line "Point your phone camera at the QR code to sign in instantly, or
+enter code manually." The QR codes are generated locally with the same vendored library.
+- `node tools/seed_occupants.js` creates the 100 accounts with **new** codes (previously printed cards
+  stop working).
+- `node tools/seed_occupants.js --cards` **reprints** the cards for the **current** codes without changing
+  any of them; cards already enrolled on a phone are skipped and listed.
 
 **Header avatar.** Every inner page shows a circular avatar (initials) next to the theme toggle. Its menu
 shows the verified name, ID and how the account was verified, plus **Edit Profile** and **Log out**.
@@ -254,8 +292,8 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
   and `VIS-*` visitor pass IDs cannot be linked. Stored: name from Google and an HMAC of the Google subject ID (`guser_<hmac>`); the
   email address is not stored. A verified owner replaces an unverified legacy registration of the same ID.
 - **`POST /api/pwa/auth/claim`**: single-use access codes (`XXXX-XXXX`, ~39 bits, no look-alike
-  characters; case and hyphen are ignored). Only an HMAC keyed with `CLAIM_PEPPER` is stored
-  (`claim_<hmac>`). A code already in use returns 409 on any other phone. Payload: `{ code, consent,
+  characters; case and hyphen are ignored). Sign-in is checked only against an HMAC keyed with
+  `CLAIM_PEPPER` (`claim_<hmac>`). A code already in use returns 409 on any other phone. Payload: `{ code, consent,
   device_token }`; consent is required (400 `consent_required`).
   - Officer-issued record (`added_by` set, not a seed): enrolls with code + consent only; the stored role,
     department, floor and contact number are kept and any fields sent by the phone are ignored.
@@ -264,7 +302,29 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
     then validated against the taxonomy. After the first enrollment (`consent_ts` set), re-entry needs
     code + consent only.
   - 100 demo codes for Tester 01 to Tester 100 come from `node tools/seed_occupants.js` (prints
-    `visitor_cards.csv` + `visitor_cards.html`, both git-ignored).
+    `visitor_cards.csv` + `visitor_cards.html` with QR codes, both git-ignored); `--cards` reprints the
+    cards for the current codes without changing them.
+- **Encrypted passcode storage (updated 2026-10-23).** So that staff can show or reprint a code, each claim
+  also keeps a sealed copy, `code_enc`: AES-256-GCM with a 256-bit key derived from `CLAIM_PEPPER` by
+  HKDF-SHA256 (`server/access-codes.js`: `sealCode` / `openCode`; format `v1:` + base64 of IV, auth tag and
+  ciphertext). No plaintext code is stored on any occupant or claim record, so the database file alone
+  never reveals a code; a copy that is tampered with or sealed under another pepper fails to open.
+  Sign-in itself is unchanged (HMAC only).
+  - Older seed runs left each demo card's code in plaintext on its occupant record. On every server start,
+    `sealLegacyCodes()` checks each such code against its HMAC claim key, writes the sealed copy, and only
+    then deletes the plaintext; a copy that does not match a claim under the current `CLAIM_PEPPER` is left
+    untouched. Printed cards keep working. The server logs `[CODES] Sealed N legacy access code(s)`.
+- **Passcode retrieval and re-issue** (Building Safety Officer and up, through the `/api/manage/*` rule in
+  `requiredRole`; anonymous calls get 401):
+  - `GET /api/manage/occupants/:id/code` returns `{ code, name, floor, student_id }` with
+    `Cache-Control: no-store`. Refused with 409 `enrolled` once a phone is linked, 404 `no_code` for an
+    account without a code (Google sign-in), and 410 `not_retrievable` for a code that has no sealed copy.
+  - `POST /api/manage/occupants/:id/regenerate-code` deletes the old claim key (the old code stops working),
+    issues a new random code, stores its HMAC claim with a sealed copy, points the occupant record at it,
+    and returns `{ code }`. Refused with 409 for an enrolled account and 400 for a Google account.
+  - Codes are never part of the occupant list: `GET /api/pwa/occupants`, which the dashboard polls and the
+    CSV export uses, returns only `code_status` (`enrolled`, `unclaimed` or `none`). A code leaves the server
+    only through the single-occupant endpoint above.
 - **`POST /api/pwa/occupant`** (Building Safety Officer and up): creates an occupant and issues one code,
   returned once.
   - Regular (default): `{ name, student_id, contact_number, role, department, floor }`; `VIS-` IDs are
@@ -280,7 +340,9 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
 - Every enrollment event is written to `audit_log` (`pwa.claim`, `pwa.claim.fail`,
   `pwa.claim.reuse-blocked`, `pwa.sso`, `pwa.sso.fail`, `pwa.sso.domain-rejected`, `pwa.sso.id-conflict`,
   `pwa.edit.identity-blocked`, `pwa.logout`, `occupant_self_erasure`, `auth.mode`, `occupant.add+code`,
-  `occupant.add-visitor+code`).
+  `occupant.add-visitor+code`). Passcode access is logged too: `occupant.code.view` (every time a code is
+  shown, with the staff username, role and IP), `occupant.code.regenerate`, and `codes.seal-legacy` (system,
+  at start-up).
 - Residual risk: on the first Google sign-in the linked Student / Employee ID is still declared by the
   user. It is single-claim, tied to a verified OLFU account and audited, and disputes go to the Building
   Safety Officer (remove the occupant to unlink).
@@ -301,8 +363,11 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
   `sensor_readings` after **30 d**, `earthquake_events` after **365 d** (on boot + every 6 h +
   manual `POST /api/admin/purge`). All-clear also wipes headcount immediately.
 - **Accountability** — `audit_log` table records every state-changing admin action and PII read
-  (timestamp, username, role, action, route, method, IP); viewable/exportable by superadmin via
-  `GET /api/audit-log?format=csv`.
+  (timestamp, username, role, action, route, method, IP), including each passcode view and re-issue;
+  viewable/exportable by superadmin via `GET /api/audit-log?format=csv`.
+- **Security of access codes** — sealed at rest (AES-256-GCM, key derived from `CLAIM_PEPPER`), revealed
+  only one at a time to an authenticated Building Safety Officer or Super Admin, never cached, never in
+  the polled occupant list or its CSV export, and unavailable once the code is in use on a phone.
 
 **PWA PII protection (data minimization):** `/api/pwa/status` is PII-free; the occupant view shows
 only aggregate counts + the caller's own status. Personal contact details are visible only to

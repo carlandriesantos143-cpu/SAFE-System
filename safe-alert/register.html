@@ -107,8 +107,11 @@
         <i data-lucide="key-round" style="stroke:var(--slate);"></i>
         <input type="text" id="inp-code" class="code-input" placeholder="XXXX-XXXX" maxlength="9"
                autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" inputmode="text" aria-describedby="err-code code-hint"/>
+        <button type="button" class="scan-btn" id="btn-scan" aria-label="Scan the QR code on your card with the camera" title="Scan QR code">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
+        </button>
       </div>
-      <div class="field-note" id="code-hint">8 characters printed on your card. Each code works on one phone only.</div>
+      <div class="field-note" id="code-hint">8 characters printed on your card, or tap the scan button to read its QR code. Each code works on one phone only.</div>
       <div class="field-error" id="err-code" role="alert" hidden></div>
     </div>
 
@@ -124,7 +127,7 @@
     </div>
 
     <div class="field" id="id-field" hidden>
-      <label class="field-label" for="inp-id">Student / Employee ID <span class="field-required" id="id-req">*</span></label>
+      <label class="field-label" for="inp-id"><span id="id-label-txt">Student / Employee ID</span> <span class="field-required" id="id-req">*</span></label>
       <div class="field-input" id="id-box">
         <i data-lucide="credit-card" style="stroke:var(--slate);"></i>
         <input type="text" id="inp-id" maxlength="32" placeholder="e.g. 2021-00123" autocomplete="off" aria-describedby="err-id id-note"/>
@@ -238,6 +241,17 @@
   </section>
 
   <!-- Two-step confirmation (default focus on the safe choice) -->
+  <!-- QR scanner: camera opens only after the tap and every track is stopped when this sheet closes -->
+  <dialog class="scan-sheet" id="scan-dialog" aria-labelledby="scan-title" aria-describedby="scan-status">
+    <h2 id="scan-title">Scan your card's QR code</h2>
+    <div class="scan-view">
+      <video id="scan-video" playsinline muted aria-hidden="true"></video>
+      <div class="scan-frame" aria-hidden="true"></div>
+    </div>
+    <p class="scan-status" id="scan-status" role="status">Starting camera…</p>
+    <button type="button" class="btn btn-outline" id="btn-scan-close">Close / Cancel</button>
+  </dialog>
+
   <dialog class="safe-dialog" id="erase-dialog" aria-labelledby="erase-title" aria-describedby="erase-body">
     <div class="sd-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></div>
     <h2 id="erase-title">Remove profile from Saint Benedict Hall?</h2>
@@ -449,6 +463,7 @@ function showForm(flow, opts = {}) {
 
   // ID: editable only on the first Google sign-in (linked exactly once), locked afterwards
   const idEditable = isGoogle;
+  $('id-label-txt').textContent = 'Student / Employee ID';
   $('inp-id').readOnly = !idEditable;
   $('inp-id').tabIndex = idEditable ? 0 : -1;
   $('id-box').classList.toggle('readonly', !idEditable);
@@ -471,6 +486,10 @@ function showForm(flow, opts = {}) {
   } else {
     $('inp-name').value = p.name || '';
     $('inp-id').value = p.student_id || '';
+    // Visitors (officer-issued passes) see "Visitor Pass ID"; everyone else "Student / Employee ID"
+    const isVisitor = p.role === 'Visitor / Guest' || /^VIS-/i.test(String(p.student_id || ''));
+    $('id-label-txt').textContent = isVisitor ? 'Visitor Pass ID' : 'Student / Employee ID';
+    if (isVisitor) $('id-note').textContent = 'Issued by the Building Safety Officer with your visitor pass. It cannot be changed.';
     $('name-note').textContent = AUTH_LABEL[p.auth_method] || AUTH_LABEL.legacy;
     $('hdr-title').textContent = 'Edit Profile';
     $('hdr-sub').textContent = 'Update your details for emergency headcount. Name and ID are locked to your verified identity.';
@@ -503,6 +522,115 @@ function prefillEditable(p) {
   });
 }
 $('btn-use-code').addEventListener('click', () => showForm('code'));
+
+// ── Access code from a link or a QR code ──
+// Accepts "XXXX-XXXX", "xxxxxxxx", or a URL carrying ?code=XXXX-XXXX (the printed cards and the dashboard QR).
+const CODE_ALPHABET = /^[ABCDEFGHJKMNPQRSTVWXYZ23456789]{8}$/;
+function extractCode(text) {
+  let t = String(text || '').trim();
+  try { const u = new URL(t); if (u.searchParams.get('code')) t = u.searchParams.get('code'); } catch (_) {}
+  const raw = t.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return CODE_ALPHABET.test(raw) ? raw.slice(0, 4) + '-' + raw.slice(4) : null;
+}
+// Fill the code, then move the user to the consent box: they only tick it and press Enter / Verify Code
+function applyCode(code) {
+  if (FLOW !== 'code') showForm('code');
+  $('inp-code').value = code;
+  clearFieldError('code');
+  setTimeout(() => { $('inp-consent').focus(); $('consent-box').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
+}
+
+// ── In-app QR scanner: BarcodeDetector when the browser has it, jsQR (vendor/jsQR.js, lazy) otherwise ──
+const scanDlg = $('scan-dialog'), scanVideo = $('scan-video');
+let scanStream = null, scanTimer = null, scanDetector = null, scanCanvas = null, scanBusy = false;
+function scanStatus(t) { $('scan-status').textContent = t; }
+function loadJsQR() {
+  if (window.jsQR) return Promise.resolve(true);
+  return new Promise(ok => {
+    const s = document.createElement('script');
+    s.src = 'vendor/jsQR.js'; s.onload = () => ok(!!window.jsQR); s.onerror = () => ok(false);
+    document.head.appendChild(s);
+  });
+}
+async function makeDetector() {
+  try {
+    if ('BarcodeDetector' in window) {
+      const f = window.BarcodeDetector.getSupportedFormats ? await window.BarcodeDetector.getSupportedFormats() : ['qr_code'];
+      if (f.includes('qr_code')) return new window.BarcodeDetector({ formats: ['qr_code'] });
+    }
+  } catch (_) {}
+  return null;
+}
+// Release the camera: every track stopped, the video detached, the loop cancelled
+function stopScan() {
+  clearTimeout(scanTimer); scanTimer = null; scanBusy = false;
+  if (scanStream) { scanStream.getTracks().forEach(t => t.stop()); scanStream = null; }
+  scanVideo.pause(); scanVideo.srcObject = null;
+}
+function closeScan() { stopScan(); if (scanDlg.open) scanDlg.close(); $('btn-scan').focus(); }
+async function scanOnce() {
+  if (!scanStream || scanBusy) return;
+  scanBusy = true;
+  let text = null;
+  try {
+    if (scanVideo.readyState >= 2) {
+      if (scanDetector) {
+        const found = await scanDetector.detect(scanVideo);
+        if (found && found[0]) text = found[0].rawValue;
+      } else if (window.jsQR) {
+        const w = scanVideo.videoWidth, h = scanVideo.videoHeight, k = Math.min(1, 640 / Math.max(w, h));
+        scanCanvas = scanCanvas || document.createElement('canvas');
+        scanCanvas.width = Math.round(w * k); scanCanvas.height = Math.round(h * k);
+        const ctx = scanCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(scanVideo, 0, 0, scanCanvas.width, scanCanvas.height);
+        const img = ctx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+        const r = window.jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+        if (r) text = r.data;
+      }
+    }
+  } catch (_) {}
+  scanBusy = false;
+  if (text) {
+    const code = extractCode(text);
+    if (code) {
+      try { navigator.vibrate && navigator.vibrate(50); } catch (_) {}
+      closeScan();
+      applyCode(code);
+      return;
+    }
+    scanStatus('That QR code is not a SAFE access code. Try the code on your card.');
+  }
+  if (scanStream) scanTimer = setTimeout(scanOnce, 150);
+}
+async function openScan() {
+  clearFieldError('code');
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+    return showError('This browser cannot open the camera. Type the code, or scan the QR with your phone camera app.', 'code');
+  if (scanDlg.showModal) scanDlg.showModal(); else scanDlg.setAttribute('open', '');
+  scanStatus('Starting camera…');
+  try {
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+    if (!scanDlg.open) { stopScan(); return; }               // closed while the permission prompt was up
+    scanVideo.srcObject = scanStream;
+    await scanVideo.play();
+    scanDetector = await makeDetector();
+    if (!scanDetector && !(await loadJsQR())) { closeScan(); return showError('The QR reader could not load (no connection?). Type the code instead.', 'code'); }
+    if (!scanStream) return;
+    scanStatus('Point the camera at the QR code on your card.');
+    scanOnce();
+  } catch (e) {
+    closeScan();
+    showError(e && e.name === 'NotAllowedError'
+      ? 'Camera access was blocked. Allow the camera for this site, or type the code.'
+      : 'The camera could not start. Type the code instead.', 'code');
+  }
+}
+$('btn-scan').addEventListener('click', openScan);
+$('btn-scan-close').addEventListener('click', closeScan);
+scanDlg.addEventListener('close', stopScan);                     // Esc / back gesture also releases the camera
+scanDlg.addEventListener('click', e => { if (e.target === scanDlg) closeScan(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && scanStream) closeScan(); });
+window.addEventListener('pagehide', stopScan);
 // XXXX-XXXX: uppercase, drop anything that is not a letter or digit, insert the hyphen automatically
 $('inp-code').addEventListener('input', e => {
   const el = e.target, raw = el.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
@@ -706,6 +834,13 @@ async function saveProfile() {
   if (mode.data.codes === false) {
     $('btn-use-code').disabled = true;
     authError('Access codes are not set up on this server yet (CLAIM_PEPPER missing in server/.env). Ask the Building Safety Officer.');
+    return;
+  }
+  const linked = extractCode(new URLSearchParams(window.location.search).get('code'));
+  if (linked) {
+    // Drop the code from the address bar and history once it is read
+    try { const u = new URL(window.location.href); u.searchParams.delete('code'); history.replaceState(null, '', u.pathname + u.search + u.hash); } catch (_) {}
+    applyCode(linked);
   }
 })();
 </script>

@@ -19,4 +19,29 @@ function claimKeyOf(code, pepper) {
   return 'claim_' + crypto.createHmac('sha256', pepper).update(normCode(code)).digest('hex');
 }
 
-module.exports = { ALPHABET, CODE_LEN, newAccessCode, normCode, claimKeyOf };
+// Retrievable copy for authorized staff (Manage → View Passcode). Sign-in still checks ONLY the HMAC.
+// The copy is sealed with AES-256-GCM using a key derived from CLAIM_PEPPER (HKDF-SHA256), so the
+// database file alone never reveals a code. Format: "v1:" + base64(iv[12] | tag[16] | ciphertext).
+function copyKey(pepper) {
+  if (!pepper) throw new Error('CLAIM_PEPPER is not set');
+  return Buffer.from(crypto.hkdfSync('sha256', Buffer.from(pepper), Buffer.alloc(0), Buffer.from('safe:access-code-copy:v1'), 32));
+}
+function sealCode(code, pepper) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', copyKey(pepper), iv);
+  const ct = Buffer.concat([c.update(normCode(code), 'utf8'), c.final()]);
+  return 'v1:' + Buffer.concat([iv, c.getAuthTag(), ct]).toString('base64');
+}
+// Returns the formatted code (XXXX-XXXX) or null if the copy is missing, damaged or sealed with another pepper.
+function openCode(sealed, pepper) {
+  try {
+    if (typeof sealed !== 'string' || !sealed.startsWith('v1:')) return null;
+    const b = Buffer.from(sealed.slice(3), 'base64');
+    const d = crypto.createDecipheriv('aes-256-gcm', copyKey(pepper), b.subarray(0, 12));
+    d.setAuthTag(b.subarray(12, 28));
+    const raw = Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8');
+    return raw.length === CODE_LEN ? raw.slice(0, 4) + '-' + raw.slice(4) : null;
+  } catch (e) { return null; }
+}
+
+module.exports = { ALPHABET, CODE_LEN, newAccessCode, normCode, claimKeyOf, sealCode, openCode };

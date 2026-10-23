@@ -539,3 +539,21 @@ body.auth-mode > .content{padding:0;width:100%;}
 :root[data-theme="dark"] .badge.shk-moderate,:root[data-theme="dark"] .level-hero.shk-moderate{background:rgba(120,53,15,.3);color:#FBBF24;border-color:rgba(217,119,6,.5);}
 :root[data-theme="dark"] .badge.shk-strong,:root[data-theme="dark"] .level-hero.shk-strong{background:rgba(124,45,18,.3);color:#FB923C;border-color:rgba(234,88,12,.5);}
 :root[data-theme="dark"] .badge.shk-severe,:root[data-theme="dark"] .level-hero.shk-severe{background:rgba(127,29,29,.3);color:#F87171;border-color:rgba(220,38,38,.5);}
+
+/* ── Access code: inline QR scan button + camera sheet (register.html) ── */
+.scan-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-12px;
+  border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-hi);cursor:pointer;}
+.scan-btn:hover{background:var(--surface-2);}
+.scan-btn:focus-visible{outline:2px solid var(--text-hi);outline-offset:-2px;}
+.field-input .scan-btn svg{width:22px;height:22px;}
+.scan-sheet{width:min(440px,100vw);max-width:100vw;margin:auto auto 0;padding:24px 16px calc(16px + env(safe-area-inset-bottom,0px));
+  border:1px solid var(--border-hi);border-bottom:0;border-radius:var(--radius-lg) var(--radius-lg) 0 0;background:var(--surface);color:var(--text-hi);}
+.scan-sheet::backdrop{background:rgba(15,23,42,.6);}
+:root[data-theme="dark"] .scan-sheet::backdrop{background:rgba(2,6,23,.8);}
+.scan-sheet h2{margin:0 0 16px;font-size:18px;font-weight:700;line-height:1.3;text-align:center;}
+.scan-view{position:relative;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:var(--radius);background:#0F172A;}
+.scan-view video{width:100%;height:100%;object-fit:cover;display:block;}
+.scan-frame{position:absolute;inset:16%;border:3px solid rgba(255,255,255,.95);border-radius:16px;box-shadow:0 0 0 999px rgba(15,23,42,.35);}
+.scan-status{margin:16px 0;min-height:40px;font-size:14px;line-height:1.45;text-align:center;color:var(--text-mid);}
+.scan-sheet .btn{width:100%;min-height:48px;}
+@media (min-width:600px){ .scan-sheet{margin:auto;border-bottom:1px solid var(--border-hi);border-radius:var(--radius-lg);} }

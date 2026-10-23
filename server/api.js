@@ -314,6 +314,32 @@ async function ensureThresholdDefault() {
   } catch (e) { console.warn('[CONFIG] Threshold default check skipped:', e.message); }
 }
 
+// ── Legacy plaintext access codes → sealed copies (runs on every boot, idempotent) ──
+// Older seed_occupants.js runs kept each demo card's code in plaintext on the occupant record. Each one is
+// verified against its HMAC claim key, sealed (AES-256-GCM) onto that claim, and only then removed from the
+// record. A copy that does not match a claim under the current CLAIM_PEPPER is left as it is.
+// Sign-in is unchanged, so printed cards keep working.
+async function sealLegacyCodes() {
+  if (!CLAIM_PEPPER) return;
+  try {
+    const rows = await dbAll("SELECT key, value FROM settings WHERE key LIKE 'occupant_%' AND value LIKE '%\"access_code\"%'");
+    let sealed = 0, skipped = 0;
+    for (const r of rows) {
+      let o; try { o = JSON.parse(r.value); } catch { continue; }
+      if (!o || !o.access_code) continue;
+      const ck = CODES.claimKeyOf(o.access_code, CLAIM_PEPPER);
+      const claim = (o.auth && o.auth.claim_ref === ck) ? await getJsonSetting(ck) : null;
+      if (!(claim && String(claim.occupant_id) === String(o.student_id))) { skipped++; continue; }   // no matching claim under this pepper: leave untouched
+      if (!claim.code_enc) await putJsonSetting(ck, { ...claim, code_enc: CODES.sealCode(o.access_code, CLAIM_PEPPER) });
+      delete o.access_code;                               // plaintext removed only after the sealed copy exists
+      await putJsonSetting(r.key, o);
+      sealed++;
+    }
+    if (sealed || skipped) console.log(`[CODES] Sealed ${sealed} legacy access code(s)` + (skipped ? `; ${skipped} left untouched (no matching claim under the current CLAIM_PEPPER)` : ''));
+    if (sealed) writeAudit({ username: 'system', role: 'system', action: 'codes.seal-legacy', route: 'boot', method: '-', detail: `sealed ${sealed}` });
+  } catch (e) { console.warn('[CODES] Legacy code sealing skipped:', e.message); }
+}
+
 async function getConfigSettings() {
   const all = await getSettings(); const out = {};
   for (const k of [...CONFIG_KEYS, ...DIAG_KEYS]) if (all[k] !== undefined && all[k] !== '') out[k] = all[k];
@@ -1166,7 +1192,8 @@ async function api(req, res, route) {
     const f = occupantFields(src, {}, { allowContact: true });
     if (f.error) return json(res, { success: false, message: f.error }, 400);
     const code = CODES.newAccessCode(), ck = CODES.claimKeyOf(code, CLAIM_PEPPER);
-    await putJsonSetting(ck, { occupant_id: id, alias: name, issued_by: req.session?.user || '-', issued_at: nowIso(), used_by: null, used_at: null });
+    await putJsonSetting(ck, { occupant_id: id, alias: name, issued_by: req.session?.user || '-', issued_at: nowIso(), used_by: null, used_at: null,
+                               code_enc: CODES.sealCode(code, CLAIM_PEPPER) });   // encrypted copy for Manage → View Passcode
     await putJsonSetting(`occupant_${id}`, { name, student_id: id, ...f, consent: false, consent_ts: null,
       ...(isVisitor ? { visitor: true } : {}),
       added_by: req.session?.user || '-', auth: { method: 'code', claim_ref: ck } });
@@ -1222,10 +1249,19 @@ async function api(req, res, route) {
   }
 
   // GET /api/pwa/occupants
+  // code_status: "enrolled" (a phone is bound) · "unclaimed" (a valid access code is waiting) · "none".
+  // The code itself is never in this list; staff fetch it one at a time (GET /api/manage/occupants/:id/code, audited).
   if (route === '/api/pwa/occupants' && req.method === 'GET') {
     const rows = await dbAll(`SELECT value FROM settings WHERE key LIKE 'occupant_%'`);
+    const bound  = new Set((await dbAll("SELECT value FROM settings WHERE key LIKE 'devtoken_%'")).map(r => String(r.value)));
+    const claims = new Set((await dbAll("SELECT key FROM settings WHERE key LIKE 'claim_%'")).map(r => r.key));
     const occupants = rows.map(r => {
-      try { const o = JSON.parse(r.value); const m = authMethodOf(o); delete o.auth; delete o.access_code; o.auth_method = m; return o; } catch { return null; }
+      try {
+        const o = JSON.parse(r.value); const m = authMethodOf(o);
+        const ck = o.auth && o.auth.claim_ref;
+        o.code_status = bound.has(String(o.student_id)) ? 'enrolled' : (ck && claims.has(ck) ? 'unclaimed' : 'none');
+        delete o.auth; delete o.access_code; o.auth_method = m; return o;
+      } catch { return null; }
     }).filter(Boolean);
     return json(res, occupants);
   }
@@ -1370,6 +1406,54 @@ async function api(req, res, route) {
 
 
   // ── Manage Endpoints ────────────────────────────────────────
+  // ── Passcodes for unclaimed accounts (Manage → Occupants Registry → View Passcode) ──
+  // GET  /api/manage/occupants/:id/code             → { code, name, floor, student_id }   (audited, no-store)
+  // POST /api/manage/occupants/:id/regenerate-code  → { code }  old code revoked, new code sealed + audited
+  // Both refuse an account whose code is already bound to a phone (409 enrolled).
+  const pcm = route.match(/^\/api\/manage\/occupants\/([^/]+)\/(code|regenerate-code)$/);
+  if (pcm) {
+    let id; try { id = decodeURIComponent(pcm[1]); } catch { id = ''; }
+    const action = pcm[2];
+    if (!/^[A-Za-z0-9-]{3,32}$/.test(id)) return json(res, { success: false, message: 'Invalid occupant ID' }, 400);
+    if (!CLAIM_PEPPER) return json(res, { success: false, message: 'CLAIM_PEPPER is not configured on the server' }, 503);
+    const rec = await getJsonSetting(`occupant_${id}`);
+    if (!rec) return json(res, { success: false, message: 'Occupant not found' }, 404);
+    const ck = rec.auth && rec.auth.claim_ref;
+    const claim = ck ? await getJsonSetting(ck) : null;
+    const enrolled = (await dbAll("SELECT key FROM settings WHERE key LIKE 'devtoken_%' AND value = ?", [String(id)])).length > 0
+                     || !!(claim && claim.used_by);
+    const who = { username: req.session?.user, role: req.session?.role, route, ip: clientIp(req) };
+    if (enrolled)
+      return json(res, { success: false, code: 'enrolled', message: 'This code is already in use on an enrolled phone.' }, 409);
+
+    if (action === 'code' && req.method === 'GET') {
+      if (!claim) return json(res, { success: false, code: 'no_code', message: authMethodOf(rec) === 'google'
+        ? 'This occupant signs in with an OLFU Google account, not an access code.'
+        : 'No access code is on file for this occupant. Use Re-issue to create one.' }, 404);
+      const code = CODES.openCode(claim.code_enc, CLAIM_PEPPER);
+      if (!code) return json(res, { success: false, code: 'not_retrievable',
+        message: 'This code was issued before passcodes could be viewed. Re-issue it to get a viewable code (the old one stops working).' }, 410);
+      writeAudit({ ...who, action: 'occupant.code.view', method: 'GET', detail: id });
+      return json(res, { success: true, code, name: rec.name, floor: rec.floor, student_id: id }, 200, { 'Cache-Control': 'no-store' });
+    }
+
+    if (action === 'regenerate-code' && req.method === 'POST') {
+      if (authMethodOf(rec) === 'google')
+        return json(res, { success: false, code: 'google_account', message: 'This occupant signs in with an OLFU Google account, not an access code.' }, 400);
+      if (claim) await dbRun('DELETE FROM settings WHERE key = ?', [ck]);   // old HMAC claim key invalidated
+      const code = CODES.newAccessCode(), nk = CODES.claimKeyOf(code, CLAIM_PEPPER);
+      await putJsonSetting(nk, { occupant_id: id, alias: rec.name, issued_by: req.session?.user || '-', issued_at: nowIso(),
+                                 used_by: null, used_at: null, code_enc: CODES.sealCode(code, CLAIM_PEPPER) });
+      const next = { ...rec, auth: { ...(rec.auth || {}), method: 'code', claim_ref: nk } };
+      delete next.access_code;                                              // no plaintext on the record
+      await putJsonSetting(`occupant_${id}`, next);
+      writeAudit({ ...who, action: 'occupant.code.regenerate', method: 'POST', detail: id });
+      console.log(`[MANAGE] Access code re-issued: ${id}`);
+      return json(res, { success: true, code, student_id: id }, 200, { 'Cache-Control': 'no-store' });
+    }
+    return json(res, { success: false, message: 'Method not allowed' }, 405);
+  }
+
   // GET /api/manage/building
   if (route === '/api/manage/building' && req.method === 'GET') {
     const rows = await dbAll("SELECT value FROM settings WHERE key='building_info'");
@@ -1549,7 +1633,7 @@ http.createServer(async (req, res) => {
 });
 
 // Seed / migrate the calibrated 0.9 m/s² threshold before the MQTT client can re-sync settings to the node.
-ensureThresholdDefault().finally(() => mqttClient.start({ dbRun, getSettings: getConfigSettings }));
+ensureThresholdDefault().then(sealLegacyCodes).finally(() => mqttClient.start({ dbRun, getSettings: getConfigSettings }));
 
 // ── DPA retention purge: on boot + every 6 h ──
 purgeRetention('startup');

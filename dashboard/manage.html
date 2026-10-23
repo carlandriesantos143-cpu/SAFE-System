@@ -7,6 +7,7 @@
 <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
 <link rel="stylesheet" href="safe.css?v=20261023a"/>
 <script src="vendor/lucide.min.js"></script>
+<script src="vendor/qrcode-generator.js"></script>
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
 .section-title{font-size:11px;color:#64748B;margin-bottom:14px;}
@@ -65,6 +66,29 @@
 .add-note{margin-top:8px;font-size:12px;line-height:16px;color:#64748B;}
 .add-note[hidden],#add-dept-other-wrap[hidden]{display:none;}
 #add-dept-other-wrap{margin-top:8px;}
+/* Occupants table: passcode actions */
+.occ-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.occ-code{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 8px;border:1px solid #CBD5E1;border-radius:8px;background:#FFFFFF;color:#0F172A;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;}
+.occ-code:hover{background:#E2E8F0;}
+.occ-code svg{width:14px;height:14px;}
+.occ-enrolled{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:#047857;white-space:nowrap;}
+.occ-enrolled::before{content:'';width:8px;height:8px;border-radius:50%;background:#059669;}
+.occ-nocode{font-size:12px;color:#64748B;white-space:nowrap;}
+/* Passcode modal */
+.pc-wrap{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;}
+.pc-qr{width:168px;height:168px;padding:8px;border:1px solid #E2E8F0;border-radius:8px;background:#FFFFFF;}
+.pc-qr svg{display:block;width:100%;height:100%;}
+.pc-lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#64748B;}
+.pc-code{margin:4px 0 8px;font-family:var(--mono);font-size:28px;font-weight:700;letter-spacing:.1em;color:#0F172A;}
+.pc-hint{margin-top:8px;font-size:12px;line-height:16px;color:#64748B;}
+.pc-msg{margin-top:16px;padding:8px 16px;border-radius:8px;font-size:13px;line-height:1.5;}
+.pc-msg.err{background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;}
+.pc-msg.ok{background:#ECFDF5;border:1px solid #A7F3D0;color:#047857;}
+.pc-msg[hidden],.pc-confirm[hidden]{display:none;}
+.pc-confirm{margin-top:16px;padding:16px;border:1px solid #FDE68A;border-radius:8px;background:#FFFBEB;font-size:13px;line-height:1.5;color:#92400E;}
+.pc-confirm .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;}
+.pc-confirm .btn,#pc-modal .sx-foot .btn{width:auto;min-height:44px;}
+@media (max-width:520px){ .pc-wrap{grid-template-columns:1fr;justify-items:center;text-align:center;} }
 /* Add Occupant: Regular / Visitor segmented toggle */
 .kind-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 16px;}
 .kind-opt{min-height:44px;padding:0 16px;border:1px solid #CBD5E1;border-radius:8px;background:#FFFFFF;color:#64748B;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;}
@@ -478,6 +502,44 @@
   </form>
 </div>
 
+<!-- Passcode (unclaimed accounts only). The code is fetched on demand (audited) and cleared from the page on close. -->
+<div class="sx-modal" id="pc-modal" aria-hidden="true">
+  <div class="sx-dialog" role="dialog" aria-modal="true" aria-labelledby="pc-title" aria-describedby="pc-sub" style="max-width:520px;">
+    <div class="sx-head">
+      <div>
+        <h2 class="sx-title" id="pc-title">Access Passcode</h2>
+        <p class="sx-sub" id="pc-sub">—</p>
+      </div>
+      <button type="button" class="sx-x" aria-label="Close" data-close>&times;</button>
+    </div>
+    <div class="sx-body">
+      <div class="pc-wrap" id="pc-wrap">
+        <div class="pc-qr" id="pc-qr" role="img" aria-label="QR code that opens SAFE Alert with this code filled in"></div>
+        <div>
+          <div class="pc-lbl">Single-use code</div>
+          <div class="pc-code" id="pc-code" aria-live="polite">····-····</div>
+          <button type="button" class="btn btn-secondary" id="pc-copy" style="width:auto;min-height:44px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy code</button>
+          <div class="pc-hint">The visitor can scan the QR code with their phone camera, or open SAFE Alert and type the code. It works on one phone only.</div>
+        </div>
+      </div>
+      <div class="pc-msg" id="pc-msg" role="alert" hidden></div>
+      <div class="pc-confirm" id="pc-confirm" hidden>
+        <b>Re-issue this code?</b> The current code stops working immediately, including any printed card or QR code that shows it.
+        <div class="acts">
+          <button type="button" class="btn btn-secondary" id="pc-confirm-no">Cancel</button>
+          <button type="button" class="btn btn-danger" id="pc-confirm-yes">Yes, re-issue</button>
+        </div>
+      </div>
+    </div>
+    <div class="sx-foot">
+      <button type="button" class="btn btn-secondary" id="pc-regen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>Re-issue code</button>
+      <button type="button" class="btn btn-primary" data-close>Done</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="vendor/lucide.min.js"></script>
@@ -869,9 +931,10 @@ function renderOccupants(list) {
       <td style="padding:8px 10px;color:#64748B;">${escAttr(o.department || '—')}</td>
       <td style="padding:8px 10px;color:#64748B;">${o.floor ? escAttr(floorLabel(o.floor)) : '—'}</td>
       <td style="padding:8px 10px;">${o.contact_number ? '<a href="tel:'+escAttr(telOf(o.contact_number))+'" style="color:#0F172A;text-decoration:none;font-family:monospace;">'+escAttr(o.contact_number)+'</a>' : '<span style="color:#64748B;">—</span>'}</td>
-      <td style="padding:8px 10px;">
+      <td style="padding:8px 10px;"><div class="occ-acts">
+        ${codeCell(o)}
         <button type="button" class="occ-remove" data-id="${escAttr(o._rawId)}" aria-label="Remove ${escAttr(o.name || o._rawId)}" style="border:none;background:#FEF2F2;color:#DC2626;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>
-      </td>
+      </div></td>
     </tr>
   `).join('');
 
@@ -883,6 +946,68 @@ function renderOccupants(list) {
   document.getElementById('occ-prev')._list = list;
   document.getElementById('occ-next')._list = list;
 }
+
+// ── Passcode column ──
+const ICON_KEY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8"/><path d="m16 7 3 3"/><path d="m18.5 4.5 2 2"/></svg>';
+function codeCell(o) {
+  if (o.code_status === 'enrolled') return '<span class="occ-enrolled" title="The access code was used: this occupant\'s phone is linked">Enrolled / Active</span>';
+  if (o.code_status === 'unclaimed') return `<button type="button" class="occ-code" data-id="${escAttr(o._rawId)}" aria-label="View passcode for ${escAttr(o.name || o._rawId)}">${ICON_KEY}View Passcode</button>`;
+  return `<span class="occ-nocode">${o.auth_method === 'google' ? 'Google sign-in' : 'No code'}</span>`;
+}
+
+// ── Passcode modal (unclaimed accounts) ──
+// GET  /api/manage/occupants/:id/code             (audited on the server; never cached)
+// POST /api/manage/occupants/:id/regenerate-code  (old code revoked, audited)
+let pcId = null, pcCode = null;
+const PC = id => document.getElementById(id);
+function pcRegisterUrl(code) { return `${location.origin}/safe-alert/register.html?code=${encodeURIComponent(code)}`; }
+function pcMsg(text, kind) { const m = PC('pc-msg'); m.textContent = text || ''; m.className = 'pc-msg ' + (kind || 'err'); m.hidden = !text; }
+function pcShowCode(code) {
+  pcCode = code;
+  PC('pc-code').textContent = code || '····-····';
+  PC('pc-copy').disabled = !code;
+  const box = PC('pc-qr');
+  box.innerHTML = '';
+  if (code && window.qrcode) {
+    const q = window.qrcode(0, 'M'); q.addData(pcRegisterUrl(code)); q.make();
+    box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  }
+  PC('pc-wrap').style.opacity = code ? '1' : '.35';
+}
+async function openPasscode(id) {
+  pcId = id; pcShowCode(null); pcMsg(''); PC('pc-confirm').hidden = true; PC('pc-regen').disabled = false;
+  const o = (allOccupants || []).find(x => x._rawId === id) || {};
+  PC('pc-sub').textContent = `${o.name || id} · ${floorLabel(o.floor)} · ${id}`;
+  // initial focus on Done (Copy is disabled until the code has loaded)
+  if (window.safeModal) window.safeModal.open('pc-modal', document.querySelector('#pc-modal .sx-foot [data-close]')); else PC('pc-modal').classList.add('show');
+  PC('pc-code').textContent = 'Loading…';
+  let r = null, d = {};
+  try { r = await fetch(`${API}/manage/occupants/${encodeURIComponent(id)}/code`, { cache: 'no-store' }); d = await r.json(); } catch (e) {}
+  if (pcId !== id) return;                                  // closed or switched meanwhile
+  if (r && r.ok && d.code) return pcShowCode(d.code);
+  pcShowCode(null);
+  if (r && r.status === 409) { PC('pc-regen').disabled = true; loadOccupants({ keepPage: true }); }
+  pcMsg((d && d.message) || 'Could not load the passcode. Check your connection and try again.');
+}
+PC('pc-copy').addEventListener('click', async () => {
+  if (!pcCode) return;
+  try { await navigator.clipboard.writeText(pcCode); showToast('✓ Code copied'); }
+  catch (e) { showToast('Copy not available, write the code down', false); }
+});
+PC('pc-regen').addEventListener('click', () => { PC('pc-confirm').hidden = false; PC('pc-confirm-no').focus(); });
+PC('pc-confirm-no').addEventListener('click', () => { PC('pc-confirm').hidden = true; PC('pc-regen').focus(); });
+PC('pc-confirm-yes').addEventListener('click', async () => {
+  const id = pcId, btn = PC('pc-confirm-yes');
+  btn.disabled = true;
+  let r = null, d = {};
+  try { r = await fetch(`${API}/manage/occupants/${encodeURIComponent(id)}/regenerate-code`, { method: 'POST' }); d = await r.json(); } catch (e) {}
+  btn.disabled = false; PC('pc-confirm').hidden = true;
+  if (pcId !== id) return;
+  if (r && r.ok && d.code) { pcShowCode(d.code); pcMsg('New code issued. The previous code no longer works.', 'ok'); showToast('✓ Code re-issued'); loadOccupants({ keepPage: true }); return; }
+  pcMsg((d && d.message) || 'Could not re-issue the code. Try again.');
+});
+PC('pc-modal').addEventListener('click', e => { if (e.target.closest('[data-close]') && window.safeModal) window.safeModal.close('pc-modal'); });
+PC('pc-modal').addEventListener('sx-close', () => { pcId = null; pcShowCode(null); pcMsg(''); PC('pc-confirm').hidden = true; });   // no code left in the page
 
 function occChangePage(dir) {
   const btn = dir === -1 ? document.getElementById('occ-prev') : document.getElementById('occ-next');
@@ -909,6 +1034,7 @@ async function deleteOccupant(id, btn) {
 }
 document.getElementById('occ-tbody').addEventListener('click', e => {
   const b = e.target.closest('.occ-remove'); if (b) deleteOccupant(b.dataset.id, b);
+  const k = e.target.closest('.occ-code'); if (k) openPasscode(k.dataset.id);
 });
 
 // ── Unaccounted (cross-reference registered vs responded) ────
