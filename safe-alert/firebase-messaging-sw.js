@@ -10,14 +10,14 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging-com
 //   Offline app-shell cache — so SAFE Alert still opens when the
 //   network is down during an earthquake. Bump CACHE to invalidate.
 // ══════════════════════════════════════════
-const CACHE = 'safe-alert-v26';  // v26: modular scripts (js/core/*, js/pages/*) replace safe-alert.js and inline page scripts · v25: versioned floor-plan URLs (?v=25) + legacy-upload filter, contextual install guide on register · v23: blueprint-traced floor plans (sheets 1-5), dual-stairwell guidance, Tamaraw Building assembly area · v22: 09XXXXXXXXX contact numbers, building name from Manage · v21: account-aware profile form (Student ID / Employee ID, role + college locks, empty "Others") · v20: single-use access codes (logout warning, code_already_claimed) · v19: QR from a gallery / Files image in the scanner sheet · v18: ?code= links, in-app QR scanner, Visitor Pass ID label · v17: code-only visitor sign-in (code + consent; survey cards ask role/department/floor once) · v16: 4-tier plain-language shake scale (Minor/Moderate/Strong/Severe, 0.90 m/s² threshold) · v15: occupant UX overhaul (no History tab / sensor telemetry, Exit Map in bottom nav, action-only alert screen) · v14: self-erasure moved to Edit Profile · v13: verified sign-in (Google SSO / access codes), avatar menu, dark-mode form contrast · v12: floor-plan network-first + cache-busting, light UI, favicons · v11: precache default SVG floor plans · v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
+const CACHE = 'safe-alert-v27';  // v27: Duck/Cover/Hold images resized to 96x96 and moved to assets/images/, retired history.html removed, favicon-16x16 precached · v26: modular scripts (js/core/*, js/pages/*) replace safe-alert.js and inline page scripts · v25: versioned floor-plan URLs (?v=25) + legacy-upload filter, contextual install guide on register · v23: blueprint-traced floor plans (sheets 1-5), dual-stairwell guidance, Tamaraw Building assembly area · v22: 09XXXXXXXXX contact numbers, building name from Manage · v21: account-aware profile form (Student ID / Employee ID, role + college locks, empty "Others") · v20: single-use access codes (logout warning, code_already_claimed) · v19: QR from a gallery / Files image in the scanner sheet · v18: ?code= links, in-app QR scanner, Visitor Pass ID label · v17: code-only visitor sign-in (code + consent; survey cards ask role/department/floor once) · v16: 4-tier plain-language shake scale (Minor/Moderate/Strong/Severe, 0.90 m/s² threshold) · v15: occupant UX overhaul (no History tab / sensor telemetry, Exit Map in bottom nav, action-only alert screen) · v14: self-erasure moved to Edit Profile · v13: verified sign-in (Google SSO / access codes), avatar menu, dark-mode form contrast · v12: floor-plan network-first + cache-busting, light UI, favicons · v11: precache default SVG floor plans · v10: reuse open window on notification tap · v9: audit 3 labels / no cached live status
 // Must match FLOORPLAN_VER in js/pages/exit.js: the page requests these exact versioned URLs.
 const FLOORPLAN_VER = 25;
 const FLOORPLANS = ['floor-ground', 'floor-2', 'floor-3', 'floor-4', 'floor-5']
   .map(f => `/safe-alert/assets/floorplans/${f}.svg?v=${FLOORPLAN_VER}`);
 const SHELL = [
   '/safe-alert/index.html', '/safe-alert/home.html', '/safe-alert/register.html',
-  '/safe-alert/iamsafe.html', '/safe-alert/emergency.html', '/safe-alert/history.html',
+  '/safe-alert/iamsafe.html', '/safe-alert/emergency.html',
   '/safe-alert/exit.html', '/safe-alert/alert.html', '/safe-alert/drill.html', '/safe-alert/allclear.html',
   '/safe-alert/safe-alert.css', '/safe-alert/manifest.json',
   // Shared runtime (load order as in the pages) and per-page scripts: all needed offline
@@ -41,11 +41,11 @@ const SHELL = [
   '/safe-alert/js/pages/register/register-submit.js',
   '/safe-alert/js/pages/register/register-validation.js',
   '/safe-alert/icon-192.png', '/safe-alert/icon-512.png',
-  '/safe-alert/duck.png', '/safe-alert/cover.png', '/safe-alert/hold.png',
+  '/safe-alert/assets/images/duck.png', '/safe-alert/assets/images/cover.png', '/safe-alert/assets/images/hold.png',
   '/safe-alert/vendor/lucide.min.js',   // icons served locally — no CDN needed on defense day / offline
   // Default evacuation floor plans — must be on the phone BEFORE the quake (offline fallback in exit.html)
   ...FLOORPLANS,
-  '/safe-alert/assets/favicon.ico', '/safe-alert/assets/favicon-32x32.png', '/safe-alert/assets/apple-touch-icon.png',
+  '/safe-alert/assets/favicon.ico', '/safe-alert/assets/favicon-16x16.png', '/safe-alert/assets/favicon-32x32.png', '/safe-alert/assets/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', e => {
