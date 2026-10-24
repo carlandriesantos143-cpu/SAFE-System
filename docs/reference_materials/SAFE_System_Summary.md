@@ -87,6 +87,11 @@ Two main files:
   **~40 REST endpoints** (`/api/overview`, `/api/events`, `/api/pwa/*`, `/api/manage/*`,
   `/api/cmd/*`, `/api/fcm/*`, `/api/auth/*`, `/api/audit-log`, `/api/admin/purge`). Auth is
   session-based for admins (`x-safe-token`) and device-token-based for occupants (`x-device-token`).
+- **Entry routes (PWA-first, Oct 2026).** `https://safe-system.site/` answers `302 → /safe-alert/`, so
+  occupants who type the bare domain land on the SAFE Alert app. Staff use `/admin` (also `/admin/` and
+  `/dashboard`), which answers `302 → /dashboard/`; the dashboard is served under `/dashboard/*`. The older
+  root paths (`/index.html`, `/login.html`, `/manage.html`, `/css/*`, `/js/*`) still serve the dashboard so
+  existing bookmarks keep working. Redirects carry `Cache-Control: no-store`; `/api/*` is unchanged.
 - **`server/mqtt-client.js`** — native MQTT ingest (this replaced Node-RED). Subscribes to the
   broker, parses sensor/event/mode/diagnostics, writes to SQLite, and triggers FCM.
   **60 s cooldown** for earthquake pushes (every event is still logged); **edge-triggered** for

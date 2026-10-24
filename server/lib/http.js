@@ -62,6 +62,7 @@ function serveFile(res, fp) {
     '.png':'image/png',
     '.svg':'image/svg+xml',
     '.json':'application/json',
+    '.ico':'image/x-icon',
   }[ext] || 'text/plain';
   // Cache policy: never let Cloudflare or the browser pin a stale service worker,
   // HTML, JS or CSS — always revalidate so code updates take effect immediately.
@@ -96,4 +97,17 @@ async function readJson(req) {
   try { const o = JSON.parse(raw); return (o && typeof o === 'object') ? o : null; } catch { return null; }
 }
 
-module.exports = { json, serveStatic, serveFile, readBody, readJson };
+/**
+ * Sends a temporary redirect (302 Found) to another path on this server.
+ * `Cache-Control: no-store` keeps browsers and Cloudflare from pinning the redirect, so an entry route
+ * can be changed later without users holding an old cached redirect.
+ * @param {import('http').ServerResponse} res
+ * @param {string} location Absolute path, e.g. "/safe-alert/".
+ * @returns {void}
+ */
+function redirect(res, location) {
+  res.writeHead(302, { 'Location': location, 'Cache-Control': 'no-store', 'Content-Type': 'text/plain' });
+  res.end('Found. Redirecting to ' + location);
+}
+
+module.exports = { json, serveStatic, serveFile, readBody, readJson, redirect };

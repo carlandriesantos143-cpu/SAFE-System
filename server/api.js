@@ -1,6 +1,6 @@
 // SAFE System — API Server v1.4
 // Run: node api.js
-// Dashboard: http://localhost:8080
+// Occupant PWA: http://localhost:8080/  (redirects to /safe-alert/) · Admin dashboard: http://localhost:8080/admin
 
 /**
  * @file server/api.js
@@ -8,6 +8,12 @@
  *
  * Request flow for /api/*:  middleware/gate.js (session + role)  →  lib/router.js  →  routes/*.routes.js
  * Everything else is served from dashboard/ or safe-alert/ by lib/http.js (path-traversal guarded).
+ *
+ * Entry routes (PWA-first):
+ *   /                          302 → /safe-alert/   (occupants: the earthquake app is the front door)
+ *   /admin, /admin/, /dashboard  302 → /dashboard/    (security guards, Safety Officers, IT)
+ *   /dashboard/*               the admin dashboard (dashboard/ folder)
+ *   /index.html, /login.html, /manage.html, /css/*, /js/* …  still served from dashboard/ (older bookmarks)
  *
  * Folder map:
  *   config/      env.js (paths, ports, secrets), db.js (SQLite), fcm.js (push)
@@ -22,7 +28,7 @@ const path = require('path');
 const { PORT, DASH_DIR, PWA_DIR } = require('./config/env');   // must load first: sets SAFE_INTERNAL_KEY
 const mqttClient = require('./mqtt-client');
 const { dbRun } = require('./config/db');
-const { serveStatic, serveFile } = require('./lib/http');
+const { serveStatic, serveFile, redirect } = require('./lib/http');
 const { matchRoute } = require('./lib/router');
 const { gate } = require('./middleware/gate');
 const { notFound, serverError } = require('./middleware/error-handler');
@@ -63,6 +69,10 @@ http.createServer(async (req, res) => {
     return api(req, res, route).catch(e => serverError(res, e));
   }
 
+  // ── Entry routes: occupants land on the PWA; staff use /admin ──
+  if (route === '/') return redirect(res, '/safe-alert/');
+  if (route === '/admin' || route === '/admin/' || route === '/dashboard') return redirect(res, '/dashboard/');
+
   if (route === '/firebase-messaging-sw.js') {
     serveFile(res, path.join(PWA_DIR, 'firebase-messaging-sw.js'));
   } else if (route === '/manifest.json') {
@@ -74,6 +84,9 @@ http.createServer(async (req, res) => {
   } else if (route.startsWith('/safe-alert/')) {
     const sub = route.replace('/safe-alert/', '') || 'index.html';
     serveStatic(res, PWA_DIR, sub);
+  } else if (route.startsWith('/dashboard/')) {
+    const sub = route.replace('/dashboard/', '') || 'index.html';
+    serveStatic(res, DASH_DIR, sub);
   } else {
     serveStatic(res, DASH_DIR, (route === '/' || route === '/index.html') ? 'index.html' : route.slice(1));
   }
@@ -83,9 +96,9 @@ http.createServer(async (req, res) => {
 ╔══════════════════════════════════════════╗
 ║   SAFE System — Dashboard API v1.4       ║
 ╠══════════════════════════════════════════╣
-║  Dashboard  → http://localhost:${PORT}       ║
+║  Dashboard  → http://localhost:${PORT}/admin  ║
 ║  API        → http://localhost:${PORT}/api/  ║
-║  PWA        → http://localhost:${PORT}/safe-alert/ ║
+║  PWA        → http://localhost:${PORT}/  (→ /safe-alert/) ║
 ║  MQTT cmds  → HiveMQ Cloud               ║
 ╚══════════════════════════════════════════╝`);
 });
