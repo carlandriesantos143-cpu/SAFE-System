@@ -1,0 +1,40 @@
+/* dashboard/css/mobile.css · Mobile layout guards (Settings, Reports, shell pages).
+   Part 5 of 6 (formerly safe.css lines 632-670). Every page loads the six files in this order, so the cascade is unchanged. */
+/* ==========================================================================
+   Mobile layout guards (Settings, Reports and every shell page)
+   Root cause fixed here: a grid column of "1fr" cannot shrink below its widest
+   content (two-column network tiles, long config values), so on phones the page
+   grew wider than the screen. The browser then zoomed the whole page out: cards
+   looked flush with the screen edge and the sidebar no longer fit the screen.
+   ========================================================================== */
+.two-col>*,.three-col>*,.g12>*{min-width:0;}
+.app-main{min-width:0;overflow-x:clip;}               /* last-resort guard; clip keeps the sticky header working */
+@media (max-width:768px){
+  /* 16px safe area on both sides of the content (8-pt grid) */
+  .app-main>main.app-page{padding:16px;}
+  .app-main>main.app-page .card{padding:16px;}
+  /* form controls never exceed their card */
+  .app-main input:not([type=checkbox]):not([type=radio]),
+  .app-main select,.app-main textarea{max-width:100%;}
+  .app-main .field input:not([type=checkbox]):not([type=radio]),
+  .app-main .field select,.app-main .field textarea{width:100%;}
+  /* Settings → Network settings tiles and Saved configuration rows stack / wrap */
+  .net-grid{grid-template-columns:minmax(0,1fr) !important;}
+  .net-item .v{overflow-wrap:anywhere;}
+  .config-row{gap:16px;}
+  .config-row .config-key{flex:none;}
+  .config-row .config-val{min-width:0;text-align:right;overflow-wrap:anywhere;}
+  /* Settings → User Management: the accounts table fits the card instead of scrolling sideways
+     (the generic mobile table rule makes tables scroll; here badges wrap and Edit/Delete stack) */
+  #um-card table{display:table;width:100%;white-space:normal;}
+  #um-card td{vertical-align:middle;}
+  #um-card td:first-child{overflow-wrap:anywhere;}
+  #um-card .badge{white-space:normal;line-height:16px;padding:4px 8px;}
+  #um-card .um-actions{flex-direction:column;align-items:stretch;}
+  .btn.um-act{height:40px;}
+  /* Drawer footer: room for the drop-up account menu; the menu scrolls if the screen is very short */
+  .sb-foot{padding:16px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));}
+  .profile-card{min-height:56px;}
+  .profile-pop{left:16px;right:16px;max-height:calc(100% - 16px);max-height:min(360px,calc(100dvh - 120px));overflow-y:auto;z-index:140;}
+  .pp-item{min-height:44px;}
+}

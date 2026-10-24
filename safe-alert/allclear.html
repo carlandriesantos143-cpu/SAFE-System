@@ -56,40 +56,16 @@ body{background:var(--green);min-height:100vh;}
 
 </div>
 
-<script src="safe-alert.js"></script>
-<script>
-Nav.requireProfile();
-
-// Clock
-setInterval(() => {
-  const el = document.getElementById('time');
-  if (el) el.textContent = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
-}, 1000);
-
-// Vibrate — calm pattern for all clear
-vibrate([100, 50, 100, 50, 100]);
-
-// Load last event data
-async function loadData() {
-  const data = await API.get('/overview');
-  if (!data) return;
-
-  const lastEv = data.alert?.last_event;
-  if (lastEv) {
-    // Occupants see when it was cleared, not sensor readings (those stay on the admin dashboard)
-    document.getElementById('clear-time').textContent     = formatTs(lastEv.timestamp);
-  }
-}
-
-loadData();
-
-function dismiss() {
-  // Mark all clear as seen in localStorage
-  localStorage.setItem('safe_allclear_seen', Date.now());
-  Nav.go('home');
-}
-
-lucide.createIcons();
-</script>
+<script src="js/core/config.js"></script>
+<script src="js/core/theme.js"></script>
+<script src="js/core/storage.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/ui.js"></script>
+<script src="js/core/account.js"></script>
+<script src="js/core/push.js"></script>
+<script src="js/core/responses.js"></script>
+<script src="js/core/install-banner.js"></script>
+<script src="js/core/status.js"></script>
+<script src="js/pages/allclear.js"></script>
 </body>
 </html>

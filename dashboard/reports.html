@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <title>SAFE System — Reports</title>
     <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
-    <link rel="stylesheet" href="safe.css?v=20261023a" />
+    <link rel="stylesheet" href="css/base.css?v=20261025a" />
+    <link rel="stylesheet" href="css/components.css?v=20261025a" />
+    <link rel="stylesheet" href="css/app-shell.css?v=20261025a" />
+    <link rel="stylesheet" href="css/shell-shared.css?v=20261025a" />
+    <link rel="stylesheet" href="css/mobile.css?v=20261025a" />
+    <link rel="stylesheet" href="css/roles-tabs.css?v=20261025a" />
     <script src="vendor/chart.umd.min.js"></script>
     <script src="vendor/jspdf.umd.min.js"></script>
     <script src="vendor/jspdf.plugin.autotable.min.js"></script>
@@ -80,39 +85,13 @@
   <style>
 </style>
     <script src="safe-guard.js?v=20261021b"></script>
-    <script src="safe-shell.js?v=20261021b" defer></script>
+    <script src="js/shell/shell-core.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-profile.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-status.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-help-alerts.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-init.js?v=20261025a" defer></script>
     <script src="safe-levels.js?v=20261021b"></script>
-    <script>
-      /* Shake-level failsafe (cache-mismatch guard). If a browser or CDN still holds an older
-         safe-levels.js, replace it with the current scale so a label never reads "undefined" or an
-         old name, and no table, legend or chart loop can stop on a TypeError. A current
-         safe-levels.js (SAFE_LEVELS_VERSION 2) is left untouched. */
-      (function () {
-        var W = window;
-        if (W.SAFE_LEVELS_VERSION >= 2) return;
-        // Older copy detected: install the current 4-tier scale (same values as safe-levels.js; keep in sync).
-        var CUTS = { moderate: 0.90, strong: 2.50, severe: 4.50 };
-        var B = [
-          { key: 'minor',    nm: 'Minor Shake',    short: 'Minor',    cls: 'shk-minor',    color: '#475569' },
-          { key: 'moderate', nm: 'Moderate Shake', short: 'Moderate', cls: 'shk-moderate', color: '#B45309' },
-          { key: 'strong',   nm: 'Strong Shake',   short: 'Strong',   cls: 'shk-strong',   color: '#C2410C' },
-          { key: 'severe',   nm: 'Severe Shake',   short: 'Severe',   cls: 'shk-severe',   color: '#B91C1C' }
-        ];
-        B.forEach(function (b) { b.name = b.label = b.nm; b.rn = b.code = ''; });
-        W.SAFE_LEVEL_CUTS = CUTS; W.SAFE_LEVEL_BUCKETS = B;
-        W.safeLevel = function (p) {
-          p = Math.abs(+p); if (!isFinite(p)) p = 0;
-          return p < CUTS.moderate ? B[0] : p <= CUTS.strong ? B[1] : p <= CUTS.severe ? B[2] : B[3];
-        };
-        W.safeLevelText = function (p) { return W.safeLevel(p).nm; };
-        W.safeLevelShort = function (p) { return W.safeLevel(p).short; };
-        W.safeLevelBadge = function (p) { var l = W.safeLevel(p); return '<span class="intensity ' + l.cls + '">' + l.nm + '</span>'; };
-        W.SAFE_LEVEL_RANGE_TEXT = 'Minor < 0.90 · Moderate 0.90–2.50 · Strong 2.51–4.50 · Severe ≥ 4.51 m/s²';
-        W.SAFE_LEVEL_NOTE = 'Shake level is sensor-relative (peak deviation of one ADXL345 at Saint Benedict Hall from its calibrated baseline): ' +
-          W.SAFE_LEVEL_RANGE_TEXT + '. Not a PHIVOLCS Intensity (PEIS) or magnitude.';
-        W.SAFE_LEVELS_VERSION = 2;
-      })();
-    </script>
+    <script src="js/shared/levels-failsafe.js?v=20261025a"></script>
     <style>
 /* Enterprise Light page overrides */
 .radio-row{display:inline-flex;gap:4px;padding:4px;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;}
@@ -173,7 +152,7 @@
     </aside>
     <div class="sb-scrim" id="sb-scrim" aria-hidden="true"></div>
     <div class="app-main">
-      <!-- ── SAFE shell: 56px status header (fed by safe-shell.js) ── -->
+      <!-- ── SAFE shell: 56px status header (fed by js/shell/shell-status.js) ── -->
       <header class="app-header">
         <div class="ah-left">
           <button class="icon-btn ah-menu" id="sb-toggle" type="button" aria-label="Open menu" aria-controls="app-sidebar" aria-expanded="false">
@@ -268,354 +247,9 @@
       </div>
     </main>
     </div><!-- /.app-main -->
-    <script>
-
-(function(){
-  var t = sessionStorage.getItem('safe_token');
-  if(!t) window.location.href = 'login.html';
-})();
-// Patch fetch to always send token
-(function(){
-  var _f = window.fetch.bind(window);
-  window.fetch = function(url,opts){
-    opts = opts||{};
-    opts.headers = opts.headers||{};
-    opts.headers['x-safe-token'] = sessionStorage.getItem('safe_token')||'';
-    return _f(url,opts);
-  };
-})();
-function doLogout(){
-  sessionStorage.removeItem('safe_token');
-  sessionStorage.removeItem('safe_user');
-  window.location.href = 'login.html';
-}
-
-      const API = window.location.hostname === 'localhost'
-        ? 'http://localhost:8080/api'
-        : `https://${window.location.hostname}/api`;
-
-      // Auth check
-      // Attach token to all fetch calls
-      const _fetch = window.fetch.bind(window);
-      window.fetch = function(url, opts) {
-        opts = opts || {};
-        opts.headers = opts.headers || {};
-        opts.headers['x-safe-token'] = sessionStorage.getItem('safe_token') || '';
-        return _fetch(url, opts);
-      };
-
-      let fmt = 'pdf';
-      let allEvents = [];
-      let barChart;
-
-      const today = new Date().toISOString().split('T')[0];
-      const firstDay = today.slice(0, 8) + '01';
-      document.getElementById('rpt-from').value = firstDay;
-      document.getElementById('rpt-to').value = today;
-
-      function setFmt(f) {
-        fmt = f;
-        document.getElementById('fmt-pdf').className = 'radio-btn' + (f === 'pdf' ? ' active' : '');
-        document.getElementById('fmt-csv').className = 'radio-btn' + (f === 'csv' ? ' active' : '');
-        document.getElementById('fmt-pdf').textContent = (f === 'pdf' ? '●' : '○') + ' PDF report';
-        document.getElementById('fmt-csv').textContent = (f === 'csv' ? '●' : '○') + ' CSV data';
-      }
-
-      function initBarChart(counts) {
-        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        document.getElementById('bar-placeholder').style.display = 'none';
-        document.getElementById('bar-chart').style.display = 'block';
-        if (barChart) { barChart.data.datasets[0].data = counts; barChart.update(); return; }
-        barChart = new Chart(document.getElementById('bar-chart').getContext('2d'), {
-          type: 'bar',
-          data: {
-            labels: months,
-            datasets: [{ data: counts, backgroundColor: "#0284C7", borderRadius: 4, borderSkipped: false }],
-          },
-          options: {
-            responsive: true, maintainAspectRatio: true,
-            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `${ctx.parsed.y} events` } } },
-            scales: {
-              x: { grid: { display: false }, ticks: { color: '#64748B', font: { size: 11 } } },
-              y: { grid: { color: '#E2E8F0' }, ticks: { color: '#64748B', font: { size: 11 }, stepSize: 1 }, min: 0 },
-            },
-          },
-        });
-      }
-
-      /* Shake-level distribution (sensor-relative Minor / Moderate / Strong / Severe from safe-levels.js; moved from the Overview). */
-      let levelDonut = null;
-      // Legend / chart label for a level: never "undefined", even with an older cached safe-levels.js
-      const shortOf = b => (b && (b.short || String(b.nm || b.label || b.name || 'Minor Shake').replace(/\s*Shake$/i, ''))) || 'Minor';
-      function renderLevelDonut(events) {
-        const B = window.SAFE_LEVEL_BUCKETS || [];
-        const peakOf = e => Math.max(Math.abs(+e.peak_x||0), Math.abs(+e.peak_y||0), Math.abs(+e.peak_z||0));
-        const counts = {}; B.forEach(b => counts[b.key] = 0);
-        events.forEach(e => { const it = window.safeLevel(peakOf(e)); if (it) counts[it.key] = (counts[it.key]||0) + 1; });
-        const active = B.filter(b => counts[b.key] > 0), total = events.length;
-        const empty = document.getElementById('donut-empty'), block = document.getElementById('donut-block');
-        document.getElementById('level-note').textContent = window.SAFE_LEVEL_NOTE || '';
-        if (!total || !active.length || !window.Chart) { empty.style.display = 'block'; block.style.display = 'none'; return; }
-        empty.style.display = 'none'; block.style.display = 'block';
-        document.getElementById('donut-total').textContent = total;
-        const data = active.map(b => counts[b.key]), colors = active.map(b => b.color);
-        if (!levelDonut) {
-          levelDonut = new Chart(document.getElementById('donut-chart').getContext('2d'), {
-            type: 'doughnut',
-            data: { labels: active.map(shortOf), datasets: [{ data, backgroundColor: colors, borderColor: '#FFFFFF', borderWidth: 2, hoverOffset: 4 }] },
-            options: { cutout: '70%', animation: { duration: 400 }, plugins: { legend: { display: false },
-              tooltip: { backgroundColor: '#0F172A', cornerRadius: 8, padding: 8,
-                callbacks: { label: i => ` ${i.label}: ${i.parsed} (${((i.parsed / total) * 100).toFixed(0)}%)` } } } }
-          });
-        } else {
-          levelDonut.data.labels = active.map(shortOf);
-          levelDonut.data.datasets[0].data = data; levelDonut.data.datasets[0].backgroundColor = colors; levelDonut.update();
-        }
-        document.getElementById('donut-legend').innerHTML = active.map(b => `
-          <div class="row">
-            <span class="legend-swatch" style="background:${b.color}"></span>
-            <span class="nm">${shortOf(b)}</span>
-            <span class="ct">${counts[b.key]}</span>
-            <span class="pc">${((counts[b.key] / total) * 100).toFixed(0)}%</span>
-          </div>`).join('');
-      }
-
-      // Audit 3: same sensor-relative scale as Overview/Events (safe-levels.js). Never "PHIVOLCS".
-      const levelText = p => { try { return window.safeLevelText(p) || 'Minor Shake'; } catch (e) { return 'Minor Shake'; } };
-
-      async function generateReport() {
-        const from = document.getElementById('rpt-from').value;
-        const to   = document.getElementById('rpt-to').value;
-        const filtered = allEvents.filter(e => e.timestamp >= from && e.timestamp <= to + ' 99');
-
-        // ── CSV ───────────────────────────────────────────────────────────
-        if (fmt === 'csv') {
-          if (!filtered.length) { alert('No events in selected range.'); return; }
-
-          // Sort by timestamp ascending
-          const sorted = [...filtered].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
-
-          const rows = [[
-            'No.',
-            'Timestamp',
-            'Peak X (m/s²)',
-            'Peak Y (m/s²)',
-            'Peak Z (m/s²)',
-            'Peak Combined (m/s²)',
-            'Alarm on (s)',
-            'Shake level (sensor-relative; not PHIVOLCS PEIS)',
-          ]];
-
-          sorted.forEach((e, i) => {
-            const px = parseFloat(e.peak_x) || 0;
-            const py = parseFloat(e.peak_y) || 0;
-            const pz = parseFloat(e.peak_z) || 0;
-            const combined = Math.max(Math.abs(px), Math.abs(py), Math.abs(pz));
-            rows.push([
-              i + 1,
-              e.timestamp,
-              px.toFixed(3),
-              py.toFixed(3),
-              pz.toFixed(3),
-              combined.toFixed(3),
-              e.duration_s != null ? parseFloat(e.duration_s).toFixed(1) : '',
-              levelText(combined),
-            ]);
-          });
-
-          const a = document.createElement('a');
-          a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(rows.map(r => r.join(',')).join('\n'));
-          a.download = `SAFE_report_${from}_to_${to}.csv`;
-          a.click();
-          return;
-        }
-
-        // ── PDF ───────────────────────────────────────────────────────────
-        if (fmt === 'pdf') {
-          const { jsPDF } = window.jspdf;
-          const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-          const W = 210;
-          const purple      = [38, 33, 92];
-          const lightPurple = [238, 237, 254];
-          const gray        = [107, 107, 102];
-
-          const peak = filtered.length
-            ? Math.max(...filtered.map(e => Math.max(Math.abs(e.peak_x || 0), Math.abs(e.peak_y || 0), Math.abs(e.peak_z || 0))))
-            : 0;
-          const timed  = filtered.filter(e => e.duration_s != null);   // events with a measured duration
-          const avgDur = timed.length
-            ? (timed.reduce((s, e) => s + (+e.duration_s), 0) / timed.length).toFixed(1)
-            : '—';
-          const cfgNow    = await fetch(`${API}/settings`).then(r => r.json()).catch(() => ({}));
-          // Safety Officer reports name the building, not the device (node ID is Super Admin detail)
-          const nodeLabel = (window.SAFE_IS_SA !== false) ? (cfgNow.node_id || '—') : 'Saint Benedict Hall';
-
-          // Header bar
-          doc.setFillColor(...purple);
-          doc.rect(0, 0, W, 28, 'F');
-          doc.setTextColor(255, 255, 255);
-          doc.setFontSize(16); doc.setFont('helvetica', 'bold');
-          doc.text('SAFE System', 14, 11);
-          doc.setFontSize(9); doc.setFont('helvetica', 'normal');
-          doc.text('Smart Earthquake Response System', 14, 17);
-          doc.setFontSize(8);
-          doc.text('Alarm Activity Report (single-sensor prototype)', 14, 23);
-          doc.text(nodeLabel, W - 14, 15, { align: 'right' });
-          doc.text(`Generated: ${new Date().toLocaleString()}`, W - 14, 21, { align: 'right' });
-
-          // Period bar
-          doc.setFillColor(...lightPurple);
-          doc.rect(0, 28, W, 10, 'F');
-          doc.setTextColor(...purple);
-          doc.setFontSize(9); doc.setFont('helvetica', 'bold');
-          doc.text('Report Period:', 14, 34.5);
-          doc.setFont('helvetica', 'normal');
-          doc.text(`${from}  to  ${to}`, 46, 34.5);
-
-          // Stat boxes
-          let y = 46;
-          const stats = [
-            { label: 'Alarm Events',        value: String(filtered.length) },
-            { label: 'Highest Peak (sensor)', value: peak ? peak.toFixed(2) + ' m/s^2' : '—' },
-            { label: 'Shake Level (sensor)', value: filtered.length ? levelText(peak) : '—' },
-            { label: 'Avg Alarm-On Time',   value: filtered.length ? avgDur + ' s' : '—' },
-          ];
-          const boxW = (W - 28 - 12) / 4;
-          stats.forEach((s, i) => {
-            const x = 14 + i * (boxW + 4);
-            doc.setFillColor(246, 245, 241);
-            doc.roundedRect(x, y, boxW, 18, 2, 2, 'F');
-            doc.setTextColor(...gray);
-            doc.setFontSize(7); doc.setFont('helvetica', 'normal');
-            doc.text(s.label, x + boxW / 2, y + 6, { align: 'center' });
-            doc.setTextColor(...purple);
-            doc.setFontSize(10); doc.setFont('helvetica', 'bold');
-            doc.text(s.value, x + boxW / 2, y + 13, { align: 'center' });
-          });
-          y += 24;
-          // Scope disclaimer — what these numbers are (and are not)
-          doc.setTextColor(...gray);
-          doc.setFontSize(7); doc.setFont('helvetica', 'italic');
-          doc.text(doc.splitTextToSize(
-            'Values are peak per-axis acceleration deviations (m/s^2) from one ADXL345 MEMS sensor at Saint Benedict Hall, ' +
-            'relative to its calibrated baseline. Shake levels (' + window.SAFE_LEVEL_RANGE_TEXT.replace(/ · /g, ', ').replace(/–/g, '-').replace('≥', '>=').replace('m/s²', 'm/s^2') + ') are sensor-relative only and are ' +
-            'NOT PHIVOLCS Earthquake Intensity (PEIS) or magnitude. "Alarm on" is how long the siren ran, not the earthquake duration. ' +
-            'Log includes test triggers made during development.', W - 28), 14, y);
-          y += 14;
-          // Events table
-          if (document.getElementById('chk-events').checked) {
-            doc.setTextColor(...purple);
-            doc.setFontSize(10); doc.setFont('helvetica', 'bold');
-            doc.text('Alarm Events', 14, y);
-            y += 4;
-            if (!filtered.length) {
-              doc.setFont('helvetica', 'italic');
-              doc.setFontSize(9); doc.setTextColor(...gray);
-              doc.text('No events recorded in this period.', 14, y + 6);
-              y += 14;
-            } else {
-              doc.autoTable({
-                startY: y,
-                margin: { left: 14, right: 14 },
-                head: [['Event #','Timestamp','Peak X (m/s^2)','Peak Y (m/s^2)','Peak Z (m/s^2)','Alarm on (s)','Level']],
-                body: filtered.map(e => [
-                  `#${e.id || e.event_num}`,
-                  e.timestamp,
-                  Math.abs(e.peak_x || 0).toFixed(2),
-                  Math.abs(e.peak_y || 0).toFixed(2),
-                  Math.abs(e.peak_z || 0).toFixed(2),
-                  e.duration_s != null ? (+e.duration_s).toFixed(1) : '—',
-                  levelText(Math.max(Math.abs(e.peak_x || 0), Math.abs(e.peak_y || 0), Math.abs(e.peak_z || 0))),
-                ]),
-                headStyles: { fillColor: purple, textColor: [255,255,255], fontSize: 8, fontStyle: 'bold' },
-                bodyStyles: { fontSize: 8, textColor: [26,26,26] },
-                alternateRowStyles: { fillColor: [246,245,241] },
-                columnStyles: { 0: { cellWidth: 18 }, 1: { cellWidth: 44 } },
-              });
-              y = doc.lastAutoTable.finalY + 8;
-            }
-          }
-
-          // Settings snapshot
-          if (document.getElementById('chk-snap').checked) {
-            try {
-              const settings = await fetch(`${API}/settings`).then(r => r.json());
-              doc.setTextColor(...purple);
-              doc.setFontSize(10); doc.setFont('helvetica', 'bold');
-              doc.text('System Settings Snapshot', 14, y);
-              y += 4;
-              doc.autoTable({
-                startY: y,
-                margin: { left: 14, right: 14 },
-                head: [['Parameter', 'Value']],
-                body: [
-                  ['Alarm trigger threshold', settings.threshold ? settings.threshold + ' m/s^2 (per-axis deviation)' : '—'],
-                  ['Sustained shaking required', settings.sustained_shake ? settings.sustained_shake + ' s' : '—'],
-                  ['Siren hold after shaking', settings.alert_duration ? settings.alert_duration + ' s' : '5 s (firmware default)'],
-                  ['Node ID',             settings.node_id || '—'],
-                  ['Sensor',              'ADXL345, ±2 g, 100 Hz, 3.9 mg/LSB'],
-                  ['MQTT Broker',         'HiveMQ Cloud · 8883 (MQTTS/TLS)'],
-                ],
-                headStyles: { fillColor: purple, textColor: [255,255,255], fontSize: 8, fontStyle: 'bold' },
-                bodyStyles: { fontSize: 8, textColor: [26,26,26] },
-                alternateRowStyles: { fillColor: [246,245,241] },
-                columnStyles: { 0: { cellWidth: 60, fontStyle: 'bold' } },
-              });
-            } catch(e) { /* skip if unavailable */ }
-          }
-
-          // Footer
-          const pageCount = doc.internal.getNumberOfPages();
-          for (let i = 1; i <= pageCount; i++) {
-            doc.setPage(i);
-            doc.setFillColor(246, 245, 241);
-            doc.rect(0, 285, W, 12, 'F');
-            doc.setTextColor(...gray);
-            doc.setFontSize(7); doc.setFont('helvetica', 'normal');
-            doc.text('SAFE System — Confidential · For internal use only', 14, 291);
-            doc.text(`Page ${i} of ${pageCount}`, W - 14, 291, { align: 'right' });
-          }
-
-          doc.save(`SAFE_report_${from}_to_${to}.pdf`);
-
-          // Update preview
-          document.getElementById('preview').style.display = 'block';
-          document.getElementById('preview-sub').textContent =
-            `${from} – ${to} · ${nodeLabel} · ${filtered.length} events · Peak ${peak.toFixed(2)} m/s²`;
-          document.getElementById('preview-note').textContent = filtered.length
-            ? `Highest sensor-relative level: ${levelText(peak)} (not PHIVOLCS PEIS).`
-            : 'No events in this period.';
-
-          // Add to previous reports table
-          const tbody = document.getElementById('prev-tbody');
-          const noRow = tbody.querySelector('td[colspan]');
-          if (noRow) noRow.parentElement.remove();
-          const tr = document.createElement('tr');
-          tr.innerHTML = `<td>${new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td>
-            <td>${from.slice(5)} – ${to.slice(5)}</td><td>${filtered.length}</td>`;
-          tbody.prepend(tr);
-          return;
-        }
-      }
-
-      async function load() {
-        try {
-          allEvents = await fetch(`${API}/events`).then(r => r.json());
-          if (allEvents.length) {
-            // current year only — otherwise Jan 2026 and Jan 2027 would stack in one bar
-            const yr = new Date().getFullYear();
-            document.getElementById('bar-year').textContent = yr;
-            const counts = new Array(12).fill(0);
-            allEvents.forEach(e => {
-              const d = new Date((e.timestamp || '').replace(' ', 'T'));
-              if (!isNaN(d) && d.getFullYear() === yr) counts[d.getMonth()]++;
-            });
-            initBarChart(counts);
-          }
-          try { renderLevelDonut(Array.isArray(allEvents) ? allEvents : []); } catch (e) { console.warn('[reports] level chart:', e.message); }
-        } catch(e) { console.warn('API:', e.message); }
-      }
-      load();
-    </script>
+    <script src="js/shared/page-auth.js?v=20261025a"></script>
+    <script src="js/pages/reports/reports-charts.js?v=20261025a"></script>
+    <script src="js/pages/reports/reports-export.js?v=20261025a"></script>
+    <script src="js/pages/reports/reports-init.js?v=20261025a"></script>
   </body>
 </html>

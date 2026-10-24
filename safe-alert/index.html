@@ -29,17 +29,16 @@ body{display:flex;align-items:center;justify-content:center;min-height:100vh;min
   </div>
 </main>
 
-<script src="safe-alert.js"></script>
-<script>
-window.addEventListener('load', () => {
-  setTimeout(() => {
-    if (!Profile.exists()) {
-      window.location.href = 'register.html';
-    } else {
-      window.location.href = 'home.html';
-    }
-  }, 1800);
-});
-</script>
+<script src="js/core/config.js"></script>
+<script src="js/core/theme.js"></script>
+<script src="js/core/storage.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/ui.js"></script>
+<script src="js/core/account.js"></script>
+<script src="js/core/push.js"></script>
+<script src="js/core/responses.js"></script>
+<script src="js/core/install-banner.js"></script>
+<script src="js/core/status.js"></script>
+<script src="js/pages/index.js"></script>
 </body>
 </html>

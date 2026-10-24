@@ -1,0 +1,169 @@
+/* dashboard/css/roles-tabs.css · v4.1 UX audit patch: role-aware UI, incident-first Overview, Manage tabs.
+   Part 6 of 6 (formerly safe.css lines 671-838). Every page loads the six files in this order, so the cascade is unchanged. */
+/* ==========================================================================
+   v4.1 UX audit patch (2026-10-21): role-aware UI, incident-first Overview,
+   Manage tabs. Tokens only; 8-pt spacing (8/16/24/32).
+   ========================================================================== */
+
+/* ── Role failsafes (safe-guard.js is the first line; these cover late-rendered nodes) ── */
+html[data-viewer-role] [data-role="superadmin"]{display:none!important;}
+html:not([data-viewer-role="buildingadmin"]) [data-role-only="buildingadmin"]{display:none!important;}
+html[data-viewer-role] .sa-col{display:none!important;}
+
+/* ── Overview: KPI row adapts to how many tiles the role can see (3 for BSO, 4 for SA) ── */
+.kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;}
+
+/* ── Overview: state-dependent operations row ──
+   Monitoring: waveform 8 / headcount 4.  Drill or Earthquake: headcount 8 (first) / waveform 4 (activity strip). */
+.ops-row>.wf-card,.ops-row>.hc-card{transition:none;}
+body.alert .ops-row>.hc-card,body.drill .ops-row>.hc-card{grid-column:span 8;order:1;}
+body.alert .ops-row>.wf-card,body.drill .ops-row>.wf-card{grid-column:span 4;order:2;}
+body.alert .ops-row .wf-wrap,body.drill .ops-row .wf-wrap{height:120px;}
+body.alert .ops-row .wf-legend,body.drill .ops-row .wf-legend,
+body.alert .ops-row .wf-read,body.drill .ops-row .wf-read{display:none;}
+body.alert .ops-row .hc-rows,body.drill .ops-row .hc-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+body.alert .ops-row .hc-row,body.drill .ops-row .hc-row{flex-direction:column;align-items:flex-start;gap:8px;padding:16px;border:1px solid var(--border);border-radius:var(--r-sm);}
+body.alert .ops-row .hc-row .ct,body.drill .ops-row .hc-row .ct{font-size:32px;line-height:1.2;}
+body.alert .ops-row .hc-row .pc,body.drill .ops-row .hc-row .pc{width:auto;text-align:left;}
+@media (max-width:1180px){
+  body.alert .ops-row>.hc-card,body.drill .ops-row>.hc-card,
+  body.alert .ops-row>.wf-card,body.drill .ops-row>.wf-card{grid-column:span 12;}
+}
+@media (max-width:640px){
+  body.alert .ops-row .hc-rows,body.drill .ops-row .hc-rows{grid-template-columns:minmax(0,1fr);}
+}
+
+/* Headcount card: actionable rows */
+.hc-row.is-link{cursor:pointer;border-radius:var(--r-sm);margin:0 -8px;padding-left:8px;padding-right:8px;}
+.hc-row.is-link:hover{background:var(--crit-bg);}
+.hc-row.is-link:focus-visible{outline:2px solid var(--text-hi);outline-offset:2px;}
+.hc-row .go{font-size:12px;font-weight:600;color:var(--crit-ink);white-space:nowrap;}
+.hc-alert{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;border:1px solid var(--crit-line);background:var(--crit-bg);color:var(--crit-ink);border-radius:var(--r-sm);font-size:14px;font-weight:600;}
+.hc-alert[hidden]{display:none;}
+.hc-alert .btn{width:auto;height:32px;padding:0 16px;font-size:12px;}
+.hc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.hc-foot .btn{width:auto;height:32px;padding:0 16px;font-size:12px;}
+.hc-note{font-size:12px;color:var(--text-low);}
+
+/* Recent events: latest row highlight (replaces the removed "Latest event" card) */
+#events-tbody tr.is-latest td{background:var(--surface-2);}
+#events-tbody tr.is-latest td:first-child{box-shadow:inset 3px 0 0 var(--text-hi);}
+.latest-tag{display:inline-flex;align-items:center;height:16px;padding:0 4px;margin-left:8px;border-radius:4px;background:var(--text-hi);color:#FFFFFF;font-family:var(--ui);font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;}
+
+/* ── Manage: tabs (segmented, high-contrast, sticky) ──
+   Active = solid slate #0F172A with white text; inactive = white with slate-500 text and a slate-300 border.
+   The bar sticks directly under the sticky status header (--app-header-h is measured in manage.html). */
+.tabbar{position:sticky;top:var(--app-header-h,56px);z-index:30;display:flex;gap:8px;flex-wrap:nowrap;
+  margin:-8px 0 24px;padding:8px 0;background:var(--bg,#F8FAFC);border-bottom:1px solid var(--border,#E2E8F0);}
+.tab{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;
+  border:1px solid #CBD5E1;border-radius:var(--r-sm);background:#FFFFFF;color:#64748B;
+  font-family:inherit;font-size:14px;font-weight:500;line-height:1.2;white-space:nowrap;cursor:pointer;
+  transition:background-color .12s,color .12s,border-color .12s,box-shadow .12s;}
+.tab:hover{background:#E2E8F0;color:#334155;}
+.tab:active{background:#E2E8F0;}
+.tab[aria-selected="true"]{background:#0F172A;color:#FFFFFF;border-color:#0F172A;font-weight:600;box-shadow:0 2px 6px rgba(15,23,42,.18);}
+.tab[aria-selected="true"]:hover{background:#1E293B;color:#FFFFFF;}
+.tab:focus-visible{outline:2px solid #0F172A;outline-offset:2px;}
+.tab-icon{display:inline-flex;flex:none;}
+.tab-icon svg{width:16px;height:16px;}
+.tab-label{display:inline;}
+.tab .tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 8px;border-radius:12px;background:var(--crit);color:#FFFFFF;font-family:var(--mono);font-size:12px;font-weight:600;}
+.tab[aria-selected="true"] .tab-count{box-shadow:0 0 0 2px #0F172A;}
+.tab .tab-count[hidden]{display:none;}
+.tabpanel[hidden]{display:none;}
+.tabpanel>.card+.card{margin-top:24px;}
+/* Dark-theme parity (the dashboard is light-only today; these apply if data-theme="dark" is ever set) */
+:root[data-theme="dark"] .tab{background:#1E293B;color:#94A3B8;border-color:#334155;}
+:root[data-theme="dark"] .tab:hover{background:#334155;color:#E2E8F0;}
+:root[data-theme="dark"] .tab[aria-selected="true"]{background:#F8FAFC;color:#0F172A;border-color:#F8FAFC;box-shadow:0 2px 6px rgba(0,0,0,.4);}
+:root[data-theme="dark"] .tab[aria-selected="true"] .tab-count{box-shadow:0 0 0 2px #F8FAFC;}
+:root[data-theme="dark"] .tab:focus-visible{outline-color:#F8FAFC;}
+/* Phones: one fixed row of three equal segments; icon + title on line 1, short subtitle on line 2 */
+@media (max-width:640px){
+  .tabbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;margin:-8px 0 16px;}
+  .tab{display:grid;grid-template-columns:auto auto;grid-template-areas:"icon title" "sub sub";
+    align-content:center;justify-content:center;align-items:center;column-gap:4px;row-gap:2px;
+    min-height:48px;padding:4px;white-space:normal;text-align:center;font-size:13px;}
+  .tab-label{display:contents;}
+  .tab-join{display:none;}
+  .tab-icon{grid-area:icon;}
+  .tab-icon svg{width:14px;height:14px;}
+  .tab-title{grid-area:title;}
+  .tab-sub{grid-area:sub;font-size:12px;font-weight:500;opacity:.85;}
+  .tab .tab-count{position:absolute;top:-8px;right:-4px;min-width:20px;height:20px;padding:0 4px;font-size:11px;}
+}
+@media (max-width:360px){ .tab{font-size:12px;} .tab-sub{font-size:11px;} }
+
+/* Incident summary tiles: Safe · Needs help · No response yet · Registered */
+.hc-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px;}
+.hc-tile{padding:16px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);}
+.hc-tile .n{font-family:var(--mono);font-size:24px;font-weight:600;line-height:32px;color:var(--text-hi);font-variant-numeric:tabular-nums;}
+.hc-tile .l{font-size:12px;color:var(--text-low);}
+.hc-tile.good{background:var(--good-bg);border-color:var(--good-line);} .hc-tile.good .n{color:var(--good-ink);}
+.hc-tile.crit{background:var(--crit-bg);border-color:var(--crit-line);} .hc-tile.crit .n{color:var(--crit-ink);}
+.hc-tile.warn{background:var(--warn-bg);border-color:var(--warn-line);} .hc-tile.warn .n{color:var(--warn-ink);}
+@media (max-width:768px){ .hc-tiles{grid-template-columns:repeat(2,minmax(0,1fr));} }
+
+/* Incident action bar: All-Clear primary, everything destructive behind "More" */
+.inc-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px;}
+.inc-bar .section-title{margin:0;}
+.inc-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.inc-acts .btn{width:auto;height:40px;padding:0 16px;font-size:14px;}
+.more-wrap{position:relative;}
+.more-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:240px;padding:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);box-shadow:0 8px 24px rgba(15,23,42,.12);}
+.more-menu[hidden]{display:none;}
+.more-item{display:flex;flex-direction:column;align-items:flex-start;gap:0;width:100%;padding:8px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-hi);font-family:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer;}
+.more-item small{font-size:12px;font-weight:400;color:var(--text-low);}
+.more-item:hover,.more-item:focus-visible{background:var(--hover);outline:none;}
+.more-item.danger{color:var(--crit-ink);}
+.more-sep{height:1px;margin:8px 0;background:var(--border);}
+.typed-confirm{width:100%;height:40px;padding:0 16px;border:1px solid var(--border-hi);border-radius:var(--r-sm);font-family:var(--mono);font-size:14px;letter-spacing:.08em;}
+.typed-confirm:focus{outline:2px solid var(--text-hi);outline-offset:1px;}
+.inc-note{font-size:12px;line-height:16px;color:var(--text-low);margin:0 0 16px;}
+
+/* ── Manage → Incident: triage rows (tokens only; replaces inline hex styles) ── */
+.tri-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 16px;margin-bottom:8px;border-radius:var(--r-sm);background:var(--surface-2);border-left:3px solid var(--border-hi);}
+.tri-row.help{background:var(--crit-bg);border-left-color:var(--crit);}
+.tri-row.safe{border-left-color:var(--good);}
+.tri-main{min-width:0;}
+.tri-name{font-size:14px;font-weight:600;line-height:24px;color:var(--text-hi);overflow-wrap:anywhere;}
+.tri-row.help .tri-name{color:var(--crit-ink);}
+.tri-meta{font-size:12px;line-height:16px;color:var(--text-low);overflow-wrap:anywhere;}
+.tri-side{display:flex;align-items:center;gap:16px;flex:none;}
+.tri-stat{text-align:right;font-size:12px;line-height:16px;}
+.tri-stat b{display:block;font-weight:600;}
+.tri-row.help .tri-stat b{color:var(--crit-ink);} .tri-row.safe .tri-stat b{color:var(--good-ink);}
+.tri-time{font-family:var(--mono);color:var(--text-low);}
+.tri-call{display:inline-flex;align-items:center;height:32px;padding:0 16px;border-radius:var(--r-sm);background:var(--crit);color:#FFFFFF;font-size:12px;font-weight:600;white-space:nowrap;text-decoration:none;}
+.tri-call:hover{background:var(--crit-ink);color:#FFFFFF;}
+.tri-tel{font-family:var(--mono);font-size:12px;color:var(--text-hi);white-space:nowrap;text-decoration:none;}
+.tri-btn{height:32px;padding:0 8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);color:var(--text-mid);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;}
+.tri-btn:hover{background:var(--hover);color:var(--text-hi);}
+.tri-empty{padding:16px;text-align:center;font-size:12px;color:var(--text-low);}
+.tri-empty.ok{color:var(--good-ink);font-weight:600;}
+@media (max-width:640px){ .tri-row{flex-direction:column;align-items:stretch;} .tri-side{justify-content:space-between;} .tri-stat{text-align:left;} }
+
+/* Manage → Incident tab: help requests are listed on screen, so the floating toasts step aside */
+body.tab-incident .help-toasts{display:none;}
+/* Overview: the vibration chart fills its card instead of leaving empty space under it */
+.ops-row>.wf-card .wf-wrap{flex:1 1 auto;min-height:240px;}
+body.alert .ops-row>.wf-card,body.drill .ops-row>.wf-card{align-self:start;}
+body.alert .ops-row .wf-wrap,body.drill .ops-row .wf-wrap{flex:none;min-height:0;}
+
+/* ── Shake-level badges (plain language, safe-levels.js) ──
+   Minor slate · Moderate amber · Strong orange · Severe red. Light theme only: the dashboard has no dark mode. */
+.intensity.shk-minor{background:#F1F5F9;color:#475569;border-color:#CBD5E1;}
+.intensity.shk-moderate{background:#FEF3C7;color:#B45309;border-color:#FDE68A;}
+.intensity.shk-strong{background:#FFEDD5;color:#C2410C;border-color:#FED7AA;}
+.intensity.shk-severe{background:#FEE2E2;color:#B91C1C;border-color:#FECACA;}
+.intensity.shk-none{background:var(--surface-2);color:var(--text-low);border-color:var(--border);}
+
+/* ── Help alerts as an in-flow strip under the header (replaces the fixed top-right overlay) ──
+   The strip takes its own space, so page actions (Events → Export CSV, Overview quick actions,
+   Manage → All-Clear) are never covered. Up to 2 cards side by side + the "+N more" pill. */
+.help-toasts{position:static;top:auto;right:auto;z-index:auto;width:auto;pointer-events:auto;
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px;padding:16px 24px 0;}
+.help-toasts[hidden]{display:none;}
+.help-toast{box-shadow:none;}
+.help-more{grid-column:1 / -1;box-shadow:none;}
+@media (max-width:640px){.help-toasts{top:auto;right:auto;padding:16px 16px 0;grid-template-columns:minmax(0,1fr);}}

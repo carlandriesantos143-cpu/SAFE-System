@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>SAFE System — Login</title>
 <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
-<link rel="stylesheet" href="safe.css?v=20261023a"/>
+<link rel="stylesheet" href="css/base.css?v=20261025a"/>
+<link rel="stylesheet" href="css/components.css?v=20261025a"/>
+<link rel="stylesheet" href="css/app-shell.css?v=20261025a"/>
+<link rel="stylesheet" href="css/shell-shared.css?v=20261025a"/>
+<link rel="stylesheet" href="css/mobile.css?v=20261025a"/>
+<link rel="stylesheet" href="css/roles-tabs.css?v=20261025a"/>
 <style>
   body{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;position:relative;overflow:hidden;}
   /* faint seismic wave along the bottom */
@@ -67,63 +72,6 @@
     <div class="foot">© 2026 SAFE System · Saint Benedict Hall · Capstone Project</div>
   </div>
 
-<script>
-const API = window.location.hostname === 'localhost'
-  ? 'http://localhost:8080/api'
-  : `https://${window.location.hostname}/api`;
-
-if (sessionStorage.getItem('safe_token')) window.location.href = 'index.html';
-
-document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-
-function togglePw() {
-  const inp = document.getElementById('inp-pass');
-  inp.type = inp.type === 'password' ? 'text' : 'password';
-}
-
-async function doLogin() {
-  const user = document.getElementById('inp-user').value.trim();
-  const pass = document.getElementById('inp-pass').value;
-  const err  = document.getElementById('login-error');
-  const btn  = document.getElementById('login-btn');
-
-  err.style.display = 'none';
-
-  if (!user || !pass) {
-    err.textContent = 'Please enter username and password.';
-    err.style.display = 'block';
-    return;
-  }
-
-  btn.textContent = 'Signing in…';
-  btn.disabled = true;
-
-  try {
-    const res  = await fetch(`${API}/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: user, password: pass }),
-    });
-    const data = await res.json();
-
-    if (data.success) {
-      sessionStorage.setItem('safe_token', data.token);
-      sessionStorage.setItem('safe_user', user);
-      sessionStorage.setItem('safe_role', data.role || 'superadmin');
-      window.location.href = 'index.html';
-    } else {
-      err.textContent = 'Incorrect username or password.';
-      err.style.display = 'block';
-      document.getElementById('inp-pass').value = '';
-    }
-  } catch(e) {
-    err.textContent = 'Cannot connect to server. Make sure the API is running.';
-    err.style.display = 'block';
-  } finally {
-    btn.textContent = 'Sign in';
-    btn.disabled = false;
-  }
-}
-</script>
+<script src="js/pages/login.js?v=20261025a"></script>
 </body>
 </html>

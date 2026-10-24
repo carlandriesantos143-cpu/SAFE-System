@@ -4,7 +4,12 @@
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>SAFE System — Settings</title>
 <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
-<link rel="stylesheet" href="safe.css?v=20261023a"/>
+<link rel="stylesheet" href="css/base.css?v=20261025a"/>
+<link rel="stylesheet" href="css/components.css?v=20261025a"/>
+<link rel="stylesheet" href="css/app-shell.css?v=20261025a"/>
+<link rel="stylesheet" href="css/shell-shared.css?v=20261025a"/>
+<link rel="stylesheet" href="css/mobile.css?v=20261025a"/>
+<link rel="stylesheet" href="css/roles-tabs.css?v=20261025a"/>
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
 .section-title{font-size:11px;color:#64748B;margin-bottom:14px;}
@@ -22,7 +27,7 @@
 .status-offline{background:#64748B;}
 </style>
 <style>
-/* Read-only network info (8-pt grid, tokens from safe.css) */
+/* Read-only network info (8-pt grid, tokens from css/base.css) */
 .net-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .net-item{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 16px;}
 .net-item .k{display:block;font-size:11px;color:var(--text-mid);margin-bottom:4px;}
@@ -31,7 +36,11 @@
 .net-lock{display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:24px;border-radius:999px;font-size:11px;font-weight:600;background:var(--info-bg);color:var(--info);}
 </style>
   <script src="safe-guard.js?v=20261021b"></script>
-    <script src="safe-shell.js?v=20261021b" defer></script>
+    <script src="js/shell/shell-core.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-profile.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-status.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-help-alerts.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-init.js?v=20261025a" defer></script>
   <style>html[data-viewer-role="buildingadmin"] .two-col{grid-template-columns:1fr;max-width:640px;}</style>
   <style>
 /* Enterprise Light page overrides */
@@ -91,7 +100,7 @@
     </aside>
     <div class="sb-scrim" id="sb-scrim" aria-hidden="true"></div>
     <div class="app-main">
-      <!-- ── SAFE shell: 56px status header (fed by safe-shell.js) ── -->
+      <!-- ── SAFE shell: 56px status header (fed by js/shell/shell-status.js) ── -->
       <header class="app-header">
         <div class="ah-left">
           <button class="icon-btn ah-menu" id="sb-toggle" type="button" aria-label="Open menu" aria-controls="app-sidebar" aria-expanded="false">
@@ -330,462 +339,11 @@
   </form>
 </div>
 
-<script>
-
-(function(){
-  var t = sessionStorage.getItem('safe_token');
-  if(!t) window.location.href = 'login.html';
-})();
-// Patch fetch to always send token
-(function(){
-  var _f = window.fetch.bind(window);
-  window.fetch = function(url,opts){
-    opts = opts||{};
-    opts.headers = opts.headers||{};
-    opts.headers['x-safe-token'] = sessionStorage.getItem('safe_token')||'';
-    return _f(url,opts);
-  };
-})();
-function doLogout(){
-  sessionStorage.removeItem('safe_token');
-  sessionStorage.removeItem('safe_user');
-  window.location.href = 'login.html';
-}
-
-const API = window.location.hostname === 'localhost'
-  ? 'http://localhost:8080/api'
-  : `https://${window.location.hostname}/api`;
-
-// Auth check
-// Attach token to all fetch calls
-const _fetch = window.fetch.bind(window);
-window.fetch = function(url, opts) {
-  opts = opts || {};
-  opts.headers = opts.headers || {};
-  opts.headers['x-safe-token'] = sessionStorage.getItem('safe_token') || '';
-  return _fetch(url, opts);
-};
-
-let espOnline = false;
-
-// ── Toast ─────────────────────────────────────────────────────
-function showToast(msg, ok=true) {
-  const t = document.getElementById('toast');
-  t.textContent = msg;
-  t.style.background = ok ? '#0F172A' : '#DC2626';
-  t.className = 'toast show';
-  setTimeout(() => t.className = 'toast', 3000);
-}
-
-// ── Snapshot update ───────────────────────────────────────────
-// Shows SAVED values only (from GET /api/settings) — typing in a field no longer changes it,
-// so the card can't claim a value is "active" before it is saved.
-function updateSnapshot(s) {
-  s = s || {};
-  document.getElementById('snap-threshold').textContent = s.threshold ? s.threshold + ' m/s²' : '—';
-  document.getElementById('snap-sustained').textContent = s.sustained_shake ? s.sustained_shake + ' s' : '—';
-  document.getElementById('snap-duration').textContent  = s.alert_duration ? s.alert_duration + ' s' : '5 s (firmware default)';
-}
-
-// ── Load settings from SQLite via API ────────────────────────
-async function loadSettings() {
-  try {
-    const s = await fetch(`${API}/settings`).then(r => r.json());
-    if (s.threshold)       document.getElementById('inp-threshold').value = s.threshold;
-    if (s.sustained_shake) document.getElementById('inp-sustained').value = s.sustained_shake;
-    if (s.alert_duration)  document.getElementById('inp-duration').value  = s.alert_duration;
-    updateSnapshot(s);
-  } catch(e) {
-    showToast('✗ Could not load settings — is the API server running?', false);
-  }
-}
-
-// ── Check ESP32 online status ─────────────────────────────────
-async function checkStatus() {
-  try {
-    const hb = await fetch(`${API}/heartbeat`).then(r => r.json());
-    espOnline = hb.online;
-    const dot  = document.getElementById('status-dot');
-    const text = document.getElementById('status-text');
-    if (espOnline) {
-      dot.className  = 'status-dot status-online';
-      text.textContent = 'Sensor unit online';
-    } else {
-      dot.className  = 'status-dot status-offline';
-      text.textContent = 'Sensor unit offline';
-    }
-  } catch(e) {
-    espOnline = false;
-    document.getElementById('status-text').textContent = 'Server unreachable';
-  }
-}
-
-// ── Save settings ─────────────────────────────────────────────
-async function saveSettings() {
-  // Same ranges the firmware accepts (mqtt_task.cpp) — the server re-checks these too.
-  const RANGES = { 'inp-threshold': [0.1, 20, 'Trigger threshold'], 'inp-sustained': [1, 30, 'Sustained shaking'], 'inp-duration': [1, 60, 'Siren hold time'] };
-  for (const [id, [lo, hi, name]] of Object.entries(RANGES)) {
-    const v = document.getElementById(id).value;
-    if (v !== '' && (!Number.isFinite(+v) || +v < lo || +v > hi)) { showToast(`✗ ${name} must be ${lo}–${hi}`, false); return; }
-  }
-  const btn = document.querySelector('button[onclick="saveSettings()"]');
-  btn.textContent = 'Saving...';
-  btn.disabled = true;
-
-  try {
-    const data = {
-      threshold:       document.getElementById('inp-threshold').value,
-      alert_duration:  document.getElementById('inp-duration').value,
-      sustained_shake: document.getElementById('inp-sustained').value,
-      // node_id / broker / port are firmware constants — never sent from the dashboard
-    };
-    // send only fields that actually have a value (avoid overwriting with blanks)
-    Object.keys(data).forEach(k => { if (data[k] === '' || data[k] == null) delete data[k]; });
-
-    const res = await fetch(`${API}/settings`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-safe-token': sessionStorage.getItem('safe_token') || '',
-      },
-      body: JSON.stringify(data),
-    });
-
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || !out.success) throw new Error(out.message || 'Server error');
-    loadSettings();
-    if (espOnline && out.sent !== false) {
-      showToast('✓ Settings saved and sent to the sensor unit');
-    } else {
-      // Firmware keeps settings in RAM; the server re-sends saved values when the node reports ONLINE.
-      showToast('⚠ Saved. Sensor unit is offline — values will be re-sent automatically when it reconnects', false);
-    }
-  } catch(e) {
-    showToast('✗ Could not save settings: ' + e.message, false);
-  } finally {
-    btn.textContent = 'Save all settings';
-    btn.disabled = false;
-  }
-}
-
-// ── Remote commands ───────────────────────────────────────────
-async function sendCalibrate() {
-  if (!espOnline) {
-    showToast('⚠ Sensor unit is offline — command not sent', false);
-    return;
-  }
-  const btn = document.getElementById('btn-calibrate');
-  btn.textContent = 'Sending...';
-  btn.disabled = true;
-  try {
-    const res = await fetch(`${API}/cmd/calibrate`, { method: 'POST' });
-    const data = await res.json();
-    if (data.success) showToast('✓ Calibration command sent to ESP32');
-    else showToast('✗ Failed: ' + data.message, false);
-  } catch(e) {
-    showToast('✗ Could not send command: ' + e.message, false);
-  } finally {
-    btn.textContent = 'Recalibrate sensor';
-    btn.disabled = false;
-  }
-}
-
-async function sendDrill(active) {
-  if (active && !confirm('Start a DRILL now?\n\n• The building siren and beacon will turn ON\n• Every registered phone gets a DRILL notification\n\nOnly continue for an announced drill.')) return;
-  if (!espOnline) {
-    showToast('⚠ Sensor unit is offline — command not sent', false);
-    return;
-  }
-  const btnId = active ? 'btn-drill-start' : 'btn-drill-stop';
-  const btn = document.getElementById(btnId);
-  btn.textContent = 'Sending...';
-  btn.disabled = true;
-  try {
-    const res = await fetch(`${API}/cmd/drill`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-safe-token': sessionStorage.getItem('safe_token') || '',
-      },
-      body: JSON.stringify({ active }),
-    });
-    const data = await res.json();
-    if (data.success) showToast('✓ ' + data.message);
-    else showToast('✗ Failed: ' + data.message, false);
-  } catch(e) {
-    showToast('✗ Could not send command: ' + e.message, false);
-  } finally {
-    btn.textContent = active ? 'Start drill' : 'Stop drill';
-    btn.disabled = false;
-  }
-}
-
-function confirmRestart() {
-  if (!espOnline) {
-    showToast('⚠ Sensor unit is offline — command not sent', false);
-    return;
-  }
-  if (!confirm('Restart ESP32? This will cause a brief monitoring gap (~10 seconds).')) return;
-  sendRestart();
-}
-
-function confirmWifiReset() {
-  if (!espOnline) { showToast('⚠ Sensor unit is offline — command not sent', false); return; }
-  if (!confirm('This will clear WiFi credentials and restart ESP32. The SAFE-Setup hotspot will appear — connect to it to set new WiFi. Continue?')) return;
-  sendWifiReset();
-}
-
-async function sendWifiReset() {
-    const btn = document.getElementById('btn-wifi-reset');
-    btn.textContent = 'Resetting...';
-    btn.disabled = true;
-    try {
-      const res = await fetch(`${API}/cmd/wifi_reset`, { method: 'POST' }).then(r => r.json());
-      if (res.success) {
-        showToast('✓ WiFi reset sent — ESP32 restarting...');
-        alert('ESP32 WiFi has been reset.\n\n1. Connect your phone/laptop to WiFi: "SAFE-Setup"\n2. Open browser and go to: 192.168.4.1\n3. Enter new WiFi credentials and click Save.');
-      }
-      else showToast('✗ Failed: ' + res.message, false);
-    } catch(e) {
-      showToast('✗ Cannot reach server', false);
-    } finally {
-      btn.textContent = 'Reset ESP32 WiFi';
-      btn.disabled = false;
-    }
-  }
-
-async function sendRestart() {
-  const btn = document.getElementById('btn-restart');
-  btn.textContent = 'Restarting...';
-  btn.disabled = true;
-  try {
-    const res = await fetch(`${API}/cmd/restart`, { method: 'POST' });
-    const data = await res.json();
-    if (data.success) showToast('✓ Restart command sent — ESP32 will reboot in ~1 second');
-    else showToast('✗ Failed: ' + data.message, false);
-  } catch(e) {
-    showToast('✗ Could not send command: ' + e.message, false);
-  } finally {
-    setTimeout(() => {
-      btn.textContent = 'Restart ESP32';
-      btn.disabled = false;
-    }, 3000);
-  }
-}
-
-// ── Init ──────────────────────────────────────────────────────
-loadSettings();
-checkStatus();
-setInterval(checkStatus, 5000);
-if ((sessionStorage.getItem('safe_role') || 'superadmin') === 'superadmin') loadUsers();
-
-/* ── User Management (Super Admin only) ── */
-function umEsc(v){ return String(v==null?'':v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-function umRoleLabel(r){ return r==='superadmin' ? 'Super Admin (IT)' : r==='buildingadmin' ? 'Building Safety Officer' : r; }
-
-// Client-side pagination for the accounts table (UM_PER_PAGE rows per page)
-const UM_PER_PAGE = 10;
-let umPage = 1, umUsers = [];
-function umChangePage(dir){ umPage = Math.max(1, umPage + dir); renderUsers(); }
-async function loadUsers(){
-  const tb = document.getElementById('um-tbody');
-  if (!tb) return;
-  try {
-    const users = await fetch(`${API}/auth/users`).then(r => r.ok ? r.json() : Promise.reject(r.status));
-    umUsers = Array.isArray(users) ? users : [];
-    renderUsers();
-  } catch(e){
-    document.getElementById('um-pager').hidden = true;
-    tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#B91C1C;">Could not load users (Super Admin only).</td></tr>';
-  }
-}
-function renderUsers(){
-  const tb = document.getElementById('um-tbody');
-  const pg = document.getElementById('um-pager');
-  const users = umUsers;
-  {
-    const me = sessionStorage.getItem('safe_user') || '';
-    if (!users.length){
-      pg.hidden = true;
-      tb.innerHTML = '<tr><td colspan="3" style="padding:14px 8px;color:#64748B;">No accounts yet.</td></tr>'; return;
-    }
-    const pages = Math.max(1, Math.ceil(users.length / UM_PER_PAGE));
-    if (umPage > pages) umPage = pages;
-    pg.hidden = users.length <= UM_PER_PAGE;
-    document.getElementById('um-page-info').textContent = `Page ${umPage} of ${pages} · ${users.length} accounts`;
-    document.getElementById('um-prev').disabled = umPage <= 1;
-    document.getElementById('um-next').disabled = umPage >= pages;
-    tb.innerHTML = users.slice((umPage - 1) * UM_PER_PAGE, umPage * UM_PER_PAGE).map(u => {
-      const isMe = u.username === me;
-      const badge = u.role === 'superadmin' ? 'badge orange' : 'badge info';
-      const safeName = umEsc(u.username);
-      const jsName = safeName.replace(/'/g, "\\'");
-      return `<tr style="border-top:1px solid #E2E8F0;">
-        <td style="padding:9px 8px;color:#0F172A;font-weight:600;">${safeName}${isMe ? ' <span style="color:#64748B;font-weight:400;">(you)</span>' : ''}</td>
-        <td style="padding:9px 8px;"><span class="${badge}"><span class="dot"></span>${umRoleLabel(u.role)}</span></td>
-        <td style="padding:9px 8px;text-align:right;">
-          <div class="um-actions">
-            ${isMe
-              ? '<button type="button" class="btn btn-secondary um-act" onclick="openMyProfile()">My Profile</button>'
-              : `<button type="button" class="btn btn-secondary um-act" data-user="${safeName}" onclick="openEditUser(this.dataset.user)">Edit</button>
-                 <button type="button" class="btn btn-danger um-act" onclick="deleteUser('${jsName}')">Delete</button>`}
-          </div>
-        </td></tr>`;
-    }).join('');
-  }
-}
-
-/* Field-level error helper for the Add/Edit modals */
-function umFieldErr(id, msg){
-  const inp = document.getElementById(id), e = document.getElementById(id + '-err');
-  if (e) e.textContent = msg || '';
-  if (inp){ inp.classList.toggle('is-invalid', !!msg); inp.setAttribute('aria-invalid', msg ? 'true' : 'false'); }
-}
-function openMyProfile(){
-  if (window.safeOpenProfile) window.safeOpenProfile();
-  else showToast('✗ Open My Profile from the account menu (bottom left)', false);
-}
-
-/* ── Add New User (POST /api/auth/users; create only, duplicates rejected with 409) ── */
-const UM_NAME_RX = /^[A-Za-z0-9._@-]{3,64}$/;
-function openAddUser(){
-  ['um-username', 'um-password'].forEach(id => { const el = document.getElementById(id); el.value = ''; umFieldErr(id, ''); });
-  const pw = document.getElementById('um-password'); pw.type = 'password';
-  const tg = document.querySelector('#um-add-modal .sx-pass-toggle'); if (tg) tg.textContent = 'Show';
-  document.getElementById('um-role').value = 'buildingadmin';
-  const save = document.getElementById('um-add-save'); save.disabled = false; save.textContent = 'Create account';
-  safeModal.open('um-add-modal', 'um-username');
-}
-async function addUser(ev){
-  if (ev) ev.preventDefault();
-  const save = document.getElementById('um-add-save');
-  if (save.disabled) return;
-  const username = document.getElementById('um-username').value.trim();
-  const password = document.getElementById('um-password').value;
-  const role     = document.getElementById('um-role').value;
-  umFieldErr('um-username', ''); umFieldErr('um-password', '');
-  let bad = null;
-  if (!username){ umFieldErr('um-username', 'Enter a username.'); bad = bad || 'um-username'; }
-  else if (!UM_NAME_RX.test(username)){ umFieldErr('um-username', 'Use 3–64 characters: letters, numbers, dot, underscore, @ or hyphen.'); bad = bad || 'um-username'; }
-  else if (umUsers.some(u => u.username === username)){ umFieldErr('um-username', 'This username is already taken.'); bad = bad || 'um-username'; }
-  if (!password){ umFieldErr('um-password', 'Enter a password.'); bad = bad || 'um-password'; }
-  else if (password.length < 6){ umFieldErr('um-password', 'Use at least 6 characters.'); bad = bad || 'um-password'; }
-  if (bad){ document.getElementById(bad).focus(); return; }
-
-  save.disabled = true; save.textContent = 'Creating…';
-  let res = null, status = 0;
-  try {
-    const r = await fetch(`${API}/auth/users`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password, role })
-    });
-    status = r.status; res = await r.json().catch(() => null);
-  } catch { res = null; }
-  if (res && res.success){
-    safeModal.close('um-add-modal');
-    showToast(`✓ Account '${username}' created (${umRoleLabel(role)})`);
-    loadUsers();
-    return;
-  }
-  save.disabled = false; save.textContent = 'Create account';
-  const msg = (res && res.message) || (status === 403 ? 'Super Admin access required' : 'Failed to create user');
-  if (status === 409 || (res && res.code === 'invalid_username')){ umFieldErr('um-username', msg); document.getElementById('um-username').focus(); }
-  else if (res && res.code === 'weak_password'){ umFieldErr('um-password', msg); document.getElementById('um-password').focus(); }
-  else showToast('✗ ' + msg, false);
-}
-
-async function deleteUser(username){
-  if (!confirm(`Delete account "${username}"? They will lose dashboard access immediately.`)) return;
-  const res = await fetch(`${API}/auth/users/${encodeURIComponent(username)}`, { method: 'DELETE' })
-    .then(r => r.json()).catch(() => null);
-  if (res && res.success){ showToast(`\u2713 Account '${username}' deleted`); loadUsers(); }
-  else { showToast('\u2717 ' + ((res && res.message) || 'Failed to delete user'), false); }
-}
-
-/* ── Edit User (PUT /api/auth/users/:username) — role and/or password reset for OTHER staff ── */
-let umEditTarget = null;
-function openEditUser(username){
-  const me = sessionStorage.getItem('safe_user') || '';
-  if (username === me){ openMyProfile(); return; }              // own account → My Profile (current password required)
-  const u = umUsers.find(x => x.username === username);
-  if (!u) { showToast('✗ Account not found. Refresh the list.', false); return; }
-  const supers = umUsers.filter(x => x.role === 'superadmin').length;
-  umEditTarget = u;
-  document.getElementById('um-edit-username').value = u.username;
-  const sel = document.getElementById('um-edit-role');
-  const hint = document.getElementById('um-edit-role-hint');
-  sel.value = u.role;
-  const lock = (u.role === 'superadmin' && supers <= 1)
-    ? 'This is the only Super Admin. Add another Super Admin before changing this role.' : '';
-  sel.disabled = !!lock;
-  hint.textContent = lock; hint.hidden = !lock;
-  const pw = document.getElementById('um-edit-password');
-  pw.value = ''; pw.type = 'password'; umFieldErr('um-edit-password', '');
-  const tg = document.querySelector('#um-edit-modal .sx-pass-toggle'); if (tg) tg.textContent = 'Show';
-  const save = document.getElementById('um-edit-save');
-  save.disabled = false; save.textContent = 'Save changes';
-  safeModal.open('um-edit-modal', sel.disabled ? pw : sel);
-}
-async function saveEditUser(ev){
-  if (ev) ev.preventDefault();
-  const save = document.getElementById('um-edit-save');
-  if (!umEditTarget || save.disabled) return;
-  const username = umEditTarget.username;
-  const sel = document.getElementById('um-edit-role');
-  const role = sel.value;
-  const password = document.getElementById('um-edit-password').value;
-  const roleChanged = !sel.disabled && role !== umEditTarget.role;
-  umFieldErr('um-edit-password', '');
-  if (password && password.length < 6){ umFieldErr('um-edit-password', 'Use at least 6 characters.'); document.getElementById('um-edit-password').focus(); return; }
-  if (!roleChanged && !password){ showToast('No changes to save'); safeModal.close('um-edit-modal'); return; }
-  const payload = {};
-  if (roleChanged) payload.role = role;
-  if (password) payload.password = password;
-  save.disabled = true; save.textContent = 'Saving…';
-  let res = null;
-  try {
-    const r = await fetch(`${API}/auth/users/${encodeURIComponent(username)}`, {
-      method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
-    });
-    res = await r.json().catch(() => null);
-    if (!r.ok && res && !res.message && res.error) res.message = res.error === 'Forbidden' ? 'Super Admin access required' : res.error;
-  } catch { res = null; }
-  if (res && res.success){
-    const parts = [];
-    if (roleChanged) parts.push(`role set to ${umRoleLabel(role)}`);
-    if (password) parts.push('password reset');
-    safeModal.close('um-edit-modal');
-    showToast(`✓ '${username}' updated: ${parts.join(', ')}`);
-    loadUsers();
-  } else {
-    save.disabled = false; save.textContent = 'Save changes';
-    showToast('✗ ' + ((res && res.message) || 'Failed to update user'), false);
-  }
-}
-(function initUserModals(){
-  const addF = document.getElementById('um-add-form'), editF = document.getElementById('um-edit-form');
-  if (addF) addF.addEventListener('submit', addUser);
-  if (editF) editF.addEventListener('submit', saveEditUser);
-  const em = document.getElementById('um-edit-modal');
-  if (em) em.addEventListener('sx-close', () => { document.getElementById('um-edit-password').value = ''; umEditTarget = null; });
-  const am = document.getElementById('um-add-modal');
-  if (am) am.addEventListener('sx-close', () => { document.getElementById('um-password').value = ''; });
-  ['um-username', 'um-password', 'um-edit-password'].forEach(id => {
-    const el = document.getElementById(id); if (el) el.addEventListener('input', () => umFieldErr(id, ''));
-  });
-})();
-
-function togglePass(id, btn) {
-  const inp = document.getElementById(id);
-  if (inp.type === 'password') {
-    inp.type = 'text';
-    btn.textContent = 'Hide';
-  } else {
-    inp.type = 'password';
-    btn.textContent = 'Show';
-  }
-}
-
-</script>
+<script src="js/shared/page-auth.js?v=20261025a"></script>
+<script src="js/pages/settings/settings-config.js?v=20261025a"></script>
+<script src="js/pages/settings/settings-commands.js?v=20261025a"></script>
+<script src="js/pages/settings/settings-users.js?v=20261025a"></script>
+<script src="js/pages/settings/settings-user-edit.js?v=20261025a"></script>
+<script src="js/pages/settings/settings-init.js?v=20261025a"></script>
 </body>
 </html>

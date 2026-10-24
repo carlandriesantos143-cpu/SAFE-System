@@ -1,0 +1,109 @@
+/* dashboard/css/base.css · Design tokens, fonts, page base, top nav, page header, icon buttons.
+   Part 1 of 6 (formerly safe.css lines 1-108). Every page loads the six files in this order, so the cascade is unchanged. */
+/* ==========================================================================
+   SAFE System — Dashboard stylesheet  v4  ("Enterprise Light")
+   Canvas #F8FAFC · flat white cards (1px #E2E8F0, 12px radius) · slate type.
+   IBM Plex Sans (UI) · IBM Plex Mono (numbers). 8-point spacing (8/16/24/32).
+   No glows, no radial gradients, no orange accent line.
+   Legacy class names are preserved so every dashboard page keeps working;
+   the persistent-sidebar shell (.app-*) is used by index.html.
+   ========================================================================== */
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  /* ground + surfaces */
+  --bg:#F8FAFC; --surface:#FFFFFF; --surface-2:#F1F5F9; --sunken:#F8FAFC;
+  --border:#E2E8F0; --border-soft:#E2E8F0; --border-hi:#CBD5E1;
+  /* text */
+  --text-hi:#0F172A; --text-mid:#334155; --text-low:#64748B;
+  /* neutral accent (replaces the old orange) */
+  --accent:#0F172A; --accent-weak:#F1F5F9; --accent-line:#CBD5E1;
+  --hover:#F1F5F9;
+  --live:#059669; --live-weak:#ECFDF5;
+  /* status semantics: Safe/Online · Warning/Drill · Alarm/Help */
+  --good:#059669; --good-bg:#ECFDF5; --good-line:#A7F3D0; --good-ink:#047857;
+  --warn:#D97706; --warn-bg:#FFFBEB; --warn-line:#FDE68A; --warn-ink:#B45309;
+  --crit:#DC2626; --crit-bg:#FEF2F2; --crit-line:#FECACA; --crit-ink:#B91C1C;
+  --info:#0284C7; --info-bg:#F0F9FF; --info-line:#BAE6FD; --info-ink:#0369A1;
+  --purple:#6D28D9; --purple-bg:#F5F3FF; --purple-line:#DDD6FE;
+  /* sensor-relative level scale (L1 slate · L2 amber · L3 red) */
+  --sev-micro:#047857; --sev-minor:#475569; --sev-light:#B45309;
+  --sev-moderate:#C2410C; --sev-strong:#B91C1C; --sev-major:#6D28D9;
+  /* 3-axis waveform, CVD-calibrated: X sky · Y rose · Z violet */
+  --x:#0284C7; --y:#BE185D; --z:#6D28D9;
+  --shadow:none;
+  --r:12px; --r-md:12px; --r-sm:8px;
+  --sidebar-w:240px; --header-h:56px;
+  --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:var(--ui);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  font-family:var(--ui);background:var(--bg);color:var(--text-hi);
+  min-height:100vh;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+a{color:var(--accent);text-decoration:none;}
+a:hover{color:var(--text-mid);}
+::selection{background:#E0F2FE;color:var(--text-hi);}
+
+/* ── Top nav (secondary pages) ───────────────────────────── */
+nav{
+  background:var(--surface);height:56px;display:flex;
+  align-items:center;gap:8px;padding:0 max(24px, calc((100% - 1460px) / 2 + 24px));
+  position:sticky;top:0;z-index:100;border-bottom:1px solid var(--border);
+}
+.nav-brand{
+  color:var(--text-hi);font-size:14px;font-weight:700;letter-spacing:.04em;
+  margin-right:16px;white-space:nowrap;display:flex;align-items:center;gap:8px;
+}
+.nav-brand::before{
+  content:'';width:32px;height:32px;flex:none;border-radius:8px;
+  background:url("../safe-logo.png") center/cover no-repeat;border:1px solid var(--border);
+}
+.nav-links{display:flex;gap:4px;align-items:center;flex:1;}
+.nav-link{
+  color:var(--text-mid);font-size:14px;padding:8px 16px;border-radius:8px;
+  transition:color .12s,background-color .12s;font-weight:500;
+}
+.nav-link:hover{color:var(--text-hi);background:var(--hover);}
+.nav-link.active{color:var(--text-hi);background:var(--surface-2);font-weight:600;}
+.btn-logout{
+  margin-left:auto;background:var(--surface);border:1px solid var(--border);
+  border-radius:8px;padding:8px 16px;font-size:13px;color:var(--text-mid);cursor:pointer;
+  font-family:inherit;font-weight:500;transition:background-color .12s,color .12s,border-color .12s;
+}
+.btn-logout:hover{background:var(--crit-bg);color:var(--crit);border-color:var(--crit-line);}
+.nav-hamburger{display:none;flex-direction:column;justify-content:center;gap:4px;background:none;border:none;cursor:pointer;padding:8px;}
+.nav-hamburger span{display:block;width:20px;height:2px;background:var(--text-mid);border-radius:2px;}
+
+main{padding:24px 24px 32px;max-width:1460px;margin:0 auto;}
+
+/* ── Page header (title + live cluster) ──────────────────── */
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:24px;flex-wrap:wrap;}
+.page-head .h-title{font-size:24px;font-weight:700;letter-spacing:-.01em;line-height:1.2;}
+.page-head .h-sub{color:var(--text-low);font-size:13px;margin-top:8px;}
+.head-right{display:flex;align-items:center;gap:8px;}
+.live-pill{
+  display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 8px;border-radius:8px;
+  background:var(--good-bg);border:1px solid var(--good-line);color:var(--good-ink);
+  font-size:12px;font-weight:600;white-space:nowrap;
+}
+.live-pill.off{background:var(--surface-2);border-color:var(--border);color:var(--text-mid);}
+.live-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--live);}
+.live-pill.off .dot{background:#94A3B8;}
+body.alert .live-pill:not(.off){background:var(--crit-bg);border-color:var(--crit-line);color:var(--crit-ink);}
+body.alert .live-pill:not(.off) .dot{background:var(--crit);}
+body.drill .live-pill:not(.off){background:var(--warn-bg);border-color:var(--warn-line);color:var(--warn-ink);}
+body.drill .live-pill:not(.off) .dot{background:var(--warn);}
+.clock{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--text-hi);font-variant-numeric:tabular-nums;}
+.icon-btn{
+  width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface);
+  color:var(--text-mid);cursor:pointer;display:grid;place-items:center;transition:background-color .12s,color .12s;
+}
+.icon-btn:hover{color:var(--text-hi);background:var(--hover);}
+.icon-btn svg{width:16px;height:16px;}
+.icon-btn.spin svg{animation:spin .6s linear;}
+@keyframes spin{to{transform:rotate(360deg);}}

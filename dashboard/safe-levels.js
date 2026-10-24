@@ -12,12 +12,12 @@
      Severe    p >  4.50
    0.90 m/s² (sustained 5 s) is the calibrated trigger threshold from the team's three controlled trials on
    the DOST-PHIVOLCS earthquake simulator (13 Oct 2026); thesis Section 1.2.2 and Table 4. It is also the server
-   default (server/api.js THRESHOLD_DEFAULT). Keep the PWA copy in safe-alert/safe-alert.js identical.
+   default (server/api.js THRESHOLD_DEFAULT). Keep the PWA copy in safe-alert/js/core/ui.js identical.
    Raw peaks and durations are never changed; this is presentation only. */
 (function () {
   var CUTS = { moderate: 0.90, strong: 2.50, severe: 4.50 };
 
-  // key · label (badge, CSV, PDF) · short (chart legends) · cls (badge style in safe.css) · color (charts / numbers)
+  // key · label (badge, CSV, PDF) · short (chart legends) · cls (badge style in css/components.css) · color (charts / numbers)
   var BUCKETS = [
     { key: 'minor',    nm: 'Minor Shake',    short: 'Minor',    cls: 'shk-minor',    color: '#475569' },
     { key: 'moderate', nm: 'Moderate Shake', short: 'Moderate', cls: 'shk-moderate', color: '#B45309' },

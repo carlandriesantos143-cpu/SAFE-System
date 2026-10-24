@@ -9,8 +9,8 @@
         (data-role="superadmin" → Super Admin only; data-role="buildingadmin" → Safety Officer and up).
       - data-page-role="<role>" on <body>      = minimum role for the whole page; lower roles go back to the Overview.
       - data-role-only="buildingadmin"         = plain-language variant shown ONLY to the Safety Officer
-        (hidden for Super Admin by safe.css), used where the two tiers see different wording.
-   3. <html data-viewer-role="..."> is set for non-superadmin viewers (pages and safe.css key off it). */
+        (hidden for Super Admin by css/roles-tabs.css), used where the two tiers see different wording.
+   3. <html data-viewer-role="..."> is set for non-superadmin viewers (pages and css/*.css key off it). */
 (function () {
   var html = document.documentElement;
   var token = null, role = null;
@@ -47,7 +47,7 @@
   if (mine >= RANK.superadmin) return;
 
   // 2. Role gate — hide until restricted UI is stripped, so it never flashes.
-  html.setAttribute('data-viewer-role', role);   // set early: safe.css hides superadmin-only UI from first paint
+  html.setAttribute('data-viewer-role', role);   // set early: css/roles-tabs.css hides superadmin-only UI from first paint
   hide();
   function need(v) { return RANK[v] || 99; }      // unknown tag value → treat as restricted
   function apply() {

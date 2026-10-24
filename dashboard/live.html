@@ -5,7 +5,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1.0" />
     <title>SAFE System — Live Building Vibration</title>
     <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
-    <link rel="stylesheet" href="safe.css?v=20261023a" />
+    <link rel="stylesheet" href="css/base.css?v=20261025a" />
+    <link rel="stylesheet" href="css/components.css?v=20261025a" />
+    <link rel="stylesheet" href="css/app-shell.css?v=20261025a" />
+    <link rel="stylesheet" href="css/shell-shared.css?v=20261025a" />
+    <link rel="stylesheet" href="css/mobile.css?v=20261025a" />
+    <link rel="stylesheet" href="css/roles-tabs.css?v=20261025a" />
     <script src="vendor/chart.umd.min.js"></script>
     <style>
       .toolbar {
@@ -117,7 +122,11 @@
   <style>
 </style>
     <script src="safe-guard.js?v=20261021b"></script>
-    <script src="safe-shell.js?v=20261021b" defer></script>
+    <script src="js/shell/shell-core.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-profile.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-status.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-help-alerts.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-init.js?v=20261025a" defer></script>
     <style>
 /* Enterprise Light page overrides */
 .axis-btn,.time-btn{height:32px;padding:0 16px;border-radius:8px;border:1px solid #CBD5E1;background:#FFFFFF;color:#334155;font-weight:500;transition:background-color .12s,border-color .12s,color .12s;}
@@ -179,7 +188,7 @@
     </aside>
     <div class="sb-scrim" id="sb-scrim" aria-hidden="true"></div>
     <div class="app-main">
-      <!-- ── SAFE shell: 56px status header (fed by safe-shell.js) ── -->
+      <!-- ── SAFE shell: 56px status header (fed by js/shell/shell-status.js) ── -->
       <header class="app-header">
         <div class="ah-left">
           <button class="icon-btn ah-menu" id="sb-toggle" type="button" aria-label="Open menu" aria-controls="app-sidebar" aria-expanded="false">
@@ -267,268 +276,8 @@
       </div>
     </main>
     </div><!-- /.app-main -->
-    <script>
-
-(function(){
-  var t = sessionStorage.getItem('safe_token');
-  if(!t) window.location.href = 'login.html';
-})();
-// Patch fetch to always send token
-(function(){
-  var _f = window.fetch.bind(window);
-  window.fetch = function(url,opts){
-    opts = opts||{};
-    opts.headers = opts.headers||{};
-    opts.headers['x-safe-token'] = sessionStorage.getItem('safe_token')||'';
-    return _f(url,opts);
-  };
-})();
-function doLogout(){
-  sessionStorage.removeItem('safe_token');
-  sessionStorage.removeItem('safe_user');
-  window.location.href = 'login.html';
-}
-
-      const API = window.location.hostname === 'localhost'
-        ? 'http://localhost:8080/api'
-        : `https://${window.location.hostname}/api`;
-
-      // Auth check
-      // Attach token to all fetch calls
-      const _fetch = window.fetch.bind(window);
-      window.fetch = function(url, opts) {
-        opts = opts || {};
-        opts.headers = opts.headers || {};
-        opts.headers['x-safe-token'] = sessionStorage.getItem('safe_token') || '';
-        return _fetch(url, opts);
-      };
-
-      let limitSecs = 60;
-      let chartReady = false;
-      let chart;
-      let currentThreshold = null;   // loaded from /api/settings — no hardcoded value
-      const STALE_MS = 15000;         // same rule the server uses for "online"
-      function paintThreshold() {
-        const t = currentThreshold != null ? currentThreshold.toFixed(2) : '—';
-        document.getElementById('legend-thr').textContent = t;
-        document.getElementById('info-thr').textContent = t;
-      }
-
-      async function loadThreshold() {   
-        try {
-          const s = await fetch(`${API}/settings`).then(r => r.json());
-          if (s.threshold && Number.isFinite(parseFloat(s.threshold))) {
-            currentThreshold = parseFloat(s.threshold);
-            paintThreshold();
-            if (chartReady && chart) {
-              chart.options.scales.y.min = -(Math.max(currentThreshold,2)+0.5);
-              chart.options.scales.y.max =  (Math.max(currentThreshold,2)+0.5);
-              chart.update();
-            }
-          }
-        } catch(e) {}
-      }
-
-      // Axis colours come from the safe.css tokens (--x / --y / --z) so the chart and legend never drift apart
-      const AXIS_COL = (function () {
-        const cs = getComputedStyle(document.documentElement);
-        return ['--x', '--y', '--z'].map((v, i) => (cs.getPropertyValue(v) || '').trim() || ['#0284C7', '#BE185D', '#6D28D9'][i]);
-      })();
-      function initChart() {
-        if (chartReady) return;
-        chartReady = true;
-        document.getElementById("chart-placeholder").style.display = "none";
-        document.getElementById("live-chart").style.display = "block";
-        chart = new Chart(
-          document.getElementById("live-chart").getContext("2d"),
-          {
-            type: "line",
-            data: {
-              labels: [],
-              datasets: [
-                {
-                  label: "X",
-                  data: [],
-                  borderColor: AXIS_COL[0],
-                  borderWidth: 2,
-                  pointRadius: 0,
-                  tension: 0.3,
-                },
-                {
-                  label: "Y",
-                  data: [],
-                  borderColor: AXIS_COL[1],
-                  borderWidth: 2,
-                  pointRadius: 0,
-                  tension: 0.3,
-                },
-                {
-                  label: "Z",
-                  data: [],
-                  borderColor: AXIS_COL[2],
-                  borderWidth: 2,
-                  pointRadius: 0,
-                  tension: 0.3,
-                },
-              ],
-            },
-            options: {
-              responsive: true,
-              maintainAspectRatio: true,
-              plugins: {
-                legend: { display: false },
-                tooltip: {
-                  mode: "index",
-                  intersect: false,
-                  callbacks: {
-                    label: (ctx) =>
-                      `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} m/s²`,
-                  },
-                },
-              },
-              scales: {
-                x: {
-                  display: true,
-                  ticks: {
-                    maxTicksLimit: 8,
-                    color: "#64748B",
-                    font: { size: 10 },
-                  },
-                  grid: { color: "#E2E8F0" },
-                },
-                y: {
-                  min: -(Math.max(currentThreshold || 0, 2) + 0.5),
-                  max: (Math.max(currentThreshold || 0, 2) + 0.5),
-                  grid: { color: "#E2E8F0" },
-                  ticks: {
-                    color: "#64748B",
-                    font: { size: 10 },
-                    callback: (v) => v.toFixed(1),
-                  },
-                },
-              },
-              animation: { duration: 200 },
-            },
-            plugins: [
-              {
-                id: "thr",
-                afterDraw(c) {
-                  const { ctx, chartArea: a, scales } = c;
-                  if (currentThreshold == null) return;
-                  [currentThreshold, -currentThreshold].forEach((v) => {
-                    const y = scales.y.getPixelForValue(v);
-                    ctx.save();
-                    ctx.strokeStyle = "rgba(220,38,38,0.55)";
-                    ctx.lineWidth = 1;
-                    ctx.setLineDash([4, 3]);
-                    ctx.beginPath();
-                    ctx.moveTo(a.left, y);
-                    ctx.lineTo(a.right, y);
-                    ctx.stroke();
-                    ctx.restore();
-                  });
-                },
-              },
-            ],
-          },
-        );
-      }
-
-      function toggleAxis(idx, btnId, activeClass) {
-        if (!chartReady) return;
-        chart.data.datasets[idx].hidden = !chart.data.datasets[idx].hidden;
-        const btn = document.getElementById(btnId);
-        btn.className = chart.data.datasets[idx].hidden
-          ? "axis-btn"
-          : `axis-btn ${activeClass}`;
-        chart.update();
-      }
-
-      function setTime(secs, btnId) {
-        limitSecs = secs;
-        document
-          .querySelectorAll(".time-btn")
-          .forEach((b) => b.classList.remove("active"));
-        document.getElementById(btnId).classList.add("active");
-        refresh();
-      }
-
-      function fmtTime(ts) {
-        const d = new Date(ts.replace(" ", "T"));
-        return isNaN(d)
-          ? ts
-          : d.toLocaleTimeString("en-US", {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-              hour12: false,
-            });
-      }
-
-      async function refresh() {
-        try {
-          // Real time window (server-side, peak-preserving downsample) — 1 h is really 1 h now
-          const hist = await fetch(`${API}/sensor/history?secs=${limitSecs}&points=600`).then(
-            (r) => r.json(),
-          );
-          const fs = document.getElementById("feed-status");
-          if (!Array.isArray(hist) || hist.length === 0) {
-            fs.textContent = "No readings in this window. The sensor unit is offline or not sending data.";
-            fs.style.color = "#DC2626";
-          }
-          if (Array.isArray(hist) && hist.length > 0) {
-            const lastTs = new Date(hist[hist.length - 1].timestamp.replace(" ", "T")).getTime();
-            const age = Date.now() - lastTs;
-            const live = age < STALE_MS;
-            fs.textContent = live
-              ? `Live · ${hist.length} points · last reading ${Math.max(0, Math.round(age / 1000))}s ago`
-              : `STALE — last reading ${fmtTime(hist[hist.length - 1].timestamp)} (${Math.round(age / 1000)}s ago). Sensor offline.`;
-            fs.style.color = live ? "#059669" : "#DC2626";
-            initChart();
-            // re-show the canvas if it was hidden while the sensor was offline
-            document.getElementById("chart-placeholder").style.display = "none";
-            document.getElementById("live-chart").style.display = "block";
-            chart.data.labels = hist.map((r) => fmtTime(r.timestamp));
-            chart.data.datasets[0].data = hist.map((r) => parseFloat(r.x_ms2));
-            chart.data.datasets[1].data = hist.map((r) => parseFloat(r.y_ms2));
-            chart.data.datasets[2].data = hist.map((r) => parseFloat(r.z_ms2));
-            chart.update();
-            const last = hist[hist.length - 1];
-            document.getElementById("live-x").textContent = parseFloat(
-              last.x_ms2,
-            ).toFixed(2);   // ADXL345 ±2g resolution ≈ 0.04 m/s² — more decimals would be false precision
-            document.getElementById("live-y").textContent = parseFloat(
-              last.y_ms2,
-            ).toFixed(2);   // ADXL345 ±2g resolution ≈ 0.04 m/s² — more decimals would be false precision
-            document.getElementById("live-z").textContent = parseFloat(
-              last.z_ms2,
-            ).toFixed(2);   // ADXL345 ±2g resolution ≈ 0.04 m/s² — more decimals would be false precision
-            ["live-x", "live-y", "live-z"].forEach(
-              (id) =>
-                (document.getElementById(id).className =
-                  "big " + (live ? id.replace("live-", "") + "-color" : "waiting")),
-            );
-          } else {
-            document.getElementById("chart-placeholder").style.display =
-              "block";
-            if (chartReady)
-              document.getElementById("live-chart").style.display = "none";
-            ["live-x", "live-y", "live-z"].forEach((id) => {
-              document.getElementById(id).textContent = "—";
-              document.getElementById(id).className = "big waiting";
-            });
-          }
-        } catch (e) {
-          console.warn("API:", e.message);
-          const fs = document.getElementById("feed-status");
-          fs.textContent = "Cannot reach SAFE server — graph is not updating.";
-          fs.style.color = "#DC2626";
-        }
-      }
-      loadThreshold();
-      refresh();
-      setInterval(refresh, 1000);
-      setInterval(loadThreshold, 10000);
-    </script>
+    <script src="js/shared/page-auth.js?v=20261025a"></script>
+    <script src="js/pages/live/live-chart.js?v=20261025a"></script>
+    <script src="js/pages/live/live-feed.js?v=20261025a"></script>
   </body>
 </html>
