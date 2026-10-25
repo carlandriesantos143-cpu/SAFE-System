@@ -11,16 +11,17 @@ let _vibrateInterval = null;
 /**
  * Repeats a vibration pattern until stopContinuousVibrate() is called (alarm and drill screens).
  * @param {number[]} pattern Vibration pattern in milliseconds.
+ * @param {number} [gapMs=200] Pause between repeats (0 = back to back).
  * @returns {void}
  */
-function startContinuousVibrate(pattern) {
+function startContinuousVibrate(pattern, gapMs = 200) {
   stopContinuousVibrate();
   if (!('vibrate' in navigator)) return;
   navigator.vibrate(pattern);
   const total = pattern.reduce((a, b) => a + b, 0);
   _vibrateInterval = setInterval(() => {
     navigator.vibrate(pattern);
-  }, total + 200);
+  }, total + gapMs);
 }
 
 /** Stops the repeating vibration and any vibration in progress. @returns {void} */

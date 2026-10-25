@@ -45,11 +45,10 @@ function startAlarm() {
 let stopAlarm = null;
 window._stopAlarm = null;
 
-/** Starts siren + vibration once (not in guide mode, after a confirmation, or while leaving the page). */
+/** Starts the siren and its vibration loop once (not in guide mode, after a confirmation, or while leaving the page). */
 function tryStartAlarm() {
   if (stopAlarm || GUIDE || window._safeConfirmed || window._leaving) return;
-  startContinuousVibrate([300, 100, 300, 100, 300]);
-  stopAlarm = startAlarm();
+  stopAlarm = startAlarm();   // Siren also runs the vibration loop (stopped with it: mute, check-in, MONITORING)
   window._stopAlarm = stopAlarm;
 }
 

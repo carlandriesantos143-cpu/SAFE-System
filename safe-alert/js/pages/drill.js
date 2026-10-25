@@ -27,10 +27,7 @@ function activateAlarm() {
   const hint = document.getElementById('tap-hint');
   if (hint) hint.style.display = 'none';
 
-  // Start continuous vibrate
-  startContinuousVibrate([100, 50, 100, 50, 100]);
-
-  // Start sound
+  // Start sound + vibration loop (shared Siren)
   stopAlarm = startAlarm();
 }
 
