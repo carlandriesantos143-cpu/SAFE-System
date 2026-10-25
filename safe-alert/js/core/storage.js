@@ -69,6 +69,8 @@ function clearLocalIdentity() {
     Profile.clear();
     localStorage.removeItem(DeviceToken.KEY);
     localStorage.removeItem('safe_confirmed_event');
+    localStorage.removeItem('safe_current_submission');
+    localStorage.removeItem('safe_checkin_window');
     localStorage.removeItem('safe_pending_register');
     localStorage.removeItem('safe_pending_status');
     localStorage.removeItem('safe_fcm_token');   // re-sent by initFCM after the next sign-in

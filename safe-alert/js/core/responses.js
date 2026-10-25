@@ -46,6 +46,7 @@ async function submitIAmSafe(isDrill = false) {
   stopContinuousVibrate();
   if (res?.success) {
     clearPending('safe');
+    CheckIn.record('safe');
     vibrate([100, 50, 100]);
     showToast('✓ Safety confirmed — stay calm');
   } else {
@@ -97,6 +98,7 @@ async function flushPending() {
     const res = await API.post(cur.kind === 'help' ? '/pwa/help' : '/pwa/safe', { ...cur.body, device_token: DeviceToken.get() });
     if (res && res.success) {
       clearPending();
+      CheckIn.record(cur.kind === 'help' ? 'help' : 'safe');   // the queued response now counts as submitted
       showToast(cur.kind === 'help' ? '✓ Your saved HELP request was delivered' : '✓ Your saved "I am safe" was delivered', 5000);
     }
   } finally { _flushing = false; }
@@ -141,6 +143,7 @@ async function submitNeedHelp() {
   stopContinuousVibrate();
   if (res?.success) {
     clearPending('help');
+    CheckIn.record('help');
     vibrate([500, 100, 500]);
     showToast('Help request sent to the Building Safety Officer', 5000);
     return res;
@@ -151,19 +154,19 @@ async function submitNeedHelp() {
   return { success: false, queued: true };
 }
 
-// ── Check-in window (state machine shared by iamsafe / alert / home) ──
+// ── Check-in window (state machine shared by iamsafe / alert / home / drill) ──
 // A: idle    → no open incident (MONITORING, or All Clear announced): buttons locked.
 // B: active  → EARTHQUAKE / DRILL, and afterwards until All Clear: both buttons enabled.
 // C: safe | help → this phone already responded for the open incident: locked until All Clear.
-// The server is the authority (GET /api/pwa/status → me, incident). Local flags are only an offline fallback,
-// so an All Clear or a headcount reset on the server always clears this phone's "Confirmed Safe".
-/** Client check-in state derived from /api/overview and /api/pwa/status. */
+// The response is persisted in localStorage (safe_current_submission) bound to the incident, so a reload or
+// pull-to-refresh restores the locked card. It is cleared ONLY when the check-in window closes (All Clear).
+/** Client check-in state derived from /api/overview, /api/pwa/status and the persisted submission. */
 const CheckIn = {
-  SAFE_KEY:   'safe_confirmed_event',   // incident key this phone confirmed "safe" for
-  HELP_KEY:   'safe_help_event',        // incident key this phone sent "help" for
-  WINDOW_KEY: 'safe_checkin_window',    // incident key of the window this phone last saw open
-  ACTIVE_MODES: ['EARTHQUAKE', 'DRILL'],
-  _localAt: 0,                          // when a local submit last succeeded (guards against an in-flight stale poll)
+  SUBMISSION_KEY: 'safe_current_submission',   // { status: 'safe'|'help', incident: string|null, submittedAt: ms }
+  WINDOW_KEY:     'safe_checkin_window',       // incident key of the window this phone last saw open
+  LEGACY_KEYS:    ['safe_confirmed_event', 'safe_help_event'],
+  ACTIVE_MODES:   ['EARTHQUAKE', 'DRILL'],
+  MAX_AGE_MS:     6 * 3600 * 1000,             // same expiry as the server's incident cap and the offline queue
 
   /**
    * Key of the current incident: the server's incident start, else (older server) the last quake event.
@@ -190,76 +193,86 @@ const CheckIn = {
     return null;
   },
 
+  /** @returns {{status: string, incident: string|null, submittedAt: number}|null} The persisted response, if any. */
+  submission() {
+    try {
+      const v = JSON.parse(localStorage.getItem(this.SUBMISSION_KEY) || 'null');
+      if (v && (v.status === 'safe' || v.status === 'help') && Date.now() - (v.submittedAt || 0) < this.MAX_AGE_MS) return v;
+      if (v) localStorage.removeItem(this.SUBMISSION_KEY);   // malformed or older than any incident can stay open
+    } catch (e) {}
+    return null;
+  },
+
   /**
-   * Forgets every response flag from the closed incident (All Clear / back to MONITORING).
-   * A queued, unsent HELP is kept: it still reaches the Building Safety Officer when the phone reconnects.
-   * @returns {void}
+   * Persists a response the server accepted. A HELP is never downgraded to "safe" locally
+   * (the server keeps the latest, which the next /pwa/status reply reports anyway).
+   * @param {"safe"|"help"} status
+   * @param {string} [incident] Incident key; defaults to the last open window this phone saw.
+   */
+  record(status, incident) {
+    try {
+      const inc = incident || localStorage.getItem(this.WINDOW_KEY) || null;
+      const cur = this.submission();
+      if (cur && cur.status === 'help' && status === 'safe' && cur.incident === inc) return;
+      localStorage.setItem(this.SUBMISSION_KEY, JSON.stringify({ status, incident: inc, submittedAt: Date.now() }));
+    } catch (e) {}
+  },
+
+  /**
+   * Forgets the closed incident's response (All Clear / window closed). A queued, unsent HELP is kept:
+   * it still reaches the Building Safety Officer when the phone reconnects.
    */
   reset() {
     try {
-      localStorage.removeItem(this.SAFE_KEY);
-      localStorage.removeItem(this.HELP_KEY);
+      localStorage.removeItem(this.SUBMISSION_KEY);
       localStorage.removeItem(this.WINDOW_KEY);
+      this.LEGACY_KEYS.forEach(k => localStorage.removeItem(k));
       clearPending('safe');
     } catch (e) {}
-    this._localAt = 0;
   },
 
   /**
-   * Records a response the server accepted.
-   * @param {"safe"|"help"} kind
-   * @param {string} key Incident key.
-   */
-  markLocal(kind, key) {
-    try { localStorage.setItem(kind === 'help' ? this.HELP_KEY : this.SAFE_KEY, key); } catch (e) {}
-    this._localAt = Date.now();
-  },
-
-  /**
-   * Resolves the phase and keeps local flags in step with the server (clears them on All Clear / new incident).
+   * Resolves the phase and keeps the persisted submission in step with the incident.
+   * Order: server's record of THIS phone → persisted submission for this incident → offline queue → active.
    * @param {object|null} ov Reply of GET /api/overview (null when unreachable).
    * @param {object|null} st Reply of GET /api/pwa/status (null when unreachable).
    * @returns {{phase: "idle"|"active"|"safe"|"help"|"queued"|"offline", key: string}}
    */
   resolve(ov, st) {
+    try { this.LEGACY_KEYS.forEach(k => localStorage.removeItem(k)); } catch (e) {}   // pre-v28 flags
     const open = this.isOpen(ov, st);
     const key  = this.key(ov, st);
     let pending = null;
     try { pending = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}
+    let sub = this.submission();
 
-    // Unknown (no connection): fail OPEN. During a real quake the network is often down, and the
-    // offline queue must stay usable. Local flags decide what to show.
+    // Unknown (no connection): fail OPEN so the offline queue stays usable; the persisted response still shows.
     if (open === null) {
-      if (localStorage.getItem(this.HELP_KEY)) return { phase: 'help', key };
-      if (localStorage.getItem(this.SAFE_KEY)) return { phase: 'safe', key };
+      if (sub) return { phase: sub.status, key };
       if (pending) return { phase: 'queued', key };
       return { phase: 'offline', key };
     }
 
-    if (!open) {                                   // STATE A + All Clear reset
-      if (localStorage.getItem(this.SAFE_KEY) || localStorage.getItem(this.HELP_KEY) || localStorage.getItem(this.WINDOW_KEY)) this.reset();
+    if (!open) {                                   // STATE A: All Clear / window closed → the ONLY cleanup point
+      if (sub || localStorage.getItem(this.WINDOW_KEY)) this.reset();
       return { phase: 'idle', key };
     }
 
-    // Window open. A different incident than the one this phone saw → its old flags are void.
-    if (localStorage.getItem(this.WINDOW_KEY) !== key) {
-      try {
-        if (localStorage.getItem(this.SAFE_KEY) !== key) localStorage.removeItem(this.SAFE_KEY);
-        if (localStorage.getItem(this.HELP_KEY) !== key) localStorage.removeItem(this.HELP_KEY);
-        localStorage.setItem(this.WINDOW_KEY, key);
-      } catch (e) {}
-    }
+    // Window open. A submission made before this phone saw the key (e.g. from the drill screen) adopts it;
+    // a submission bound to a different, earlier incident is void.
+    try {
+      if (sub && !sub.incident) { sub.incident = key; localStorage.setItem(this.SUBMISSION_KEY, JSON.stringify(sub)); }
+      if (sub && sub.incident !== key) { localStorage.removeItem(this.SUBMISSION_KEY); sub = null; }
+      localStorage.setItem(this.WINDOW_KEY, key);
+    } catch (e) {}
 
+    // The server's record of this phone wins (it holds the LATEST response, e.g. help after safe).
     const me = st && st.me && st.me.status;
-    if (me === 'help') return { phase: 'help', key };
-    if (me === 'safe') return { phase: 'safe', key };
-    const recent = Date.now() - this._localAt < 10000;   // a poll sent before our POST landed
-    if (st && !recent) {
-      // Server reachable and has no record (e.g. headcount cleared): drop local flags so the person can re-confirm.
-      try { localStorage.removeItem(this.SAFE_KEY); localStorage.removeItem(this.HELP_KEY); } catch (e) {}
+    if (me === 'safe' || me === 'help') {
+      if (!sub || sub.status !== me) this.record(me, key);
+      return { phase: me, key };
     }
-    if (localStorage.getItem(this.HELP_KEY) === key) return { phase: 'help', key };
-    if (localStorage.getItem(this.SAFE_KEY) === key) return { phase: 'safe', key };
+    if (sub) return { phase: sub.status, key };   // reload / pull-to-refresh: restore the locked card
     if (pending) return { phase: 'queued', key };
     return { phase: 'active', key };
   },

@@ -64,7 +64,11 @@ function setBanner(state, icon, title, sub) {
  * Maps a /api/overview reply to a plain-language banner (no sensor readings for occupants).
  * @param {object} data
  */
+let _lastOverview = null;   // last /api/overview reply, shared with loadMyStatus()
 function updateStatus(data) {
+  const prevMode = _lastOverview?.sensor?.mode;
+  _lastOverview = data;
+  if (prevMode !== undefined && prevMode !== data?.sensor?.mode) loadMyStatus();   // mode changed: refresh the tile now
   const sensor = data?.sensor;
   const mode   = sensor?.mode;
   if (!sensor?.online)
@@ -93,11 +97,13 @@ async function loadMyStatus() {
   let pending = null;
   try { pending = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}
   const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
-  if (st) CheckIn.resolve(null, st);   // keeps local check-in flags in step (clears them after All Clear)
+  // Same state machine as iamsafe.html, so the tile and the check-in card always agree.
+  const phase = CheckIn.resolve(_lastOverview, st).phase;
   try { pending = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}
-  if (st && st.me && st.me.status === 'help') return set('badge-red', 'Help requested');
-  if (st && st.me && st.me.status === 'safe') return set('badge-green', '✓ Reported Safe');
-  if (pending) return set('badge-amber', pending.kind === 'help' ? 'Help not sent yet' : 'Saved · sending');
+  if (phase === 'help')   return set('badge-red', 'Help requested');
+  if (phase === 'safe')   return set('badge-green', '✓ Reported Safe');
+  if (phase === 'queued') return set('badge-amber', pending && pending.kind === 'help' ? 'Help not sent yet' : 'Saved · sending');
+  if (phase === 'active') return set('badge-amber', 'Check-in open · tap to respond');
   if (!st) return set('badge-slate', 'Status unavailable');
   set('badge-slate', 'No active check-in');
 }

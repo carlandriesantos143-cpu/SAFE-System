@@ -121,7 +121,6 @@ async function handleSafe() {
 
   const res = await submitIAmSafe(false);
   sending = false;
-  if (res && res.success) CheckIn.markLocal('safe', currentKey);
   if (res && !res.success && !res.queued) {
     renderPhase('active', true);
     document.getElementById('confirm-sub').className = 'err';
@@ -142,7 +141,6 @@ async function handleHelp() {
 
   const res = await submitNeedHelp();
   sending = false;
-  if (res && res.success) CheckIn.markLocal('help', currentKey);
   // NEVER show "sent" when it wasn't: the queued phase tells the person to call or shout instead.
   evaluate(); renderPhase(currentPhase, true);
   loadHeadcount();
@@ -157,7 +155,9 @@ async function loadHeadcount() {
   // PRIVACY (RA 10173): the PWA no longer pulls the full responder list.
   // /pwa/status returns only aggregate counts + THIS device's own status — no names/IDs/contacts.
   try {
-    const tok = (window.DeviceToken && DeviceToken.get && DeviceToken.get()) || '';
+    // DeviceToken is a top-level const (not a window property): call it directly. Reading window.DeviceToken
+    // sent an EMPTY token, so the server could never report this phone's own status (me) after a reload.
+    const tok = DeviceToken.get();
     const st  = await API.get('/pwa/status?token=' + encodeURIComponent(tok));
     lastStatus = st || null;
     evaluate();   // All Clear / headcount reset → this resets the buttons and clears local flags
@@ -207,6 +207,14 @@ async function loadHeadcount() {
 
 // Overview poll (3 s). Mode-change navigation (to the alarm / drill screen) is done once per change by
 // StatusPoller itself. No per-poll redirect here: it bounced people back to the siren while they tried to check in.
+// First paint from the persisted submission (no network wait): a reload during an incident shows the
+// locked "Confirmed Safe" / "Help Requested" card at once. The next replies confirm or correct it.
+(function restoreFromStorage() {
+  const sub = CheckIn.submission();
+  const win = localStorage.getItem(CheckIn.WINDOW_KEY);
+  if (sub && win && sub.incident === win) { currentKey = win; renderPhase(sub.status); }
+})();
+
 let lastMode;
 StatusPoller.start(data => {
   const mode = data?.sensor?.mode || null;
