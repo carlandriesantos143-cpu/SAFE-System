@@ -97,6 +97,7 @@ async function loadMyStatus() {
   let pending = null;
   try { pending = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}
   const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
+  EmergencyStrip.setStatus(st);
   // Same state machine as iamsafe.html, so the tile and the check-in card always agree.
   const phase = CheckIn.resolve(_lastOverview, st).phase;
   try { pending = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}

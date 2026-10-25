@@ -44,6 +44,7 @@ async function submitIAmSafe(isDrill = false) {
   }
 
   stopContinuousVibrate();
+  if (typeof Siren !== 'undefined') Siren.stop();   // responded (or queued): the siren has done its job
   if (res?.success) {
     clearPending('safe');
     CheckIn.record('safe');
@@ -141,6 +142,7 @@ async function submitNeedHelp() {
   }
 
   stopContinuousVibrate();
+  if (typeof Siren !== 'undefined') Siren.stop();   // responded (or queued): the siren has done its job
   if (res?.success) {
     clearPending('help');
     CheckIn.record('help');

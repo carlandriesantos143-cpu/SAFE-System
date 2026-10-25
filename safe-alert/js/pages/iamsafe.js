@@ -110,7 +110,6 @@ function evaluate() {
 async function handleSafe() {
   if (sending || !['active', 'offline', 'queued'].includes(currentPhase)) return;   // locked: ignore stray taps
   stopContinuousVibrate();
-  if (window._stopAlarm) { window._stopAlarm(); window._stopAlarm = null; }
   sending = true;
   const btn = document.getElementById('btn-safe');
   setBtn(btn, { html: '<i data-lucide="loader"></i>Sending…', disabled: true });
@@ -160,6 +159,7 @@ async function loadHeadcount() {
     const tok = DeviceToken.get();
     const st  = await API.get('/pwa/status?token=' + encodeURIComponent(tok));
     lastStatus = st || null;
+    EmergencyStrip.setStatus(st);
     evaluate();   // All Clear / headcount reset → this resets the buttons and clears local flags
     if (!st) {
       document.getElementById('headcount-list').innerHTML =

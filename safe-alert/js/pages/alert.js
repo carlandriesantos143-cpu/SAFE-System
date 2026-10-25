@@ -33,38 +33,13 @@ function alreadyConfirmed(ov, st) {
   const phase = CheckIn.resolve(ov, st).phase;
   return phase === 'safe' || phase === 'help';
 }
-// ── Alarm sound ───────────────────────────────────────────────
+// ── Alarm sound: shared Siren (js/core/siren.js), so Exit Map / Check-in resume it after navigation ──
 /**
- * Starts the two-tone siren (Web Audio) for up to 30 s.
- * @returns {function(): void|undefined} Function that stops it, or undefined when audio is unavailable.
+ * Starts the earthquake siren unless the occupant muted it for this incident.
+ * @returns {function(): void|undefined} Function that stops it, or undefined when it did not start.
  */
 function startAlarm() {
-  try {
-    const ctx     = new (window.AudioContext || window.webkitAudioContext)();
-    let   running = true;
-
-    function beep() {
-      if (!running) return;
-      const osc  = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(880, ctx.currentTime);
-      osc.frequency.setValueAtTime(660, ctx.currentTime + 0.3);
-      gain.gain.setValueAtTime(0.8, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.6);
-      setTimeout(beep, 800);
-    }
-
-    beep();
-    setTimeout(() => { running = false; ctx.close(); }, 30000);
-    return () => { running = false; ctx.close(); };
-  } catch(e) {
-    console.warn('[ALARM] Audio error:', e.message);
-  }
+  return Siren.start('quake', localStorage.getItem(CheckIn.WINDOW_KEY) || 'live') ? () => Siren.stop() : undefined;
 }
 
 let stopAlarm = null;
@@ -126,7 +101,7 @@ StatusPoller.start(data => {
   }
 });
 
-// Leaving the overlay (exit map / safety status / contacts): silence siren + vibration first,
+// Leaving the overlay (exit map / safety status / contacts): stop this page's siren + vibration first (the next page resumes it),
 // and block the document-level click listener from restarting the siren on the same tap.
 /**
  * Silences the alarm and opens another page. Used by onclick handlers.
@@ -134,6 +109,7 @@ StatusPoller.start(data => {
  */
 function leaveTo(page) {
   window._leaving = true;
+  // Stop this page's siren before navigating; the next page's EmergencyStrip resumes it while the quake is live.
   if (stopAlarm) { stopAlarm(); stopAlarm = null; }
   stopContinuousVibrate();
   clearInterval(dchInterval);

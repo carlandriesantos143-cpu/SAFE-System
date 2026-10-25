@@ -47,6 +47,7 @@ async function initFCM(opts = {}) {
       const mode = payload.data?.mode;
       if (mode === 'ALLCLEAR') {
         stopContinuousVibrate();
+        if (typeof Siren !== 'undefined') Siren.clearIncident();
         vibrate([100]);
         showToast(payload.data?.title || 'All Clear', 5000);
         Nav.go('allclear');

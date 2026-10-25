@@ -6,40 +6,13 @@
  */
 Nav.requireProfile();
 
-// ── Alarm sound — softer for drill ───────────────────────────
+// ── Alarm sound: shared Siren, softer drill tone (js/core/siren.js) ──
 /**
- * Starts the softer drill tone for up to 5 minutes.
- * @returns {function(): void|null} Function that stops it, or null when audio is unavailable.
+ * Starts the drill tone unless the occupant muted it for this incident.
+ * @returns {function(): void|null} Function that stops it, or null when it did not start.
  */
 function startAlarm() {
-  try {
-    const ctx     = new (window.AudioContext || window.webkitAudioContext)();
-    let   running = true;
-
-    function beep() {
-      if (!running) return;
-      const osc  = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(660, ctx.currentTime);
-      osc.frequency.setValueAtTime(440, ctx.currentTime + 0.3);
-      gain.gain.setValueAtTime(0.5, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-      osc.start(ctx.currentTime);
-      osc.stop(ctx.currentTime + 0.6);
-      setTimeout(beep, 1000);
-    }
-
-    beep();
-    // Stop after 5 minutes max
-    setTimeout(() => { running = false; try { ctx.close(); } catch(e){} }, 300000);
-    return () => { running = false; try { ctx.close(); } catch(e){} };
-  } catch(e) {
-    console.warn('[ALARM] Audio error:', e.message);
-    return null;
-  }
+  return Siren.start('drill', localStorage.getItem(CheckIn.WINDOW_KEY) || 'live') ? () => Siren.stop() : null;
 }
 
 let stopAlarm    = null;

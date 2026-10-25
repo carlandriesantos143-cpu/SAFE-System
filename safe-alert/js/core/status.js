@@ -2,7 +2,7 @@
  * @file safe-alert/js/core/status.js
  * @description Live system status polling (switches to the alarm / drill screen when the mode changes) and the registration guard.
  * Part of the shared PWA runtime (formerly safe-alert.js). Load order is fixed in every page:
- * config → theme → storage → api → ui → account → push → responses → install-banner → status.
+ * config → theme → storage → api → ui → account → push → responses → install-banner → siren → status.
  * Classic scripts (not ES modules): top-level names are shared globals, as inline onclick handlers expect.
  * Loaded last. Runs at load: starts the registration guard on every page except register.html.
  */
@@ -50,6 +50,8 @@ _lastMode: sessionStorage.getItem('safe_last_mode') || null,
     // Without this, a stale EARTHQUAKE row keeps bouncing occupants to the alert screen.
     if (data.sensor && !data.sensor.online) data.sensor.mode = null;
     onUpdate(data);
+    // Sticky emergency strip + siren continuity on Home / Exit Map / Check-in / Contacts (js/core/siren.js)
+    if (typeof EmergencyStrip !== 'undefined') EmergencyStrip.update(data);
     this._checkModeChange(data.sensor?.mode);
   },
 
