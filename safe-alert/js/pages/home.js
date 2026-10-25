@@ -93,6 +93,8 @@ async function loadMyStatus() {
   let pending = null;
   try { pending = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}
   const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
+  if (st) CheckIn.resolve(null, st);   // keeps local check-in flags in step (clears them after All Clear)
+  try { pending = JSON.parse(localStorage.getItem('safe_pending_status') || 'null'); } catch (e) {}
   if (st && st.me && st.me.status === 'help') return set('badge-red', 'Help requested');
   if (st && st.me && st.me.status === 'safe') return set('badge-green', '✓ Reported Safe');
   if (pending) return set('badge-amber', pending.kind === 'help' ? 'Help not sent yet' : 'Saved · sending');

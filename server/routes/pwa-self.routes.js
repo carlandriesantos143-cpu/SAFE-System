@@ -11,7 +11,7 @@ const { dbAll, dbRun, dbChanges } = require('../config/db');
 const { json, readBody } = require('../lib/http');
 const { clientIp } = require('../middleware/rate-limit');
 const { writeAudit } = require('../services/audit.service');
-const { getJsonSetting } = require('../services/settings.service');
+const { getJsonSetting, isOnline } = require('../services/settings.service');
 const { ownerId, deviceToken, isRegisteredDevice } = require('../services/device.service');
 
 /**
@@ -54,9 +54,37 @@ async function selfErase(req, res, route) {
     return json(res, { success: true });
 }
 
+// An incident nobody closed (no All Clear) stops holding the check-in open after this long,
+// matching the 6 h expiry of the phone's offline response queue (safe-alert/js/core/responses.js).
+const INCIDENT_MAX_OPEN_MS = 6 * 3600 * 1000;
+
+/**
+ * PII-free check-in window state for the occupant PWA.
+ * Open while the live node mode is EARTHQUAKE / DRILL, and afterwards until All Clear is announced.
+ * @returns {Promise<{open: boolean, live_mode: string|null, opened_at: string|null, allclear_at: string|null}>}
+ */
+async function incidentState() {
+    const rows = await dbAll("SELECT key, value FROM settings WHERE key IN ('incident_open_ts', 'allclear_ts')");
+    const s = {}; rows.forEach(r => { s[r.key] = r.value; });
+    const latest = (await dbAll('SELECT mode FROM sensor_readings ORDER BY id DESC LIMIT 1'))[0];
+    // A mode from a node that stopped reporting is history, not live state (same rule as /api/overview).
+    const liveMode = (latest && (latest.mode === 'EARTHQUAKE' || latest.mode === 'DRILL') && await isOnline()) ? latest.mode : null;
+    const opened  = Date.parse(s.incident_open_ts || '');
+    const cleared = Date.parse(s.allclear_ts || '');
+    const awaitingAllClear = Number.isFinite(opened)
+      && (!Number.isFinite(cleared) || opened > cleared)
+      && (Date.now() - opened) < INCIDENT_MAX_OPEN_MS;
+    return {
+      open:        !!liveMode || awaitingAllClear,
+      live_mode:   liveMode,
+      opened_at:   s.incident_open_ts || null,
+      allclear_at: s.allclear_ts || null,
+    };
+}
+
 /**
  * GET /api/pwa/status
- * → device registration + PII-FREE headcount (counts + caller's OWN status)
+ * → device registration + PII-FREE headcount (counts + caller's OWN status) + check-in window (incident)
  *
  * Access: Public: no admin session (occupant phones authenticate by device token where needed).
  * Responds: 200 (JSON unless noted above).
@@ -80,7 +108,9 @@ async function deviceStatus(req, res, route) {
     // size its roll-call bar against everyone registered instead of only those who already replied.
     const regRows = await dbAll("SELECT COUNT(*) AS n FROM settings WHERE key LIKE 'occupant_%'");
     const registered_total = regRows[0]?.n || 0;
-    return json(res, { registered: await isRegisteredDevice(tok), total: list.length, safe, help, me, registered_total });
+    // incident: whether the check-in window is open (EARTHQUAKE / DRILL until All Clear). Timestamps only, no PII.
+    return json(res, { registered: await isRegisteredDevice(tok), total: list.length, safe, help, me, registered_total,
+                       incident: await incidentState() });
 }
 
 module.exports = [

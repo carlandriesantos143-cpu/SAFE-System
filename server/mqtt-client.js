@@ -159,6 +159,13 @@ async function onMode(payload) {
   currentMode = newMode;                    // Store Mode
   if (changed && newMode !== 'EARTHQUAKE' && openEvent) closeEvent();
   if (DRY_RUN) { if (changed) console.log('[DRY] mode changed →', newMode); return; }
+  // Check-in window: the edge INTO EARTHQUAKE or DRILL opens an incident. It stays open after the
+  // node returns to MONITORING, until a Building Safety Officer announces All Clear
+  // (allclear_ts > incident_open_ts). Read by GET /api/pwa/status → incident.
+  if (changed && (newMode === 'EARTHQUAKE' || newMode === 'DRILL')) {
+    put('incident_open_ts', new Date().toISOString())
+      .catch(err => console.error('[MQTT] incident_open_ts write failed:', err.message));
+  }
   // Filter Drill Mode -> POST { peak:"0.00", mode:"DRILL" } — sa PAGBABAGO lang
   if (newMode === 'DRILL' && changed) {
     postFcm({ peak: '0.00', mode: 'DRILL' }).catch(err => console.error('[FCM] drill failed:', err.message));

@@ -107,8 +107,11 @@ async function handleIAmSafe() {
   btn.disabled = true;
   btn.innerHTML = '<i data-lucide="loader" style="stroke:var(--amber);"></i>Sending...';
   lucide.createIcons();
-  await submitIAmSafe(true);
-  btn.innerHTML = '<i data-lucide="check" style="stroke:var(--amber);"></i>Confirmed Safe';
+  const res = await submitIAmSafe(true);
+  // Only say "Confirmed" when the server accepted it; a queued check-in is shown as such on the check-in page.
+  btn.innerHTML = res && res.success
+    ? '<i data-lucide="check" style="stroke:var(--amber);"></i>Confirmed Safe'
+    : '<i data-lucide="clock" style="stroke:var(--amber);"></i>Saved · will send';
   lucide.createIcons();
   setTimeout(() => Nav.go('iamsafe'), 1200);
 }

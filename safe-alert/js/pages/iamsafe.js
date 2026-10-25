@@ -8,104 +8,143 @@ Nav.requireProfile();
 
 const profile = Profile.get();
 
-// Confirmation is tied to the CURRENT event (not the calendar day), so a new earthquake
-// lets you re-confirm, and we reflect the server's record of your status.
-let currentEventKey = 'noevt';
+// ── Check-in state machine (see CheckIn in js/core/responses.js) ──
+// idle (no incident) → buttons locked + calm advisory · active (EARTHQUAKE / DRILL until All Clear) → both enabled
+// safe / help → locked confirmation card until All Clear · queued / offline → enabled so the offline queue still works.
+let lastOverview  = null;     // last /api/overview reply (null = unreachable)
+let lastStatus    = null;     // last /api/pwa/status reply (null = unreachable)
+let currentKey    = 'noevt';  // incident key used for this phone's local flags
+let currentPhase  = null;
+let sending       = false;    // a safe / help POST is in flight: never re-render over it
+
+const ICONS = { idle: 'shield-check', active: 'user-check', safe: 'check-circle-2', help: 'alert-circle', queued: 'clock', offline: 'wifi-off' };
 
 /**
- * Shows the button as "Confirmed Safe".
- * @param {string} [sub] Caption under the button.
+ * Sets one button's label, look and lock.
+ * @param {HTMLButtonElement} b
+ * @param {{html: string, locked?: boolean, disabled?: boolean, cls?: string[]}} o
  */
-function markConfirmedUI(sub) {
-  const b = document.getElementById('btn-safe');
-  b.innerHTML = '<i data-lucide="check-circle-2"></i>Confirmed Safe';
-  b.disabled = true;
-  b.classList.add('is-confirmed');
-  const cs = document.getElementById('confirm-sub');
-  cs.textContent = sub || 'You have confirmed your safety for this event.';
-  cs.className = 'ok';
-  const ic = document.getElementById('checkin-icon');
-  if (ic) ic.innerHTML = '<i data-lucide="check-circle-2" style="width:32px;height:32px;"></i>';
-  if (window.lucide) lucide.createIcons();
+function setBtn(b, o) {
+  b.innerHTML = o.html;
+  b.classList.remove('is-locked', 'is-confirmed', 'is-sent');
+  (o.cls || []).forEach(c => b.classList.add(c));
+  if (o.locked) b.classList.add('is-locked');
+  const off = !!(o.locked || o.disabled);
+  b.disabled = off;
+  b.setAttribute('aria-disabled', off ? 'true' : 'false');
 }
-/** Returns the button to "I Am Safe" (not while a send is in progress). */
-function resetConfirmUI() {
-  const b = document.getElementById('btn-safe');
-  if (b.dataset.sending === '1') return;           // don't stomp a send in progress
-  b.innerHTML = '<i data-lucide="check"></i>I Am Safe';
-  b.disabled = false;
-  b.classList.remove('is-confirmed');
-  const cs = document.getElementById('confirm-sub');
-  cs.textContent = 'Tap to confirm your safety status';
-  cs.className = '';
-  const ic = document.getElementById('checkin-icon');
-  if (ic) ic.innerHTML = '<i data-lucide="user-check" style="width:32px;height:32px;"></i>';
-  if (window.lucide) lucide.createIcons();
-}
+
 /**
- * Ties the confirmation to the current event: a new earthquake allows a new check-in.
- * @param {object} data Reply of GET /api/overview.
+ * Renders a phase. Skipped while a send is in progress and when nothing changed.
+ * @param {"idle"|"active"|"safe"|"help"|"queued"|"offline"} phase
+ * @param {boolean} [force] Re-render even when the phase is unchanged.
  */
-function refreshConfirmState(data) {
-  const le  = data?.alert?.last_event;
-  currentEventKey = le ? ('evt_' + (le.id || le.event_num)) : 'noevt';
-  if (localStorage.getItem('safe_confirmed_event') === currentEventKey) markConfirmedUI();
-  else resetConfirmUI();
+function renderPhase(phase, force) {
+  if (sending) return;
+  if (phase === currentPhase && !force) return;
+  currentPhase = phase;
+  const safeBtn = document.getElementById('btn-safe');
+  const helpBtn = document.getElementById('btn-help');
+  const sub     = document.getElementById('confirm-sub');
+  const q       = document.getElementById('checkin-q');
+  const adv     = document.getElementById('checkin-advisory');
+  const ic      = document.getElementById('checkin-icon');
+
+  const SAFE_DEFAULT = '<i data-lucide="check"></i>I Am Safe';
+  const HELP_DEFAULT = '<i data-lucide="alert-circle"></i>I Need Help';
+  adv.hidden = phase !== 'idle';
+  sub.className = '';
+
+  if (phase === 'idle') {                       // STATE A
+    q.textContent = 'Safety check-in';
+    sub.textContent = '';
+    setBtn(safeBtn, { html: SAFE_DEFAULT, locked: true });
+    setBtn(helpBtn, { html: HELP_DEFAULT, locked: true });
+  } else if (phase === 'active' || phase === 'offline') {   // STATE B
+    q.textContent = 'Are you safe?';
+    sub.textContent = phase === 'offline'
+      ? 'No connection to the SAFE server. You can still check in: it is saved on this phone and sent when the connection returns.'
+      : 'Tap to confirm your safety status';
+    setBtn(safeBtn, { html: SAFE_DEFAULT });
+    setBtn(helpBtn, { html: HELP_DEFAULT });
+  } else if (phase === 'queued') {              // sent offline, waiting for the queue
+    let kind = 'safe';
+    try { kind = (JSON.parse(localStorage.getItem('safe_pending_status') || 'null') || {}).kind || 'safe'; } catch (e) {}
+    q.textContent = 'Are you safe?';
+    sub.className = 'err';
+    sub.textContent = kind === 'help'
+      ? 'HELP NOT SENT yet: no connection. Call or shout for help, or open Emergency Contacts. Retrying automatically.'
+      : 'No connection: saved on this phone and will send automatically. Also report at the assembly area.';
+    setBtn(safeBtn, { html: SAFE_DEFAULT });
+    setBtn(helpBtn, { html: kind === 'help' ? '<i data-lucide="alert-circle"></i>NOT SENT · tap to retry' : HELP_DEFAULT });
+  } else if (phase === 'safe') {                // STATE C (safe)
+    q.textContent = 'Are you safe?';
+    sub.className = 'ok';
+    sub.textContent = 'You have confirmed your safety for this event.';
+    setBtn(safeBtn, { html: '<i data-lucide="check-circle-2"></i>Confirmed Safe', disabled: true, cls: ['is-confirmed'] });
+    // "I Need Help" stays available: someone can be hurt after confirming (aftershock, stairwell).
+    setBtn(helpBtn, { html: HELP_DEFAULT });
+  } else if (phase === 'help') {                // STATE C (help)
+    q.textContent = 'Help requested';
+    sub.className = 'err';
+    sub.textContent = 'The Building Safety Officer has your help request. Stay where you are if it is safe.';
+    // "I Am Safe" is locked too: a stray tap would overwrite the HELP record on the server.
+    setBtn(safeBtn, { html: SAFE_DEFAULT, locked: true });
+    setBtn(helpBtn, { html: '<i data-lucide="check-circle-2"></i>Help Requested', disabled: true, cls: ['is-sent'] });
+  }
+  if (ic) {
+    ic.className = 'ic ic-lg ' + (phase === 'idle' || phase === 'offline' ? 'ic-slate' : phase === 'help' || phase === 'queued' ? 'ic-red' : 'ic-green');
+    ic.innerHTML = `<i data-lucide="${ICONS[phase]}" style="width:32px;height:32px;"></i>`;
+  }
+  if (window.lucide) lucide.createIcons();
+}
+
+/** Re-derives the phase from the last overview + status replies (also clears local flags on All Clear). */
+function evaluate() {
+  const r = CheckIn.resolve(lastOverview, lastStatus);
+  currentKey = r.key;
+  renderPhase(r.phase);
 }
 
 /** Sends "I am safe" and updates the button and caption. Used by an onclick handler. @returns {Promise<void>} */
 async function handleSafe() {
+  if (sending || !['active', 'offline', 'queued'].includes(currentPhase)) return;   // locked: ignore stray taps
   stopContinuousVibrate();
   if (window._stopAlarm) { window._stopAlarm(); window._stopAlarm = null; }
+  sending = true;
   const btn = document.getElementById('btn-safe');
-  btn.dataset.sending = '1';
-  btn.disabled = true;
-  btn.innerHTML = '<i data-lucide="loader"></i>Sending…';
+  setBtn(btn, { html: '<i data-lucide="loader"></i>Sending…', disabled: true });
+  setBtn(document.getElementById('btn-help'), { html: '<i data-lucide="alert-circle"></i>I Need Help', disabled: true });
   document.getElementById('confirm-sub').textContent = 'Sending your check-in…';
   document.getElementById('confirm-sub').className = '';
   lucide.createIcons();
 
   const res = await submitIAmSafe(false);
-
-  btn.dataset.sending = '0';
-  if (res && res.success) {
-    localStorage.setItem('safe_confirmed_event', currentEventKey);
-    markConfirmedUI();
-  } else {
-    resetConfirmUI();
+  sending = false;
+  if (res && res.success) CheckIn.markLocal('safe', currentKey);
+  if (res && !res.success && !res.queued) {
+    renderPhase('active', true);
     document.getElementById('confirm-sub').className = 'err';
-    document.getElementById('confirm-sub').textContent = res && res.queued
-      ? 'No connection — saved on this phone and will send automatically. Also report at the assembly area.'
-      : 'Could not reach the server — please try again.';
+    document.getElementById('confirm-sub').textContent = 'Could not reach the server. Please try again.';
+  } else {
+    evaluate(); renderPhase(currentPhase, true);
   }
-
   loadHeadcount();
 }
 
 /** Sends "Need help"; never shows "sent" unless the server accepted it. Used by an onclick handler. @returns {Promise<void>} */
 async function handleHelp() {
-  const btn = document.getElementById('btn-help');
-  btn.disabled = true;
-  btn.innerHTML = '<i data-lucide="loader"></i>Sending…';
+  if (sending || !['active', 'offline', 'queued', 'safe'].includes(currentPhase)) return;
+  sending = true;
+  setBtn(document.getElementById('btn-help'), { html: '<i data-lucide="loader"></i>Sending…', disabled: true });
+  setBtn(document.getElementById('btn-safe'), { html: '<i data-lucide="check"></i>I Am Safe', disabled: true });
   lucide.createIcons();
 
   const res = await submitNeedHelp();
-  if (res && res.success) {
-    btn.classList.add('is-sent');
-    btn.innerHTML = '<i data-lucide="check-circle-2"></i>Help Request Sent';
-    const cs = document.getElementById('confirm-sub');
-    cs.className = 'err';
-    cs.textContent = 'The Building Safety Officer has your help request. Stay where you are if it is safe.';
-  } else {
-    // NEVER show "sent" when it wasn't — the person must know to call/shout instead
-    btn.disabled = false;
-    btn.classList.remove('is-sent');
-    btn.innerHTML = '<i data-lucide="alert-circle"></i>NOT SENT — tap to retry';
-    document.getElementById('confirm-sub').className = 'err';
-    document.getElementById('confirm-sub').textContent = 'No connection. Call or shout for help, or open Emergency Contacts.';
-  }
-  lucide.createIcons();
-  
+  sending = false;
+  if (res && res.success) CheckIn.markLocal('help', currentKey);
+  // NEVER show "sent" when it wasn't: the queued phase tells the person to call or shout instead.
+  evaluate(); renderPhase(currentPhase, true);
   loadHeadcount();
 }
 
@@ -120,6 +159,8 @@ async function loadHeadcount() {
   try {
     const tok = (window.DeviceToken && DeviceToken.get && DeviceToken.get()) || '';
     const st  = await API.get('/pwa/status?token=' + encodeURIComponent(tok));
+    lastStatus = st || null;
+    evaluate();   // All Clear / headcount reset → this resets the buttons and clears local flags
     if (!st) {
       document.getElementById('headcount-list').innerHTML =
         '<div style="text-align:center;padding:16px;color:var(--slate);font-size:12px;">Could not load status.</div>';
@@ -149,12 +190,6 @@ async function loadHeadcount() {
     document.getElementById('leg-none').textContent = reg ? (reg - total) : '—';
     document.getElementById('prog-label').textContent = total ? `${safe} of ${total} responses say safe` : 'No responses yet';
 
-    // Server reports only MY status for the current event.
-    if (currentEventKey !== 'noevt' && st.me && st.me.status === 'safe') {
-      localStorage.setItem('safe_confirmed_event', currentEventKey);
-      markConfirmedUI('Your safety is recorded for this event.');
-    }
-
     // Privacy-respecting summary — individual details go to Building Safety Officers / Campus Security only.
     document.getElementById('headcount-list').innerHTML = `
       <div class="hc-note">
@@ -170,14 +205,19 @@ async function loadHeadcount() {
   }
 }
 
-// System navigation redirect guard rules via overview state transitions
+// Overview poll (3 s). Mode-change navigation (to the alarm / drill screen) is done once per change by
+// StatusPoller itself. No per-poll redirect here: it bounced people back to the siren while they tried to check in.
+let lastMode;
 StatusPoller.start(data => {
-  const mode = data?.sensor?.mode;
-  refreshConfirmState(data);   // update the confirm button against the current event
-  // Don't bounce someone who already checked in back to the siren screen every second
-  if (mode === 'EARTHQUAKE' && localStorage.getItem('safe_confirmed_event') !== currentEventKey) Nav.go('alert');
-  if (mode === 'DRILL')  Nav.go('drill');
+  const mode = data?.sensor?.mode || null;
+  lastOverview = data;
+  evaluate();
+  // Mode just changed: refresh /pwa/status (incident window, my status) now instead of waiting up to 5 s.
+  if (lastMode !== undefined && mode !== lastMode) loadHeadcount();
+  lastMode = mode;
 });
+// Server unreachable → fail open (offline queue) instead of leaving the buttons locked.
+window.addEventListener('safe-conn', e => { if (!e.detail.ok) { lastOverview = null; lastStatus = null; evaluate(); } });
 
 loadHeadcount();
 setInterval(loadHeadcount, 5000);

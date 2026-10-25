@@ -169,6 +169,8 @@ button{font-family:var(--font-body);cursor:pointer;}
 /* Confirmed Safe — stays fully legible while disabled */
 .btn.is-confirmed,.btn.is-confirmed:disabled{opacity:1;background:var(--green-light);border-color:var(--green);color:var(--green-dark);cursor:default;}
 .btn-help.is-sent:disabled{opacity:1;}
+/* Check-in locked (no active incident): visibly inert, never tappable */
+.btn.is-locked,.btn.is-locked:disabled{opacity:.55;pointer-events:none;cursor:not-allowed;}
 
 /* ── Form fields ────────────────────────── */
 .field{margin-bottom:16px;}

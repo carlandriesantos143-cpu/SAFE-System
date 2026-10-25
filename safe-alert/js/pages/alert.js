@@ -21,14 +21,17 @@ if (GUIDE) {
   const pi = document.querySelector('.pulse-icon'); if (pi) pi.classList.remove('pulse-icon');
   try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#1A1D3B'; } catch (e) {}
 }
-// Already confirmed safe for THIS alarm? Then don't restart the siren when the page reopens.
+// Already responded for THIS incident? Then don't restart the siren when the page reopens.
 /**
- * True when this phone already confirmed "safe" for the current event (the siren is not restarted).
- * @param {object} lastEv Last event from /api/overview.
+ * True when this phone already responded (safe or help) for the open incident. Uses the shared
+ * CheckIn state (server first, local flags offline), so an All Clear never leaves a stale "confirmed".
+ * @param {object|null} ov Reply of GET /api/overview.
+ * @param {object|null} st Reply of GET /api/pwa/status.
  * @returns {boolean}
  */
-function alreadyConfirmed(lastEv) {
-  return !!lastEv && localStorage.getItem('safe_confirmed_event') === ('evt_' + (lastEv.id || lastEv.event_num));
+function alreadyConfirmed(ov, st) {
+  const phase = CheckIn.resolve(ov, st).phase;
+  return phase === 'safe' || phase === 'help';
 }
 // ── Alarm sound ───────────────────────────────────────────────
 /**
@@ -93,10 +96,12 @@ const dchInterval = setInterval(() => {
 /** Silences the alarm when this phone already confirmed safe for the current event. @returns {Promise<void>} */
 async function loadEvent() {
   if (GUIDE) return;
-  const data = await API.get('/overview');
-  if (!data) return;
-  const lastEv = data.alert?.last_event;
-  if (alreadyConfirmed(lastEv)) {
+  const [data, st] = await Promise.all([
+    API.get('/overview'),
+    API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get())),
+  ]);
+  if (!data && !st) return;
+  if (alreadyConfirmed(data, st)) {
     window._safeConfirmed = true;
     if (stopAlarm) { stopAlarm(); stopAlarm = null; }
     stopContinuousVibrate();
