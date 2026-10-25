@@ -5,12 +5,31 @@
  * Signs a short-lived JWT with the service account in server/firebase-service-account.json,
  * exchanges it for an OAuth access token, then sends one data message per registered phone
  * (settings keys `fcm_token_*`). Dead tokens (404 / NotRegistered) are deleted automatically.
+ * Each `fcm_token_*` may be linked to a device binding (`fcmowner_*`, see services/device.service.js).
  */
 const fs     = require('fs');
 const https  = require('https');
 const crypto = require('crypto');
 const { FCM_PROJECT_ID, FCM_SA_PATH } = require('./env');
-const { dbAll, dbRun } = require('./db');
+const { dbAll, dbRun, dbChanges } = require('./db');
+
+// Send-once guard shared through SQLite: if two server processes (or a repeated trigger) ask for the same
+// broadcast within DEDUPE_WINDOW_MS, only the first is sent. Prevents duplicate banners from the server side.
+const DEDUPE_WINDOW_MS = 30000;
+/**
+ * Claims the right to send one broadcast kind in the current window (atomic INSERT OR IGNORE).
+ * @param {string} kind e.g. EARTHQUAKE | DRILL | ALLCLEAR
+ * @returns {Promise<boolean>} true when this call should send.
+ */
+async function claimBroadcast(kind) {
+  const bucket = Math.floor(Date.now() / DEDUPE_WINDOW_MS);
+  const won = (await dbChanges("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)",
+    [`fcm_sent_${kind}_${bucket}`, new Date().toISOString()])) > 0;
+  // keep only the last few window markers
+  dbRun("DELETE FROM settings WHERE key LIKE 'fcm_sent_%' AND value < ?",
+    [new Date(Date.now() - 10 * DEDUPE_WINDOW_MS).toISOString()]).catch(() => {});
+  return won;
+}
 
 /**
  * Gets an OAuth 2.0 access token for the Firebase Messaging scope.
@@ -69,6 +88,8 @@ async function getFCMAccessToken() {
  * @returns {Promise<void>} Resolves even when no phone is registered or the token request fails (logged).
  */
 async function sendFCMNotification(title, body, data = {}) {
+  const kind = String(data.mode || 'EARTHQUAKE');
+  if (!(await claimBroadcast(kind))) { console.log(`[FCM] Duplicate ${kind} broadcast within ${DEDUPE_WINDOW_MS / 1000}s skipped`); return; }
   const rows = await dbAll("SELECT key, value FROM settings WHERE key LIKE 'fcm_token_%'");
   if (!rows.length) { console.log('[FCM] No registered devices'); return; }
   const keyByToken = new Map(rows.map(r => [r.value, r.key]));
@@ -82,7 +103,9 @@ async function sendFCMNotification(title, body, data = {}) {
     const payload = JSON.stringify({
       message: {
         token,
-        data: { ...data, title, body },
+        // DATA-ONLY by design (no top-level `notification`): the browser never paints its own banner,
+        // so firebase-messaging-sw.js draws exactly one, under one tag that later pushes replace.
+        data: { ...data, title, body, tag: 'safe-alert-emergency' },
         android: { priority: 'high' },
         webpush: {
           headers: { Urgency: 'high' },
@@ -108,6 +131,7 @@ async function sendFCMNotification(title, body, data = {}) {
             const key = keyByToken.get(token);
             if (key) {
               await dbRun('DELETE FROM settings WHERE key = ?', [key]);
+              await dbRun('DELETE FROM settings WHERE key = ?', [key.replace('fcm_token_', 'fcmowner_')]);
               console.log('[FCM] Pruned dead token:', token.slice(-10));
             }
           } else {

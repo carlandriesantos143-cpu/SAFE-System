@@ -7,14 +7,14 @@
  *
  * Exports a route table (see lib/router.js). Handler bodies are unchanged from the original server/api.js.
  */
-const { dbRun } = require('../config/db');
+const { dbAll, dbRun } = require('../config/db');
 const { CLAIM_PEPPER, G_CLIENT_ID, G_ALLOWED_HD, G_ALLOWED_DOMAINS } = require('../config/env');
 const { json, readJson } = require('../lib/http');
 const { clipTxt, validTok, nowIso } = require('../lib/sanitize');
 const { rateLimit, clientIp } = require('../middleware/rate-limit');
 const { writeAudit } = require('../services/audit.service');
 const { getJsonSetting, putJsonSetting } = require('../services/settings.service');
-const { ownerId, deviceToken, bindDevice } = require('../services/device.service');
+const { ownerId, deviceToken, bindDevice, revokeToken, unbindPushTokensOf, deletePushToken } = require('../services/device.service');
 const { authMode, AUTH_MODES } = require('../services/sso.service');
 const { occupantFields, authMethodOf, selfProfile, claimUsed, CODE_USED_MSG } = require('../services/occupant.service');
 const TAX   = require('../occupant-taxonomy');
@@ -151,12 +151,24 @@ async function logoutDevice(req, res, route) {
     const raw = (await readJson(req)) || {};
     const tok = deviceToken(req, raw);
     const sid = validTok(tok) ? await ownerId(tok) : null;
+    let pushRemoved = 0;
     if (sid) {
-      await dbRun('DELETE FROM settings WHERE key = ?', [`devtoken_${tok}`]);
-      writeAudit({ username: sid, role: 'occupant', action: 'pwa.logout', route, method: 'POST', ip: clientIp(req) });
+      pushRemoved = await unbindPushTokensOf(tok);   // push tokens linked to this phone
+      await revokeToken(tok, null);                  // device link (no revocation note: the occupant chose to log out)
       console.log(`[PWA] Logout: device unbound from ${sid}`);
     }
-    return json(res, { success: true });
+    // The exact push token the phone sends is removed too (also covers tokens registered before device linking).
+    // Only when it is bound to this device or to no device: a stranger cannot unsubscribe someone else's phone.
+    if (typeof raw.fcm_token === 'string' && raw.fcm_token.length >= 32 && raw.fcm_token.length <= 4096) {
+      const k = raw.fcm_token.slice(-16);
+      const own = await dbAll('SELECT value FROM settings WHERE key = ?', [`fcmowner_${k}`]);
+      const held = await dbAll('SELECT value FROM settings WHERE key = ?', [`fcm_token_${k}`]);
+      if (held.length && held[0].value === raw.fcm_token && (!own.length || own[0].value === tok))
+        pushRemoved += await deletePushToken(raw.fcm_token);
+    }
+    if (sid) writeAudit({ username: sid, role: 'occupant', action: 'pwa.logout', route, method: 'POST', ip: clientIp(req),
+                          detail: pushRemoved ? 'device link + push token removed' : 'device link removed' });
+    return json(res, { success: true, push_removed: pushRemoved > 0 });
 }
 
 /**

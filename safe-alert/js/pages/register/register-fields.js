@@ -37,7 +37,15 @@ function banner(cls, text) {
 }
 const qs = new URLSearchParams(location.search);
 if (qs.get('erased') === '1')    banner('notice-ok', 'Your data has been deleted from the SAFE system and this device. You can sign in again anytime to receive earthquake alerts.');
-if (qs.get('removed') === '1')   banner('notice-err', 'Your registration was removed by an administrator. Please sign in again to keep appearing in the emergency headcount.');
+// Why this phone was signed out: shown from the server's reason only (GET /api/pwa/status → reason).
+// The administrator message appears ONLY when the server confirmed removed_by_admin.
+const REMOVED_NOTICE = {
+  session_replaced: 'You were signed in on another device. Please sign in again on this phone to continue receiving emergency headcount alerts.',
+  removed_by_admin: 'Your registration was removed by an administrator. Please sign in again to keep appearing in the emergency headcount.',
+  reset_by_admin:   'Your access code was re-issued by the Building Safety Officer, so this phone was signed out. Sign in with the new code to stay active.',
+  session_expired:  'Your session has expired. Please sign in again to stay active.',
+};
+if (qs.has('removed')) banner('notice-err', REMOVED_NOTICE[qs.get('removed')] || REMOVED_NOTICE.session_expired);
 if (qs.get('loggedout') === '1') banner('notice-ok', 'You are logged out on this phone.');
 if (qs.get('loggedout') === 'offline') banner('notice-err', 'Logged out on this phone. The server could not be reached. Access codes are single-use, so ask the Building Safety Officer for a new code to sign in again.');
 

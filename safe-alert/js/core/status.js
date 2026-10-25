@@ -102,15 +102,24 @@ const RegistrationGuard = {
     if (!tok) return;
     const res = await API.get('/pwa/status?token=' + encodeURIComponent(tok));
     // Only act on an explicit "not registered" from the server (null = offline → ignore).
-    if (res && res.registered === false) this.handleRemoved();
+    if (res && res.registered === false) this.handleRemoved(res.reason);
   },
-  /** Forgets the identity on this phone and opens register.html?removed=1. */
-  handleRemoved() {
+  /** Reasons the server reports for a token that stopped working (GET /api/pwa/status → reason). */
+  REASONS: ['session_replaced', 'removed_by_admin', 'reset_by_admin', 'session_expired'],
+  /**
+   * Forgets the identity on this phone and opens register.html?removed=<reason>, which shows a factual notice.
+   * The server has already dropped this phone's push token; the browser subscription is dropped here too.
+   * @param {string} [reason] From the server. Anything unknown is treated as an expired session, never as an admin removal.
+   */
+  handleRemoved(reason) {
     this.stop();
-    clearLocalIdentity();
-    if (!/register\.html$/.test(location.pathname)) {
-      window.location.href = 'register.html?removed=1';
-    }
+    const r = this.REASONS.includes(reason) ? reason : 'session_expired';
+    try { if (typeof Siren !== 'undefined') Siren.clearIncident(); } catch (e) {}
+    const go = () => {
+      clearLocalIdentity();
+      if (!/register\.html$/.test(location.pathname)) window.location.href = 'register.html?removed=' + r;
+    };
+    (typeof dropPushToken === 'function' ? dropPushToken() : Promise.resolve()).then(go, go);
   },
   /** Checks now and every INTERVAL ms. */
   start() {

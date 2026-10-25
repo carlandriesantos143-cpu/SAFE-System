@@ -74,6 +74,7 @@ function clearLocalIdentity() {
     localStorage.removeItem('safe_pending_register');
     localStorage.removeItem('safe_pending_status');
     localStorage.removeItem('safe_fcm_token');   // re-sent by initFCM after the next sign-in
+    localStorage.removeItem('safe_fcm_linked');
     sessionStorage.clear();
   } catch (e) {}
 }

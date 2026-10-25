@@ -18,6 +18,7 @@ const { getJsonSetting, putJsonSetting } = require('../services/settings.service
 const { occupantFields, nextVisitorId, authMethodOf, claimUsed } = require('../services/occupant.service');
 const TAX   = require('../occupant-taxonomy');
 const CODES = require('../access-codes');
+const { revokeOccupantTokens } = require('../services/device.service');
 
 /**
  * POST /api/pwa/occupant
@@ -148,7 +149,7 @@ async function occupantPasscode(req, res, route, params) {
       if (authMethodOf(rec) === 'google')
         return json(res, { success: false, code: 'google_account', message: 'This occupant signs in with an OLFU Google account, not an access code.' }, 400);
       if (claim) await dbRun('DELETE FROM settings WHERE key = ?', [ck]);   // old HMAC claim key invalidated
-      const unbound = await dbChanges("DELETE FROM settings WHERE key LIKE 'devtoken_%' AND value = ?", [String(id)]);   // lost / old phone signed out
+      const unbound = await revokeOccupantTokens(id, 'reset_by_admin');   // lost / old phone signed out (factual notice on that phone)
       const code = CODES.newAccessCode(), nk = CODES.claimKeyOf(code, CLAIM_PEPPER);
       await putJsonSetting(nk, { occupant_id: id, alias: rec.name, issued_by: req.session?.user || '-', issued_at: nowIso(),
                                  used_by: null, used_at: null, code_enc: CODES.sealCode(code, CLAIM_PEPPER) });
@@ -184,7 +185,8 @@ async function deleteOccupant(req, res, route) {
     await dbRun('DELETE FROM settings WHERE key = ?', [key]);
     // Revoke this occupant's device token(s) so a removed user can no longer post safe/help
     // (their PWA will detect it and force re-registration), and drop their headcount record.
-    await dbRun('DELETE FROM settings WHERE key LIKE ? AND value = ?', ['devtoken_%', String(id)]);
+    // The phone is told "removed_by_admin" ONLY here (GET /api/pwa/status → reason); pushes to it stop too.
+    await revokeOccupantTokens(id, 'removed_by_admin');
     await dbRun('DELETE FROM settings WHERE key = ?', [`headcount_${id}`]);
     console.log(`[MANAGE] Occupant removed + token revoked: ${id}`);
     return json(res, { success: true });

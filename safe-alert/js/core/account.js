@@ -83,8 +83,10 @@ async function signOut() {
     ? '\n\nYour access code is single-use and will not work again. To sign in later, ask the Building Safety Officer for a new code.'
     : '';
   if (!confirm('Log out of SAFE Alert on this phone?\n\nThis phone will not count in the emergency headcount until you sign in again.' + codeNote)) return;
-  const r = await API.send('POST', '/pwa/auth/logout', { device_token: DeviceToken.get() });
+  // Server: unbind this phone AND its push token (no more emergency pushes after logout).
+  const r = await API.send('POST', '/pwa/auth/logout', { device_token: DeviceToken.get(), fcm_token: FCMStore.get() || undefined });
   RegistrationGuard.stop();
+  await dropPushToken();   // browser side: delete the FCM token / push subscription (bounded, works offline)
   clearLocalIdentity();
   window.location.href = 'register.html?loggedout=' + (r.ok ? '1' : 'offline');
 }

@@ -8,6 +8,7 @@
  * Exports a route table (see lib/router.js). Handler bodies are unchanged from the original server/api.js.
  */
 const { dbRun } = require('../config/db');
+const { isRegisteredDevice, bindPushToken, deletePushToken } = require('../services/device.service');
 const { sendFCMNotification } = require('../config/fcm');
 const { json, readBody } = require('../lib/http');
 
@@ -25,12 +26,19 @@ const { json, readBody } = require('../lib/http');
  */
 async function registerPushToken(req, res, route) {
     const body = JSON.parse(await readBody(req));
-    if (body.token) {
+    const ok = t => typeof t === 'string' && t.length >= 32 && t.length <= 4096;
+    if (ok(body.token)) {
       await dbRun(
         "INSERT OR REPLACE INTO settings (key,value) VALUES (?,?)",
         [`fcm_token_${body.token.slice(-16)}`, body.token]
       );
-      console.log('[FCM] Token registered:', body.token.slice(-10));
+      // Link to the phone's device binding: revoking the binding (logout, other device, admin) stops pushes,
+      // and the phone keeps ONE push token (older ones are dropped, so no duplicate banners).
+      let dropped = 0;
+      if (await isRegisteredDevice(body.device_token)) dropped = await bindPushToken(body.device_token, body.token);
+      // The token this phone held before (e.g. from a second service-worker registration) is retired.
+      if (ok(body.replaces) && body.replaces !== body.token) dropped += await deletePushToken(body.replaces);
+      console.log('[FCM] Token registered:', body.token.slice(-10), dropped ? `(${dropped} older token(s) dropped)` : '');
     }
     return json(res, { success: true });
 }

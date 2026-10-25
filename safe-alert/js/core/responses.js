@@ -39,7 +39,7 @@ async function submitIAmSafe(isDrill = false) {
     } else {
       // Not pending: an admin may have removed this device. Verify before silently re-adding.
       const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
-      if (st && st.registered === false) { RegistrationGuard.handleRemoved(); return res; }
+      if (st && st.registered === false) { RegistrationGuard.handleRemoved(st.reason); return res; }
     }
   }
 
@@ -137,7 +137,7 @@ async function submitNeedHelp() {
       res = await API.post('/pwa/help', body);
     } else {
       const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
-      if (st && st.registered === false) { RegistrationGuard.handleRemoved(); return res; }
+      if (st && st.registered === false) { RegistrationGuard.handleRemoved(st.reason); return res; }
     }
   }
 

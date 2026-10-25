@@ -79,6 +79,21 @@ service worker controls exactly one notification (vibrate, correct icon, separat
 DRILL vs EARTHQUAKE vs ALLCLEAR). The server mints its own OAuth JWT from the service account —
 no external SDK.
 
+**One banner per broadcast (updated 2026-10-25).** Duplicate banners are prevented at three points:
+- **One service worker for push.** `getToken()` is called with the app's own registration (scope `/`).
+  Before this change Firebase registered a second worker under `/firebase-cloud-messaging-push-scope`, so a
+  browser could hold two push subscriptions; notification tags only replace each other within one
+  registration. On start-up the PWA unsubscribes and removes that extra worker and tells the server which
+  token it replaces (`POST /api/fcm/register` `{ token, device_token, replaces }`).
+- **One push token per phone.** Each `fcm_token_*` is linked to the phone's device token (`fcmowner_*`);
+  registering a new token for the same phone deletes the older one.
+- **Send-once guard.** `sendFCMNotification()` claims `fcm_sent_<MODE>_<30 s window>` with an atomic
+  `INSERT OR IGNORE`; a second request for the same broadcast kind in that window (for example from a second
+  server process) is skipped and logged.
+- The service worker shows every broadcast under one tag, `safe-alert-emergency` (`renotify: true`), so a
+  repeated push or the All Clear after an alarm replaces the banner. Alarms use
+  `requireInteraction: true` and `vibrate: [500, 120, 500, 120, 800, 200, 1000]`.
+
 ## 6. Backend (Node.js, on the cloud VM)
 
 Two main files:
@@ -101,7 +116,9 @@ Two main files:
 **Database: SQLite (`safe_data.db` at repo root).** Tables: `sensor_readings` (timestamped
 X/Y/Z + mode), `earthquake_events` (peaks + duration), `audit_log` (admin/PII-access trail),
 and `settings` (key-value store holding occupants `occupant_*`, headcount `headcount_*`,
-device tokens `devtoken_*`, admin sessions `session_*`, FCM tokens, admin creds, config, plus the
+device tokens `devtoken_*`, admin sessions `session_*`, FCM tokens `fcm_token_*` (each linked to its
+phone by `fcmowner_*`), revocation notes `devrevoked_*`, push send-once markers `fcm_sent_*`, admin creds,
+config, plus the
 enrollment keys: `auth_mode`, single-use access codes `claim_<hmac>` and pseudonymous Google links
 `guser_<hmac>`; see §9).
 
@@ -125,7 +142,7 @@ Installable web app (9 active pages plus a retired `history.html` redirect) at `
 **Sign in** (verified enrollment, see below) → **Home** → on a quake, **auto-navigates to the Alert page**
 (or via FCM push) → occupant taps **"I Am Safe"** or **"I Need Help"** → reflected in the admin headcount.
 Also has **Drill** mode, **Emergency** hotlines, **Exit Map**, **All Clear** (calm confirmation),
-and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v20`) for background
+and **self-erasure** (Edit Profile → Account & data management). Uses a service worker (cache `safe-alert-v32`) for background
 push even when the app is closed.
 
 **Occupant UX and data isolation (updated 2026-10-21).** The bottom navigation is
@@ -241,7 +258,11 @@ shows the verified name, ID and how the account was verified, plus **Edit Profil
 - **Edit Profile** reuses `register.html` in edit mode. Name and ID are locked; role, department, floor
   (and contact number, except for access-code accounts) can be changed. Offline edits are kept on the
   phone and synced later.
-- **Log out** unbinds this phone on the server (`POST /api/pwa/auth/logout`) and clears it locally. The
+- **Log out** unbinds this phone on the server (`POST /api/pwa/auth/logout`, which also receives the
+  phone's `fcm_token`), deletes that phone's push token, drops the browser's push subscription
+  (Firebase `deleteToken()` plus `PushSubscription.unsubscribe()`, bounded at 2.5 s so an offline logout
+  still completes) and clears it locally. A logged-out phone receives no further drill, earthquake or
+  All Clear pushes. The
   profile stays on the server (unlike "Delete my data"); an access code is released so the same card can
   sign in again.
 - **Self-erasure (RA 10173 right to erasure)** sits at the bottom of Edit Profile, below Save Changes /
@@ -356,8 +377,26 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
     ignored); name and floor are required, contact number is optional. The record is marked `visitor: true`.
 - **`POST /api/pwa/register`** is now **edit-only**: identity comes from the caller's bound device token;
   a changed name or ID returns 403 `identity_locked`; it cannot create an occupant or move an ID.
-- **`POST /api/pwa/auth/logout`** unbinds the caller's device token.
-- One occupant = one phone: binding a new phone revokes the previous token. Admin removal also revokes
+- **`POST /api/pwa/auth/logout`** unbinds the caller's device token and every push token linked to it.
+  The exact `fcm_token` the phone sends is also deleted, but only when it belongs to that phone or to no
+  phone, so one caller cannot unsubscribe another occupant's device. Audited as `pwa.logout` (detail
+  records whether a push token was removed).
+- One occupant = one phone: binding a new phone revokes the previous token.
+- **Session invalidation reasons (updated 2026-10-25).** Every revocation goes through
+  `services/device.service.js` (`revokeToken`, `revokeOccupantTokens`), which also deletes the revoked
+  phone's push tokens. Server-initiated revocations leave a PII-free note, `devrevoked_<token>` =
+  `{ reason, at }`, deleted after 30 days. `GET /api/pwa/status` returns `reason` only when
+  `registered` is false, and the phone opens `register.html?removed=<reason>`:
+
+  | `reason` | Set by | Notice on the phone |
+  |---|---|---|
+  | `session_replaced` | the same account signing in on another device (`bindDevice`) | "You were signed in on another device. Please sign in again on this phone to continue receiving emergency headcount alerts." |
+  | `removed_by_admin` | `DELETE /api/pwa/occupant/:id` only | "Your registration was removed by an administrator. Please sign in again to keep appearing in the emergency headcount." |
+  | `reset_by_admin` | `POST /api/manage/occupants/:id/regenerate-code` | "Your access code was re-issued by the Building Safety Officer, so this phone was signed out. Sign in with the new code to stay active." |
+  | `session_expired` | any token with no note (logout, erasure, unknown or expired) | "Your session has expired. Please sign in again to stay active." |
+
+  Logout, self-erasure and switching accounts on the same phone store no note. The administrator
+  message is shown only when the server returns `removed_by_admin`. Admin removal also revokes
   the occupant's access code and Google link; self-erasure releases the code and deletes the Google link.
 - Every enrollment event is written to `audit_log` (`pwa.claim`, `pwa.claim.fail`,
   `pwa.claim.reuse-blocked`, `pwa.sso`, `pwa.sso.fail`, `pwa.sso.domain-rejected`, `pwa.sso.id-conflict`,
@@ -379,7 +418,8 @@ Switched by a Super Admin (`POST /api/admin/auth-mode`, audited) or on the serve
   email or phone number. Google: name, ID, contact, role, department, floor, no email) + required consent
   checkbox; the server records `consent` and its own `consent_ts` timestamp (lawful-basis evidence).
 - **Right to erasure** (Edit Profile → `POST /api/pwa/forget`, device-token authed): wipes the
-  occupant's profile, headcount, device links, Google link and this phone's FCM push token server-side,
+  occupant's profile, headcount, device links (with every push token linked to them), Google link and
+  this phone's FCM push token server-side,
   releases any access code, logs `occupant_self_erasure` in `audit_log`, and clears the device.
 - **Storage limitation** — `purgeRetention()` auto-deletes headcount PII after **24 h**, raw
   `sensor_readings` after **30 d**, `earthquake_events` after **365 d** (on boot + every 6 h +

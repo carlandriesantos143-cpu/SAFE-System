@@ -12,7 +12,7 @@ const { json, readBody } = require('../lib/http');
 const { clientIp } = require('../middleware/rate-limit');
 const { writeAudit } = require('../services/audit.service');
 const { getJsonSetting, isOnline } = require('../services/settings.service');
-const { ownerId, deviceToken, isRegisteredDevice } = require('../services/device.service');
+const { ownerId, deviceToken, isRegisteredDevice, revokeToken, revokeOccupantTokens, revocationReason, deletePushToken } = require('../services/device.service');
 
 /**
  * POST /api/pwa/forget
@@ -38,15 +38,15 @@ async function selfErase(req, res, route) {
       if (rec && rec.auth && rec.auth.sub_ref) await dbRun("DELETE FROM settings WHERE key = ?", [rec.auth.sub_ref]);
       await dbRun("DELETE FROM settings WHERE key = ?", [`occupant_${sid}`]);
       await dbRun("DELETE FROM settings WHERE key = ?", [`headcount_${sid}`]);
-      await dbRun("DELETE FROM settings WHERE key LIKE 'devtoken_%' AND value = ?", [String(sid)]);
+      await revokeOccupantTokens(sid, null);   // device links + their push tokens
     } else {
-      await dbRun("DELETE FROM settings WHERE key = ?", [`devtoken_${tok}`]);
+      await revokeToken(tok, null);
     }
     // Stop emergency pushes to this phone too (only the exact token the phone sent is removed)
     let pushRemoved = false;
     if (typeof body.fcm_token === 'string' && body.fcm_token.length > 16) {
-      pushRemoved = (await dbChanges("DELETE FROM settings WHERE key = ? AND value = ?",
-        [`fcm_token_${body.fcm_token.slice(-16)}`, body.fcm_token])) > 0;
+      const held = await dbAll("SELECT value FROM settings WHERE key = ?", [`fcm_token_${body.fcm_token.slice(-16)}`]);
+      pushRemoved = held.length > 0 && held[0].value === body.fcm_token && (await deletePushToken(body.fcm_token)) > 0;
     }
     writeAudit({ username: sid || '-', role: 'occupant', action: 'occupant_self_erasure', route: '/api/pwa/forget', method: 'POST', ip: clientIp(req),
       detail: `profile, headcount, device link${pushRemoved ? ', push token' : ''} deleted` });
@@ -109,8 +109,11 @@ async function deviceStatus(req, res, route) {
     const regRows = await dbAll("SELECT COUNT(*) AS n FROM settings WHERE key LIKE 'occupant_%'");
     const registered_total = regRows[0]?.n || 0;
     // incident: whether the check-in window is open (EARTHQUAKE / DRILL until All Clear). Timestamps only, no PII.
-    return json(res, { registered: await isRegisteredDevice(tok), total: list.length, safe, help, me, registered_total,
-                       incident: await incidentState() });
+    // reason (only when not registered): why THIS token stopped working, so the phone shows a factual notice.
+    const registered = await isRegisteredDevice(tok);
+    const out = { registered, total: list.length, safe, help, me, registered_total, incident: await incidentState() };
+    if (!registered) out.reason = (await revocationReason(tok)) || 'session_expired';
+    return json(res, out);
 }
 
 module.exports = [
