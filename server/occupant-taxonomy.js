@@ -13,14 +13,15 @@ const DEPTS = {
   CCS:          'College of Computer Studies (CCS)',
   CRT:          'College of Radiologic Technology (CRT)',
   CPT:          'College of Physical Therapy (CPT)',
+  PSY:          'Department of Psychology',
   AdminOffice:  'Administrative / Non-Teaching Office',
   SecurityDept: 'Security / Maintenance Department',
   Others:       'Others',
 };
 // One entry = department is set automatically and locked for that role
 const ROLE_DEPTS = {
-  Student:             ['CCS', 'CRT', 'CPT', 'Others'],
-  Faculty:             ['CCS', 'CRT', 'CPT', 'Others'],
+  Student:             ['CCS', 'CRT', 'CPT', 'PSY', 'Others'],
+  Faculty:             ['CCS', 'CRT', 'CPT', 'PSY', 'Others'],
   AdminStaff:          ['AdminOffice'],
   SecurityMaintenance: ['SecurityDept'],
   Visitor:             ['Others'],
@@ -50,11 +51,11 @@ function checkRoleDept(roleLabel, deptLabel) {
 // Only the type is stored on the record; the email address itself is never stored.
 const ACCOUNT_DOMAINS = { 'student.fatima.edu.ph': 'student', 'fatima.edu.ph': 'employee' };
 // What each account type may hold. MUST stay identical to ACCOUNT_RULES in safe-alert/register.html.
-//  student : role locked to Student · department one of the three colleges (no "Others") · numeric Student ID
+//  student : role locked to Student · department one of the four academic units (CCS, CRT, CPT, Psychology) (no "Others") · numeric Student ID
 //  employee: Faculty / Teaching Staff, Non-Teaching Staff / Administrative or Security / Maintenance
 //            (departments follow ROLE_DEPTS: Faculty may use "Others", the other two are locked)
 const ACCOUNT_RULES = {
-  student:  { roles: ['Student'], depts: { Student: ['CCS', 'CRT', 'CPT'] }, idPattern: /^\d{4,32}$/ },
+  student:  { roles: ['Student'], depts: { Student: ['CCS', 'CRT', 'CPT', 'PSY'] }, idPattern: /^\d{4,32}$/ },
   employee: { roles: ['Faculty', 'AdminStaff', 'SecurityMaintenance'], depts: {} },
 };
 function accountTypeOfEmail(email) {
@@ -71,7 +72,7 @@ function checkAccountProfile(type, roleLabel, deptLabel) {
     ? 'Student accounts are registered with the role Student.'
     : 'Employee accounts must choose Faculty / Teaching Staff, Non-Teaching Staff / Administrative or Security / Maintenance.';
   const allowed = rule.depts[rc];
-  if (allowed && !allowed.includes(codeOf(DEPTS, deptLabel))) return 'Choose your college: CCS, CRT or CPT.';
+  if (allowed && !allowed.includes(codeOf(DEPTS, deptLabel))) return 'Choose your college or department: CCS, CRT, CPT or Psychology.';
   return null;
 }
 

@@ -18,7 +18,7 @@ function collectFields(requireContact) {
   if (!ROLES[roleCode] || (rule && !rule.roles.includes(roleCode)))
     return showError(ACCOUNT === 'employee' ? 'Please select your position.' : 'Please select your role.', 'role');
   if (!deptsFor(roleCode).includes(deptCode))
-    return showError(ACCOUNT === 'student' ? 'Please select your college (CCS, CRT or CPT).' : 'Please select your department.', 'dept');
+    return showError(ACCOUNT === 'student' ? 'Please select your college or department (CCS, CRT, CPT or Psychology).' : 'Please select your department.', 'dept');
   if (deptCode === 'Others' && deptOther.length < 2) return showError('Please specify your office or department.', 'deptOther');
   const out = { role: ROLES[roleCode], department: deptCode === 'Others' ? OTHERS_PREFIX + deptOther : DEPTS[deptCode] };
   if (requireContact) {

@@ -62,14 +62,15 @@ const DEPTS = {
   CCS:          'College of Computer Studies (CCS)',
   CRT:          'College of Radiologic Technology (CRT)',
   CPT:          'College of Physical Therapy (CPT)',
+  PSY:          'Department of Psychology',
   AdminOffice:  'Administrative / Non-Teaching Office',
   SecurityDept: 'Security / Maintenance Department',
   Others:       'Others',
 };
 // Which departments each role may pick (one entry = set automatically and locked)
 const ROLE_DEPTS = {
-  Student:             ['CCS', 'CRT', 'CPT', 'Others'],
-  Faculty:             ['CCS', 'CRT', 'CPT', 'Others'],
+  Student:             ['CCS', 'CRT', 'CPT', 'PSY', 'Others'],
+  Faculty:             ['CCS', 'CRT', 'CPT', 'PSY', 'Others'],
   AdminStaff:          ['AdminOffice'],
   SecurityMaintenance: ['SecurityDept'],
   Visitor:             ['Others'],
@@ -77,11 +78,11 @@ const ROLE_DEPTS = {
 const OTHERS_PREFIX = 'Others: ';
 // OLFU Google account type (from the server, which reads the verified email domain; the email itself never
 // reaches this page). MUST stay identical to ACCOUNT_RULES in server/occupant-taxonomy.js, which enforces it too.
-//  student  (@student.fatima.edu.ph): role locked to Student · colleges only (no "Others") · numeric Student ID
+//  student  (@student.fatima.edu.ph): role locked to Student · CCS / CRT / CPT / Psychology only (no "Others") · numeric Student ID
 //  employee (@fatima.edu.ph): staff roles only · departments follow ROLE_DEPTS
 //  null (access code / survey card / older records): every role, as before
 const ACCOUNT_RULES = {
-  student:  { roles: ['Student'], depts: { Student: ['CCS', 'CRT', 'CPT'] } },
+  student:  { roles: ['Student'], depts: { Student: ['CCS', 'CRT', 'CPT', 'PSY'] } },
   employee: { roles: ['Faculty', 'AdminStaff', 'SecurityMaintenance'], depts: {} },
 };
 let ACCOUNT = null;

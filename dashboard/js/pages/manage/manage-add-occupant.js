@@ -22,13 +22,14 @@ const OCC_DEPTS = {
   CCS:          'College of Computer Studies (CCS)',
   CRT:          'College of Radiologic Technology (CRT)',
   CPT:          'College of Physical Therapy (CPT)',
+  PSY:          'Department of Psychology',
   AdminOffice:  'Administrative / Non-Teaching Office',
   SecurityDept: 'Security / Maintenance Department',
   Others:       'Others',
 };
 const OCC_ROLE_DEPTS = {
-  Student:             ['CCS', 'CRT', 'CPT', 'Others'],
-  Faculty:             ['CCS', 'CRT', 'CPT', 'Others'],
+  Student:             ['CCS', 'CRT', 'CPT', 'PSY', 'Others'],
+  Faculty:             ['CCS', 'CRT', 'CPT', 'PSY', 'Others'],
   AdminStaff:          ['AdminOffice'],
   SecurityMaintenance: ['SecurityDept'],
   Visitor:             ['Others'],
