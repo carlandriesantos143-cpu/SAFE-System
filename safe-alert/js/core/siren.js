@@ -231,7 +231,7 @@ const EmergencyStrip = {
 
   /** @private @param {"quake"|"drill"|"after"} state */
   _show(state) {
-    const B = SAFE_CONFIG.BUILDING;
+    const B = window.Building ? Building.name() : SAFE_CONFIG.BUILDING;
     const TEXT = {
       quake: ['ACTIVE EMERGENCY: TAKE COVER / EVACUATE', B],
       drill: ['EARTHQUAKE DRILL: TAKE COVER / EVACUATE', B],

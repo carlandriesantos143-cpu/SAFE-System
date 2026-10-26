@@ -41,19 +41,15 @@ function validUpload(data) {
 }
 
 let floorCache = {};   // floor -> { src, custom }
-let buildingInfo = {};
 let currentFloor = 'ground';
 
 // Load building info
 /** Loads the building name and assembly area (GET /api/manage/building). @returns {Promise<void>} */
 async function loadBuilding() {
-  const data = await API.get('/manage/building');
-  if (!data) return;
-  buildingInfo = data;
-  // Official assembly point is the page default; an admin-set value in Manage (if any) overrides it.
-  if (data.assembly && data.assembly.trim()) document.getElementById('assembly-area').textContent = data.assembly.trim();
-  document.getElementById('floor-label').textContent =
-    `${data.name || 'Saint Benedict Hall'} · ${FLOOR_LABELS[currentFloor]}`;
+  // Building name and assembly area are bound nodes (data-bind="building-name" / "assembly") updated by
+  // js/core/building.js: saved value first, then the server value. The official assembly point
+  // (SAFE_CONFIG.ASSEMBLY_AREA) is shown until an admin sets one in Manage.
+  await Building.refresh();
 }
 
 // Load floor plan image
@@ -143,8 +139,7 @@ function showFloor(floor, btn) {
   btn.classList.add('on');
   document.getElementById('map-title').textContent =
     `${FLOOR_LABELS[floor]} Plan`;
-  document.getElementById('floor-label').textContent =
-    `${buildingInfo.name || 'Saint Benedict Hall'} · ${FLOOR_LABELS[floor]}`;
+  document.getElementById('floor-label-floor').textContent = FLOOR_LABELS[floor];
   loadFloorPlan(floor);
 }
 

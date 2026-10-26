@@ -49,7 +49,7 @@
 
 <div class="page-header navy">
   <h1>Safety Check-in</h1>
-  <p>Tell the Building Safety Officer you are safe · Saint Benedict Hall</p>
+  <p>Tell the Building Safety Officer you are safe · <span data-bind="building-name">Saint Benedict Hall</span></p>
 </div>
 
 <div class="content">
@@ -61,7 +61,7 @@
     <div class="checkin-q" id="checkin-q">Safety check-in</div>
     <!-- STATE A (no open incident): calm advisory; buttons stay locked until an earthquake or drill -->
     <div class="checkin-advisory" id="checkin-advisory" hidden>
-      <div class="ca-title"><i data-lucide="shield-check"></i><span id="ca-title-text">System Normal · No Active Emergency · Saint Benedict Hall</span></div>
+      <div class="ca-title"><i data-lucide="shield-check"></i><span id="ca-title-text">System Normal · No Active Emergency · <span data-bind="building-name">Saint Benedict Hall</span></span></div>
       <div class="ca-sub">Safety check-in will automatically activate when an earthquake or building drill is detected.</div>
     </div>
     <div id="confirm-sub" role="status" aria-live="polite">Checking system status…</div>
@@ -113,6 +113,7 @@
 <script src="js/core/config.js"></script>
 <script src="js/core/theme.js"></script>
 <script src="js/core/storage.js"></script>
+<script src="js/core/building.js"></script>
 <script src="js/core/api.js"></script>
 <script src="js/core/ui.js"></script>
 <script src="js/core/account.js"></script>

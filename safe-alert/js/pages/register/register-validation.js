@@ -103,20 +103,17 @@ contactInp.addEventListener('paste', e => {
 });
 
 // ── Building: the name set in Manage → Building Information (public GET /api/manage/building) ──
-// The field stays read-only. The last name seen is kept on the phone so the form shows it offline too.
-const BUILDING_DEFAULT = 'Saint Benedict Hall';
+// The field stays read-only. The last name seen is kept on the phone (js/core/building.js) so the form shows it offline too.
 /**
  * Fills the read-only building field.
- * @param {string} [name]
+ * @param {string} [name] Defaults to Building.name() (saved value, else SAFE_CONFIG.BUILDING).
  */
-function setBuilding(name) { $('inp-building').value = name || BUILDING_DEFAULT; }
-/** Shows the cached building name, then the current one from GET /api/manage/building. @returns {Promise<void>} */
+function setBuilding(name) { $('inp-building').value = name || Building.name(); }
+/** Shows the saved building name, then the current one from GET /api/manage/building. @returns {Promise<void>} */
 async function loadBuildingName() {
-  let cached = null; try { cached = localStorage.getItem('safe_building_name'); } catch (_) {}
-  setBuilding(cached);
-  const r = await API.send('GET', '/manage/building');
-  const name = r.ok && r.data && typeof r.data.name === 'string' ? r.data.name.trim().slice(0, 80) : '';
-  if (name) { setBuilding(name); try { localStorage.setItem('safe_building_name', name); } catch (_) {} }
+  setBuilding();
+  await Building.refresh();
+  setBuilding();
 }
 
 [['inp-id','id','input'],['inp-contact','contact','input'],['inp-consent','consent','change']]
@@ -129,7 +126,8 @@ $('floor-pills').addEventListener('click', e => { if (e.target.closest('.pill'))
  */
 function authError(msg) { const el = $('auth-error'); el.textContent = msg || ''; el.hidden = !msg; }
 
+// Getters: the building name is read when the consent card is shown (saved value, else the offline default).
 const CONSENT_TEXT = {
-  code:   'With an access code, SAFE uses the details already on record for your card: the name or alias, floor and (if given) contact number that the Building Safety Officer entered when issuing it, or for a printed survey card the alias plus the role, department and floor you choose. They are used only to account for your safety during an earthquake or drill at Saint Benedict Hall. Your phone does not send any name, ID number, email address or phone number.',
-  google: 'SAFE receives your verified name from your OLFU Google account and stores it with your Student / Employee ID, contact number, role, department and floor, only to account for your safety during an earthquake or drill at Saint Benedict Hall. Your email address is not stored.',
+  get code() { return `With an access code, SAFE uses the details already on record for your card: the name or alias, floor and (if given) contact number that the Building Safety Officer entered when issuing it, or for a printed survey card the alias plus the role, department and floor you choose. They are used only to account for your safety during an earthquake or drill at ${Building.name()}. Your phone does not send any name, ID number, email address or phone number.`; },
+  get google() { return `SAFE receives your verified name from your OLFU Google account and stores it with your Student / Employee ID, contact number, role, department and floor, only to account for your safety during an earthquake or drill at ${Building.name()}. Your email address is not stored.`; },
 };

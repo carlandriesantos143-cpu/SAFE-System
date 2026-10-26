@@ -2,7 +2,7 @@
  * @file safe-alert/js/core/config.js
  * @description Server address, building defaults, poll interval and the Firebase web config.
  * Part of the shared PWA runtime (formerly safe-alert.js). Load order is fixed in every page:
- * config → theme → storage → api → ui → account → push → responses → install-banner → status.
+ * config → theme → storage → building → api → ui → account → push → responses → install-banner → siren → status.
  * Classic scripts (not ES modules): top-level names are shared globals, as inline onclick handlers expect.
  */
 // Icon library comes from a CDN — if it failed to load (offline, first visit), keep every
@@ -15,8 +15,9 @@ API: window.location.hostname === 'localhost'
   ? 'http://localhost:8080/api'
   : `https://${window.location.hostname}/api`,
 
-  BUILDING: 'Saint Benedict Hall',
-  NODE_ID:  'SAFE_NODE_01',
+  // Offline defaults only. The live values come from Manage → Building Information (js/core/building.js).
+  BUILDING:      'Saint Benedict Hall',
+  ASSEMBLY_AREA: 'Open Grounds & Parking Area of Tamaraw Building (Tamaraw Hills)',
   POLL_MS:  3000,   // 3 s: ~3x less load on the VM with many phones; FCM push still alerts instantly
 
   FIREBASE: {

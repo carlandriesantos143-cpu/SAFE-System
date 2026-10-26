@@ -23,7 +23,7 @@
       <img src="icon-192.png" alt="SAFE logo"/>
       <div class="hdr-brand-text">
         <div class="hdr-title">SAFE Alert</div>
-        <div class="hdr-sub">Saint Benedict Hall · OLFU Valenzuela</div>
+        <div class="hdr-sub"><span data-bind="building-name">Saint Benedict Hall</span> · OLFU Valenzuela</div>
       </div>
     </div>
     <div class="hdr-actions" id="hdr-actions"></div>
@@ -38,7 +38,7 @@
     <div class="sb-ic" id="status-icon"><i data-lucide="loader"></i></div>
     <div>
       <div class="sb-title" id="status-text">Checking building status…</div>
-      <div class="sb-sub" id="status-sub">Saint Benedict Hall</div>
+      <div class="sb-sub" id="status-sub"><span data-bind="building-name">Saint Benedict Hall</span></div>
     </div>
   </div>
 
@@ -74,7 +74,7 @@
       <div class="ic ic-sm ic-navy"><i data-lucide="map-pin"></i></div>
       <div>
         <div style="font-size:12px;font-weight:600;">Assembly Area</div>
-        <div class="fs-10 text-slate" id="bld-assembly">Loading...</div>
+        <div class="fs-10 text-slate" id="bld-assembly" data-bind="assembly">Loading...</div>
       </div>
     </div>
     <div class="flex gap-12">
@@ -100,7 +100,7 @@
     <div class="flex gap-12">
       <div class="ic ic-sm ic-slate"><i data-lucide="layers"></i></div>
       <div>
-        <div style="font-size:12px;font-weight:600;" id="bld-name">Saint Benedict Hall</div>
+        <div style="font-size:12px;font-weight:600;" id="bld-name" data-bind="building-name">Saint Benedict Hall</div>
         <div class="fs-10 text-slate" id="profile-floor">—</div>
       </div>
     </div>
@@ -124,6 +124,7 @@
 <script src="js/core/config.js"></script>
 <script src="js/core/theme.js"></script>
 <script src="js/core/storage.js"></script>
+<script src="js/core/building.js"></script>
 <script src="js/core/api.js"></script>
 <script src="js/core/ui.js"></script>
 <script src="js/core/account.js"></script>

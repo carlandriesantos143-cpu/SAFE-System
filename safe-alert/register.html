@@ -77,7 +77,7 @@ window.__safeBIP=null;window.addEventListener('beforeinstallprompt',function(e){
     <img src="icon-192.png" srcset="icon-192.png 1x, icon-512.png 3x" alt="SAFE logo" width="96" height="96"/>
   </div>
   <h1 class="hero-title">SAFE Alert</h1>
-  <p class="hero-sub">Saint Benedict Hall &middot; OLFU Valenzuela</p>
+  <p class="hero-sub"><span data-bind="building-name">Saint Benedict Hall</span> &middot; OLFU Valenzuela</p>
 </header>
 
 <div class="content no-nav" style="max-width:480px;margin:0 auto;">
@@ -286,7 +286,7 @@ window.__safeBIP=null;window.addEventListener('beforeinstallprompt',function(e){
 
   <dialog class="safe-dialog" id="erase-dialog" aria-labelledby="erase-title" aria-describedby="erase-body">
     <div class="sd-icon" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg></div>
-    <h2 id="erase-title">Remove profile from Saint Benedict Hall?</h2>
+    <h2 id="erase-title">Remove profile from <span data-bind="building-name">Saint Benedict Hall</span>?</h2>
     <p id="erase-body">This action will permanently remove your registration details from the emergency headcount system. If you only want to sign out for today, use &lsquo;Log out&rsquo; instead.</p>
     <div class="notice notice-err" id="erase-error" role="alert" hidden></div>
     <div class="sd-actions">
@@ -299,6 +299,7 @@ window.__safeBIP=null;window.addEventListener('beforeinstallprompt',function(e){
 <script src="js/core/config.js"></script>
 <script src="js/core/theme.js"></script>
 <script src="js/core/storage.js"></script>
+<script src="js/core/building.js"></script>
 <script src="js/core/api.js"></script>
 <script src="js/core/ui.js"></script>
 <script src="js/core/account.js"></script>

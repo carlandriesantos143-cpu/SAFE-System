@@ -23,7 +23,7 @@ async function submitIAmSafe(isDrill = false) {
     role:       profile.role,
     department: profile.department,
     floor:      profile.floor,
-    building:   SAFE_CONFIG.BUILDING,
+    building:   Building.name(),
     device_token: DeviceToken.get(),
     is_drill:   isDrill,
     timestamp:  new Date().toISOString(),
@@ -124,7 +124,7 @@ async function submitNeedHelp() {
     role:       profile.role,
     department: profile.department,
     floor:      profile.floor,
-    building:   SAFE_CONFIG.BUILDING,
+    building:   Building.name(),
     device_token: DeviceToken.get(),
     timestamp:  new Date().toISOString(),
   };

@@ -28,15 +28,12 @@ function editProfile() {
 // Load building info from API
 /** Fills the building name, safety office and assembly area (GET /api/manage/building). @returns {Promise<void>} */
 async function loadBuilding() {
-  const data = await API.get('/manage/building');
-  if (!data) return;
-  const name     = document.getElementById('bld-name');
-  const drrmo    = document.getElementById('bld-drrmo');
-  const assembly = document.getElementById('bld-assembly');
-  if (name)     name.textContent     = data.name     || 'Saint Benedict Hall';
-  // No invented locations — if an admin hasn't set these, say so.
-  if (drrmo)    drrmo.textContent    = data.drrmo    || 'Not set. Ask the building admin.';
-  if (assembly) assembly.textContent = data.assembly || 'Not set. Ask the building admin.';
+  // Name and assembly area are bound nodes (data-bind) updated by Building; the safety office is set here.
+  const drrmo = document.getElementById('bld-drrmo');
+  const show  = () => { if (drrmo) drrmo.textContent = Building.safetyOffice() || 'Not set. Ask the building admin.'; };
+  show();                                  // saved value first (works offline)
+  await Building.refresh();
+  show();
 }
 
 // ── Ambient status banner ────────────────────────────────────
@@ -79,8 +76,8 @@ function updateStatus(data) {
   if (mode === 'DRILL')
     return setBanner('warn', 'megaphone', 'Earthquake drill in progress', 'Follow your drill marshal’s instructions');
   if (mode === 'CALIBRATING')
-    return setBanner('muted', 'loader', 'Building monitoring is starting', 'Saint Benedict Hall');
-  setBanner('ok', 'shield-check', 'System normal', 'No shaking detected · Saint Benedict Hall');
+    return setBanner('muted', 'loader', 'Building monitoring is starting', Building.name());
+  setBanner('ok', 'shield-check', 'System normal', `No shaking detected · ${Building.name()}`);
 }
 
 // Phone-side connection (server unreachable) is a different problem from the building system being unavailable

@@ -27,7 +27,7 @@
 <!-- Header -->
 <div class="page-header navy">
   <h1>Exit Map</h1>
-  <p id="floor-label">Saint Benedict Hall · Ground Floor</p>
+  <p id="floor-label"><span data-bind="building-name">Saint Benedict Hall</span> · <span id="floor-label-floor">Ground Floor</span></p>
 </div>
 
 <!-- Content -->
@@ -85,7 +85,7 @@
     <div>
       <div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px;">Assembly Area</div>
       <div class="fs-12" style="line-height:1.6;color:var(--text-hi);">
-        <strong>Assembly Point:</strong> <span id="assembly-area">Open Grounds &amp; Parking Area of Tamaraw Building (Tamaraw Hills)</span>
+        <strong>Assembly Point:</strong> <span id="assembly-area" data-bind="assembly">Open Grounds &amp; Parking Area of Tamaraw Building (Tamaraw Hills)</span>
       </div>
       <div class="fs-12 text-slate" style="line-height:1.6;margin-top:4px;">
         <strong>Advisory Protocol:</strong> Proceed directly to the open grounds. Keep clear of building perimeters, glass windows, and overhead utility lines until the All-Clear is declared.
@@ -106,6 +106,7 @@
 <script src="js/core/config.js"></script>
 <script src="js/core/theme.js"></script>
 <script src="js/core/storage.js"></script>
+<script src="js/core/building.js"></script>
 <script src="js/core/api.js"></script>
 <script src="js/core/ui.js"></script>
 <script src="js/core/account.js"></script>

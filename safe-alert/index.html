@@ -21,7 +21,7 @@ body{display:flex;align-items:center;justify-content:center;min-height:100vh;min
 <main class="splash" aria-busy="true">
   <img src="icon-192.png" srcset="icon-192.png 1x, icon-512.png 3x" alt="SAFE logo" class="splash-logo" width="72" height="72">
   <h1 class="splash-title">SAFE ALERT</h1>
-  <p class="splash-sub">Saint Benedict Hall</p>
+  <p class="splash-sub"><span data-bind="building-name">Saint Benedict Hall</span></p>
   <div class="splash-dots" aria-hidden="true">
     <span class="splash-dot"></span>
     <span class="splash-dot"></span>
@@ -32,6 +32,7 @@ body{display:flex;align-items:center;justify-content:center;min-height:100vh;min
 <script src="js/core/config.js"></script>
 <script src="js/core/theme.js"></script>
 <script src="js/core/storage.js"></script>
+<script src="js/core/building.js"></script>
 <script src="js/core/api.js"></script>
 <script src="js/core/ui.js"></script>
 <script src="js/core/account.js"></script>
