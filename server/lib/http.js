@@ -77,22 +77,63 @@ function serveFile(res, fp) {
   });
 }
 
+// Body-size ceilings in bytes. Every route gets DEFAULT_BODY_LIMIT; a route that takes a larger payload
+// (floor plan images) passes its own limit. A body over the limit is answered 413 by middleware/error-handler.js.
+const DEFAULT_BODY_LIMIT = 1024 * 1024;   // 1 MB: well above any JSON form the API accepts
+
 /**
- * Collects the raw request body.
- * @param {import('http').IncomingMessage} req
- * @returns {Promise<string>} The body as text ('' when empty).
+ * Creates an Error that carries the HTTP status the API should answer with (read by middleware/error-handler.js).
+ * @param {number} status  HTTP status code (4xx).
+ * @param {string} message Message returned as { error }.
+ * @returns {Error & {status: number}}
  */
-function readBody(req) {
-  return new Promise(ok => { let b=''; req.on('data',d=>b+=d); req.on('end',()=>ok(b)); });
+function httpError(status, message) {
+  const e = new Error(message);
+  e.status = status;
+  return e;
+}
+
+/**
+ * Collects the raw request body, up to `limit` bytes.
+ * Rejects with httpError(413) as soon as the declared Content-Length or the received bytes exceed the limit;
+ * the rest of the upload is drained and discarded, never buffered.
+ * @param {import('http').IncomingMessage} req
+ * @param {number} [limit=DEFAULT_BODY_LIMIT] Maximum body size in bytes.
+ * @returns {Promise<string>} The body as UTF-8 text ('' when empty).
+ */
+function readBody(req, limit = DEFAULT_BODY_LIMIT) {
+  return new Promise((ok, fail) => {
+    const declared = Number(req.headers['content-length']);
+    if (Number.isFinite(declared) && declared > limit) {
+      req.resume();                                    // drain without buffering
+      return fail(httpError(413, 'Payload too large'));
+    }
+    const chunks = [];
+    let size = 0;
+    let done = false;
+    req.on('data', d => {
+      if (done) return;                                // already rejected: discard the rest
+      size += d.length;
+      if (size > limit) {
+        done = true;
+        chunks.length = 0;
+        return fail(httpError(413, 'Payload too large'));
+      }
+      chunks.push(d);
+    });
+    req.on('end', () => { if (!done) { done = true; ok(Buffer.concat(chunks).toString('utf8')); } });
+    req.on('error', err => { if (!done) { done = true; fail(err); } });
+  });
 }
 
 /**
  * Reads the body as a JSON object.
  * @param {import('http').IncomingMessage} req
+ * @param {number} [limit=DEFAULT_BODY_LIMIT] Maximum body size in bytes (413 above it).
  * @returns {Promise<object|null>} {} for an empty body, null for invalid JSON or a non-object value.
  */
-async function readJson(req) {
-  const raw = await readBody(req);
+async function readJson(req, limit = DEFAULT_BODY_LIMIT) {
+  const raw = await readBody(req, limit);
   if (!raw) return {};
   try { const o = JSON.parse(raw); return (o && typeof o === 'object') ? o : null; } catch { return null; }
 }
@@ -110,4 +151,4 @@ function redirect(res, location) {
   res.end('Found. Redirecting to ' + location);
 }
 
-module.exports = { json, serveStatic, serveFile, readBody, readJson, redirect };
+module.exports = { json, serveStatic, serveFile, readBody, readJson, redirect, httpError, DEFAULT_BODY_LIMIT };

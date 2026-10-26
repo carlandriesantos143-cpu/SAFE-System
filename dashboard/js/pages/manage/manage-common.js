@@ -42,12 +42,22 @@ async function withBusy(btn, task) {
  * @returns {string} HTML-escaped text (safe in attributes).
  */
 function escAttr(v){ return String(v == null ? '' : v).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
-// tel: links keep digits, +, * and # only, so a stored number can never inject into the href
+// tel: links keep digits, * and # (plus a leading +) only, so a stored number can never inject into the href.
+// Same rule as telOf() in safe-alert/js/pages/emergency.js.
 /**
  * @param {*} v
- * @returns {string} Digits, +, * and # only (safe in a tel: link).
+ * @returns {string} Dial string: digits, * and #, with a leading + kept; '' when there are no digits.
  */
-function telOf(v){ return String(v == null ? '' : v).replace(/[^0-9+*#]/g, ''); }
+function telOf(v){
+  const s = String(v == null ? '' : v).trim();
+  const dial = s.replace(/[^0-9*#]/g, '');
+  return /\d/.test(dial) ? (s.startsWith('+') ? '+' : '') + dial : '';
+}
+/**
+ * @param {*} v
+ * @returns {string} "tel:..." with # percent-encoded (a bare # would start a URL fragment), or '' when nothing to dial.
+ */
+function telHref(v){ const t = telOf(v); return t ? 'tel:' + t.replace(/#/g, '%23') : ''; }
 // "2nd Floor" stays as is; a bare "2" becomes "Floor 2"
 /**
  * @param {*} f
@@ -69,5 +79,33 @@ let selectedType = 'national';
 let editingId    = null;
 
 const ICONS = ['alert-triangle','heart','flame','building-2','shield','phone','user','map-pin','activity','bell'];
+/**
+ * @param {*} ic
+ * @returns {string} The icon name if it is in ICONS, else 'phone' (a stored value is never written into markup as-is).
+ */
+function safeIcon(ic){ return typeof ic === 'string' && ICONS.includes(ic) ? ic : 'phone'; }
+
+// Emergency-contact number rule. MUST stay identical to CONTACT_NUMBER_RX in server/lib/sanitize.js
+// (the server refuses anything else with 400). Checked after spaces, dots, dashes and brackets are dropped.
+const CONTACT_NUMBER_MSG = 'Use a PH mobile number (09XXXXXXXXX), a landline such as (02) 8123-4567, or a hotline such as 911.';
+const CONTACT_NUMBER_RX = [
+  /^(?:0|\+?63)9\d{9}$/,       // PH mobile 09XXXXXXXXX / +639XXXXXXXXX
+  /^(?:0|\+?63)[2-8]\d{8}$/,   // landline with area code, (02) 8XXX-XXXX
+  /^[2-8]\d{6,7}$/,            // local landline, 8XXX-XXXX
+  /^[1-9]\d{2,4}$/,            // hotline, 911 / 117 / 143 / 8888
+  /^1800\d{7,9}$/,             // toll-free 1-800
+  /^\*\d{2,6}#?$/,             // network short code *XXX#
+];
+/**
+ * @param {*} v
+ * @returns {boolean} true when the server will accept this emergency-contact number.
+ */
+function contactNumberOk(v){
+  if (typeof v !== 'string' && typeof v !== 'number') return false;
+  const shown = String(v).replace(/\s+/g, ' ').trim();
+  if (shown.length < 3 || shown.length > 20 || !/^\+?[0-9 ().*#-]+$/.test(shown)) return false;
+  const core = shown.replace(/[ ().-]/g, '');
+  return CONTACT_NUMBER_RX.some(rx => rx.test(core));
+}
 const FLOORS = ['ground','2nd','3rd','4th','5th'];
 const FLOOR_LABELS = { ground:'Ground Floor','2nd':'2nd Floor','3rd':'3rd Floor','4th':'4th Floor','5th':'5th Floor' };

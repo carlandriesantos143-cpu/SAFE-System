@@ -42,4 +42,52 @@ function normPhMobile(v) {
   return /^09\d{9}$/.test(d) ? d : '';
 }
 
-module.exports = { USERNAME_RX, clipTxt, validTok, nowIso, PH_MOBILE_MSG, normPhMobile };
+/**
+ * Validates an optional plain-text setting field (building info, contact name).
+ * The length is checked on the trimmed input BEFORE clean-up, so an over-long value is refused (400), not cut.
+ * @param {*} v      Raw input. null / undefined count as ''.
+ * @param {number} n Maximum length.
+ * @returns {{value: string}|{error: string}}
+ */
+function textField(v, n) {
+  if (v === undefined || v === null) return { value: '' };
+  if (typeof v !== 'string') return { error: 'must be text' };
+  if (v.trim().length > n) return { error: `must be at most ${n} characters` };
+  return { value: clipTxt(v, n) };
+}
+
+// Emergency-contact number (Manage → Emergency Contacts). After spaces, dots, dashes and brackets are dropped,
+// the number must be one of:
+//   PH mobile          09XXXXXXXXX · +639XXXXXXXXX · 639XXXXXXXXX
+//   landline + area    (02) 8XXX-XXXX · (044) XXX-XXXX · +63 2 8XXX XXXX   (0 or +63, then 9 digits)
+//   local landline     7-8 digits, e.g. 8XXX-XXXX
+//   hotline            3-5 digits, e.g. 911, 117, 143, 8888
+//   toll-free          1-800-XX-XXX-XXXX (1800 + 7-9 digits)
+//   network short code *XXX or *XXX#
+// MUST stay identical to CONTACT_NUMBER_RX in dashboard/js/pages/manage/manage-common.js.
+const CONTACT_NUMBER_MSG = 'Use a PH mobile number (09XXXXXXXXX), a landline such as (02) 8123-4567, or a hotline such as 911.';
+const CONTACT_NUMBER_RX = [
+  /^(?:0|\+?63)9\d{9}$/,
+  /^(?:0|\+?63)[2-8]\d{8}$/,
+  /^[2-8]\d{6,7}$/,
+  /^[1-9]\d{2,4}$/,
+  /^1800\d{7,9}$/,
+  /^\*\d{2,6}#?$/,
+];
+/**
+ * Validates an emergency-contact number and returns it as the admin typed it (whitespace collapsed),
+ * so the display format "(02) 8123-4567" is kept.
+ * @param {*} v Raw input (string, or a number such as 911).
+ * @returns {string} The number, or '' when it is not an accepted PH number or hotline.
+ */
+function normContactNumber(v) {
+  if (typeof v !== 'string' && typeof v !== 'number') return '';
+  const shown = String(v).replace(/\s+/g, ' ').trim();
+  if (shown.length < 3 || shown.length > 20) return '';
+  if (!/^\+?[0-9 ().*#-]+$/.test(shown)) return '';          // '+' only in front, no letters
+  const core = shown.replace(/[ ().-]/g, '');
+  return CONTACT_NUMBER_RX.some(rx => rx.test(core)) ? shown : '';
+}
+
+module.exports = { USERNAME_RX, clipTxt, validTok, nowIso, PH_MOBILE_MSG, normPhMobile,
+                   textField, CONTACT_NUMBER_MSG, CONTACT_NUMBER_RX, normContactNumber };

@@ -14,12 +14,19 @@ function notFound(res) {
 }
 
 /**
- * Answers 500 { error: <message> } when a handler throws (for example a malformed JSON body
+ * Answers an error thrown by a handler.
+ * An error created with lib/http.js httpError() keeps its 4xx status (for example 413 from readBody when a body
+ * is over its size limit); anything else is answered 500 { error: <message> } (for example a malformed JSON body
  * on a route that parses the body directly).
  * @param {import('http').ServerResponse} res
- * @param {Error} e
+ * @param {Error & {status?: number}} e
  * @returns {void}
  */
-function serverError(res, e) { return json(res, { error: e.message }, 500); }
+function serverError(res, e) {
+  if (res.headersSent) { try { res.end(); } catch {} return; }   // a reply already started: just close it
+  const status = (e && Number.isInteger(e.status) && e.status >= 400 && e.status < 500) ? e.status : 500;
+  // 413: the client may still be uploading, so close the connection after this reply.
+  return json(res, { error: (e && e.message) || 'Server error' }, status, status === 413 ? { Connection: 'close' } : {});
+}
 
 module.exports = { notFound, serverError };

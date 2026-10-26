@@ -35,14 +35,14 @@ async function saveBuildingNow() {
     body: JSON.stringify(data),
   }).then(r => r.json()).catch(() => null);
   if (res?.success) { showToast('✓ Building info saved'); return true; }
-  showToast('✗ Could not save building info', false); return false;
+  showToast(`✗ Could not save building info${res?.error ? ': ' + res.error : ''}`, false); return false;
 }
 
 // ── Contacts ──────────────────────────────────────────────────
 /** Loads the contact list (GET /api/manage/contacts). @returns {Promise<void>} */
 async function loadContacts() {
   const got = await getJSON(`${API}/manage/contacts`);
-  contacts = Array.isArray(got) ? got : [];
+  contacts = Array.isArray(got) ? got.filter(c => c && typeof c === 'object' && !Array.isArray(c)) : [];
   renderContacts();
 }
 
@@ -58,28 +58,36 @@ function renderContacts() {
 
 /**
  * @param {object} c Contact.
- * @returns {string} Row HTML with Edit / Delete.
+ * @returns {string} Row HTML with Edit / Delete. Stored values are escaped (text, id) or whitelisted (icon);
+ *   the id travels in a data attribute, never inside the onclick code.
  */
 function contactRow(c) {
+  const id = escAttr(c.id), name = escAttr(c.name);
   return `
     <div class="contact-row">
       <div class="ic ic-sm ic-navy" style="flex-shrink:0;">
-        <i data-lucide="${c.icon || 'phone'}" style="width:16px;height:16px;stroke:#0F172A;"></i>
+        <i data-lucide="${safeIcon(c.icon)}" style="width:16px;height:16px;stroke:#0F172A;"></i>
       </div>
       <div style="flex:1;">
-        <div style="font-size:14px;font-weight:500;">${escAttr(c.name)}</div>
+        <div style="font-size:14px;font-weight:500;">${name}</div>
         <div style="font-size:12px;color:var(--text-low);font-family:var(--mono);">${escAttr(c.number)}</div>
       </div>
       <div class="contact-actions">
-        <button onclick="editContact(${c.id})" style="background:none;border:none;cursor:pointer;padding:4px;">
+        <button type="button" data-id="${id}" onclick="editContact(this.dataset.id)" aria-label="Edit ${name}" style="background:none;border:none;cursor:pointer;padding:4px;">
           <i data-lucide="edit-3" style="width:15px;height:15px;stroke:#64748B;"></i>
         </button>
-        <button onclick="deleteContact(${c.id})" style="background:none;border:none;cursor:pointer;padding:4px;">
+        <button type="button" data-id="${id}" onclick="deleteContact(this.dataset.id)" aria-label="Delete ${name}" style="background:none;border:none;cursor:pointer;padding:4px;">
           <i data-lucide="trash-2" style="width:15px;height:15px;stroke:#DC2626;"></i>
         </button>
       </div>
     </div>`;
 }
+
+/**
+ * @param {*} id Contact id (number, or the string from a data-id attribute).
+ * @returns {object|undefined}
+ */
+function findContact(id) { return contacts.find(x => String(x.id) === String(id)); }
 
 /** Opens the contact modal for a new contact. */
 function openAddContact() {
@@ -98,25 +106,27 @@ function openAddContact() {
  * @param {number} id
  */
 function editContact(id) {
-  const c = contacts.find(x => x.id === id);
+  const c = findContact(id);
   if (!c) return;
-  editingId = id;
+  editingId = c.id;
   document.getElementById('modal-title').textContent  = 'Edit Contact';
-  document.getElementById('modal-id').value           = id;
-  document.getElementById('modal-name').value         = c.name;
-  document.getElementById('modal-number').value       = c.number;
-  setType(c.type || 'national');
-  renderIconSelect(c.icon || 'phone');
+  document.getElementById('modal-id').value           = String(c.id);
+  document.getElementById('modal-name').value         = c.name == null ? '' : String(c.name);
+  document.getElementById('modal-number').value       = c.number == null ? '' : String(c.number);
+  setType(c.type === 'building' ? 'building' : 'national');
+  renderIconSelect(safeIcon(c.icon));
   document.getElementById('contact-modal').classList.add('show');
 }
 
 /**
  * Removes a contact from the list (saved with Save).
- * @param {number} id
+ * @param {number|string} id
  */
 function deleteContact(id) {
-  if (!confirm('Delete this contact?')) return;
-  contacts = contacts.filter(c => c.id !== id);
+  const c = findContact(id);
+  if (!c) return;
+  if (!confirm(`Delete "${String(c.name == null ? '' : c.name)}"? Occupants will no longer see it after you click Save All Contacts.`)) return;
+  contacts = contacts.filter(x => x !== c);
   renderContacts();
   showToast('Contact removed — click Save to confirm');
 }
@@ -151,7 +161,8 @@ function renderIconSelect(current) {
  * @param {string} ic Icon name.
  */
 function selectIcon(ic) {
-  selectedIcon = ic;
+  selectedIcon = safeIcon(ic);
+  ic = selectedIcon;
   document.querySelectorAll('.icon-opt').forEach(el => el.classList.remove('on'));
   const el = document.getElementById(`icon-${ic}`);
   if (el) el.classList.add('on');
@@ -162,13 +173,17 @@ function saveContact() {
   const name   = document.getElementById('modal-name').value.trim();
   const number = document.getElementById('modal-number').value.trim();
   if (!name || !number) { showToast('⚠ Name and number required', false); return; }
+  if (name.length > 60) { showToast('⚠ Name must be at most 60 characters', false); return; }
+  if (!contactNumberOk(number)) { showToast('⚠ ' + CONTACT_NUMBER_MSG, false); return; }
+  const type = selectedType === 'building' ? 'building' : 'national';
+  const icon = safeIcon(selectedIcon);
 
-  if (editingId) {
-    const idx = contacts.findIndex(c => c.id === editingId);
-    if (idx !== -1) contacts[idx] = { id: editingId, name, number, type: selectedType, icon: selectedIcon };
+  if (editingId !== null) {
+    const idx = contacts.findIndex(c => String(c.id) === String(editingId));
+    if (idx !== -1) contacts[idx] = { ...contacts[idx], id: contacts[idx].id, name, number, type, icon };
   } else {
-    const newId = contacts.length ? Math.max(...contacts.map(c => c.id)) + 1 : 1;
-    contacts.push({ id: newId, name, number, type: selectedType, icon: selectedIcon });
+    const newId = contacts.reduce((m, c) => Math.max(m, Number.isInteger(c.id) ? c.id : 0), 0) + 1;
+    contacts.push({ id: newId, name, number, type, icon });
   }
 
   renderContacts();
@@ -189,5 +204,5 @@ async function saveContactsNow() {
     body: JSON.stringify(contacts),
   }).then(r => r.json()).catch(() => null);
   if (res?.success) { showToast('✓ Contacts saved'); return true; }
-  showToast('✗ Could not save contacts', false); return false;
+  showToast(`✗ Could not save contacts${res?.error ? ': ' + res.error : ''}`, false); return false;
 }
