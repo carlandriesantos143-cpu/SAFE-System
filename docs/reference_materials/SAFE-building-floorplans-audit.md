@@ -318,8 +318,8 @@ Each phase is independently deployable. P1 and P2 are recommended before any fur
 | P1 Server hardening | **Complete.** Committed `52aed08` on `main` (2026-10-26). |
 | P2 XSS and robustness | **Complete.** Committed `52aed08` on `main` (2026-10-26). |
 | P3 PWA name binding | **Complete.** Committed `b801e3c` on `main` (2026-10-26). |
-| P4 Dashboard redesign | **Complete.** Committed on `main` together with this document (2026-10-26); see `git log -- docs/reference_materials/SAFE-building-floorplans-audit.md`. |
-| P5 Data cleanup | Pending approval (back up `safe_data.db` first) |
+| P4 Dashboard redesign | **Complete.** Committed `9889bfc` on `main` (2026-10-26), together with this document at `docs/reference_materials/SAFE-building-floorplans-audit.md`. |
+| P5 Data cleanup | **COMPLETE.** Ran `tools/clean_p5_data.js --yes` on the local `C:\SAFE\safe_data.db` (2026-10-26). The Azure VM database is cleaned separately with the same script. |
 
 Commit: `52aed08 security(manage): harden api endpoints against unbounded payloads and fix stored xss in emergency contacts` (7 files, +435 / -104). P1 and P2 were pushed and deployed by the team on 2026-10-26. Push and deploy of P3 and P4 are done by the team. Database contents were not modified.
 
@@ -351,3 +351,28 @@ Open follow-ups: `manage-floorplans.js` still accepts only JPEG/PNG in the file 
 **Floor grid note.** The base rule is `repeat(auto-fill, minmax(208px, 1fr))`; container steps override it to 5, 3 or 1 columns so the fifth floor never sits alone on a row (auto-fill alone gives 4 + 1 at common widths).
 
 **Verification.** `node --check` on every changed file; 59 server cases; 36 dashboard browser checks (Playwright, mock API using the real `manage.routes.js`); 16 PWA browser checks including offline first paint; XSS payloads inert in the redesigned rows.
+
+
+### P5 data cleanup (2026-10-26)
+
+**Tool.** `tools/clean_p5_data.js` (dry run by default; `--dry-run`, `--yes`, `--force`). Uses `node:sqlite` (Node 22.13+) or the `sqlite3` package, and the server's `textField()` rules for the new building fields.
+
+**Safeguards.** Copies `safe_data.db` plus `-wal` and `-shm` to `backups/safe_data-pre-p5-<timestamp>.db*`, opens the copy read-only and requires `integrity_check = ok` before any write; refuses to run if the WAL was written in the last 2 minutes (unless `--force`); delete, update and read-back checks run in one `BEGIN IMMEDIATE` transaction that rolls back on any mismatch. The match is `key LIKE 'floorplan\_%\%20Floor' ESCAPE '\'` (excluding `floorplan\_ver\_%`), because an unescaped `'floorplan_%20Floor'` treats `_` and `%` as wildcards.
+
+**Local run (`C:\SAFE`).**
+
+| Check | Result |
+|---|---|
+| Backup | `backups/safe_data-pre-p5-2026-10-26T14-36-29-645Z.db` (+ `-wal`, `-shm`), integrity_check ok |
+| Legacy rows deleted | 5 (`floorplan_{Ground,2nd,3rd,4th,5th}%20Floor`, about 978 KB of Base64) |
+| Remaining `%20Floor` keys | 0 |
+| Normalized floor-plan rows | 0 → 0 (unchanged) |
+| `settings` rows | 236 → 231 |
+| `quick_check` / independent `integrity_check` | ok / ok |
+| `building_info` | `{"name":"Saint Benedict Hall","address":"120 McArthur Highway, Valenzuela City, Metro Manila","drrmo":"Ground Floor Security Post / Campus Safety Office","assembly":"Open Grounds & Parking Area of Tamaraw Building (Tamaraw Hills)","updated_at":"2026-10-26T14:36:29.608Z"}` |
+
+Tested first on a scratch copy: dry run, busy-guard refusal (exit 1), forced run with seeded normalized rows (2 → 2 kept), idempotent re-run (0 rows), and a failed backup (exit 1, database unchanged).
+
+**Not reclaimed.** The file stays about 42 MB because SQLite reuses freed pages; most of the size is `sensor_readings`. `VACUUM` is outside this phase.
+
+**Open item.** The address was entered as given ("McArthur"); the highway is commonly spelled "MacArthur". It can be corrected in Manage → Building Identity without rerunning the script.
