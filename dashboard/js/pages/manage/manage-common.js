@@ -109,3 +109,48 @@ function contactNumberOk(v){
 }
 const FLOORS = ['ground','2nd','3rd','4th','5th'];
 const FLOOR_LABELS = { ground:'Ground Floor','2nd':'2nd Floor','3rd':'3rd Floor','4th':'4th Floor','5th':'5th Floor' };
+
+// ── Role (display only: the server enforces every permission) ──────────────
+/** @returns {boolean} True when the signed-in admin is a Super Admin (sessionStorage safe_role). */
+function isSuperAdmin() { try { return sessionStorage.getItem('safe_role') === 'superadmin'; } catch (e) { return false; } }
+
+// ── Confirmation dialog (#bt-confirm, opened through window.safeModal) ─────
+/**
+ * Asks the admin to confirm an action in a styled dialog (replaces window.confirm on the Building tab).
+ * Esc, the backdrop and Cancel all answer false. Focus starts on Cancel and returns to the opener.
+ * @param {{title: string, body: string, confirm?: string, danger?: boolean}} o
+ * @returns {Promise<boolean>}
+ */
+function confirmDialog(o) {
+  const m = document.getElementById('bt-confirm');
+  if (!m || !window.safeModal) return Promise.resolve(window.confirm(o.body));   // shell not loaded: plain fallback
+  document.getElementById('bt-confirm-title').textContent = o.title;
+  document.getElementById('bt-confirm-body').textContent  = o.body;
+  const yes = document.getElementById('bt-confirm-yes');
+  yes.textContent = o.confirm || 'Confirm';
+  yes.className = 'btn ' + (o.danger === false ? 'btn-primary' : 'btn-danger');
+  return new Promise(resolve => {
+    let answer = false;
+    const onClick = e => {
+      const b = e.target.closest('[data-confirm]'); if (!b) return;
+      answer = b.dataset.confirm === 'yes';
+      safeModal.close(m);
+    };
+    const onClose = () => { m.removeEventListener('click', onClick); resolve(answer); };
+    m.addEventListener('click', onClick);
+    m.addEventListener('sx-close', onClose, { once: true });
+    safeModal.open(m, 'bt-confirm-no');
+  });
+}
+
+// ── Unsaved changes on the Building tab (building form, staged hotlines) ───
+/** Sections that currently hold unsaved edits, e.g. { building: true, hotlines: false }. */
+const unsaved = {};
+/**
+ * @param {string} section
+ * @param {boolean} dirty
+ */
+function setUnsaved(section, dirty) { unsaved[section] = !!dirty; }
+window.addEventListener('beforeunload', e => {
+  if (Object.values(unsaved).some(Boolean)) { e.preventDefault(); e.returnValue = ''; }
+});

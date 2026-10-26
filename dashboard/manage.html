@@ -5,45 +5,26 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>SAFE System — Manage</title>
 <link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
-<link rel="stylesheet" href="css/base.css?v=20261025a"/>
+<link rel="stylesheet" href="css/base.css?v=20261026b"/>
 <link rel="stylesheet" href="css/components.css?v=20261025a"/>
 <link rel="stylesheet" href="css/app-shell.css?v=20261025a"/>
 <link rel="stylesheet" href="css/shell-shared.css?v=20261025a"/>
 <link rel="stylesheet" href="css/mobile.css?v=20261025a"/>
 <link rel="stylesheet" href="css/roles-tabs.css?v=20261025a"/>
+<link rel="stylesheet" href="css/building-tab.css?v=20261026b"/>
 <script src="vendor/lucide.min.js"></script>
 <script src="vendor/qrcode-generator.js"></script>
 <style>
-.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
 .section-title{font-size:11px;color:#64748B;margin-bottom:14px;}
 .hc-chip{padding:5px 12px;border-radius:99px;background:#FFFFFF;border:0.5px solid #E2E8F0;color:#64748B;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit;transition:all .15s;}
 .hc-chip.on{background:#F1F5F9;border-color:#0F172A;color:#0F172A;}
-.contact-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
-.contact-row:last-child{border:none;}
-.contact-actions{display:flex;gap:6px;margin-left:auto;}
-.icon-select{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;}
-.icon-opt{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer;}
-.icon-opt.on{border-color:#0F172A;background:#F1F5F9;}
-.icon-opt svg{width:16px;height:16px;stroke:#64748B;}
-.icon-opt.on svg{stroke:#0F172A;}
-.floor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-.floor-card{background:#F8FAFC;border-radius:12px;padding:14px;text-align:center;}
-.floor-preview{width:100%;height:120px;border-radius:8px;object-fit:cover;margin-bottom:8px;display:none;}
-.floor-placeholder{width:100%;height:120px;border-radius:8px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;margin-bottom:8px;}
-.floor-placeholder svg{width:28px;height:28px;stroke:#64748B;}
 .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,0.4);z-index:999;display:none;align-items:center;justify-content:center;}
 .modal-overlay.show{display:flex;}
 .modal{background:#FFFFFF;border-radius:16px;padding:24px;width:90%;max-width:440px;}
 .modal-title{font-size:16px;font-weight:500;margin-bottom:16px;}
 .modal-actions{display:flex;gap:8px;margin-top:16px;justify-content:flex-end;}
-.type-row{display:flex;gap:8px;margin-top:6px;}
-.type-btn{padding:6px 14px;border-radius:8px;border:1.5px solid var(--border);background:#FFFFFF;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;}
-.type-btn.on{background:#0F172A;border-color:#0F172A;color:#FFFFFF;}
 .toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:9999;max-width:300px;color:#FFFFFF;}
 .toast.show{opacity:1;transform:translateY(0);}
-.upload-btn{width:100%;padding:8px;border-radius:8px;background:#0F172A;color:#FFFFFF;font-size:12px;font-weight:600;border:none;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:6px;}
-.upload-btn svg{width:14px;height:14px;stroke:#FFFFFF;}
-.remove-btn{width:100%;padding:6px;border-radius:8px;background:#FEF2F2;color:#DC2626;font-size:11px;font-weight:500;border:none;cursor:pointer;font-family:inherit;margin-top:4px;}
 </style>
     <script src="safe-guard.js?v=20261021b"></script>
     <script src="js/shell/shell-core.js?v=20261025a" defer></script>
@@ -55,17 +36,8 @@
 /* Enterprise Light page overrides */
 .hc-chip{background:#FFFFFF;border:1px solid #CBD5E1;color:#334155;}
 .hc-chip.on{background:#0F172A;border-color:#0F172A;color:#FFFFFF;}
-.icon-opt{background:#FFFFFF;border:1px solid #CBD5E1;} .icon-opt svg{stroke:#64748B;}
-.icon-opt.on{border-color:#0F172A;background:#F1F5F9;} .icon-opt.on svg{stroke:#0F172A;}
-.floor-card{background:#FFFFFF;border:1px solid #E2E8F0;}
-.floor-placeholder{background:#F8FAFC;border:2px dashed #CBD5E1;color:#334155;}
-.floor-placeholder svg{stroke:#334155;}
-.upload-btn{background:#0F172A;color:#FFFFFF;} .upload-btn svg{stroke:#FFFFFF;}
-.remove-btn{background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;}
 .modal{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;color:#0F172A;}
 .modal-overlay{background:rgba(15,23,42,.4);}
-.type-btn{background:#FFFFFF;border:1px solid #CBD5E1;color:#334155;}
-.type-btn.on{background:#0F172A;border-color:#0F172A;color:#FFFFFF;}
 .toast{color:#FFFFFF;}
 #occ-search,#occ-filter-role,#occ-filter-dept,#occ-filter-status,#add-role,#add-dept,#add-floor{background:#FFFFFF;color:#0F172A;border:1px solid #CBD5E1;}
 /* Registry filters: the department filter follows the role (a single-department role locks it) */
@@ -326,109 +298,193 @@
 
 <!-- ═════════ Tab 3: Building & Floor Plans ═════════ -->
 <section class="tabpanel" id="panel-building" role="tabpanel" aria-labelledby="tab-building" hidden>
-<div class="two-col">
+<div class="bt-layout">
 
-  <!-- Left col -->
-  <div>
-
-    <!-- Building Info -->
-    <div class="card" style="margin-bottom:24px;">
-      <div class="section-title">Building Information</div>
-      <div class="field">
-        <label>Building Name</label>
-        <input type="text" id="bld-name" placeholder="e.g. Saint Benedict Hall"/>
-        <div class="field-hint" id="bld-name-hint" hidden>Building name is managed by the Super Admin (IT) and is view-only for your role.</div>
-      </div>
-      <div class="field">
-        <label>Address</label>
-        <input type="text" id="bld-address" placeholder="e.g. 123 Main St, City"/>
-      </div>
-      <div class="field">
-        <label>Safety Office / Security Post Location</label>
-        <input type="text" id="bld-drrmo" placeholder="e.g. Ground Floor, Room 101"/>
-      </div>
-      <div class="field">
-        <label>Assembly Area</label>
-        <input type="text" id="bld-assembly" placeholder="e.g. Open ground, East side"/>
-      </div>
-      <button type="button" class="btn btn-primary" onclick="saveBuilding(this)">
-        Save Building Info
-      </button>
-    </div>
-
-    <!-- Floor Plans -->
-    <div class="card">
-      <div class="section-title">Floor Plans · upload per floor</div>
-      <div class="floor-grid" id="floor-grid">
-        <!-- Rendered by JS -->
-      </div>
-      <div style="font-size:12px;color:var(--text-low);margin-top:8px;display:flex;align-items:center;gap:8px;">
-        <i data-lucide="info" style="width:12px;height:12px;stroke:var(--text-low);"></i>
-        Upload JPG or PNG. Max 2MB per floor. Displayed in PWA exit map.
+  <!-- Card A · Building Identity & Safety Posts (GET/POST /api/manage/building) -->
+  <section class="card bt-card" id="bt-identity" aria-labelledby="bt-identity-title">
+    <div class="bt-head">
+      <div>
+        <h2 class="bt-title" id="bt-identity-title">Building Identity &amp; Safety Posts</h2>
+        <p class="bt-sub">Shown to occupants in the SAFE Alert app.</p>
       </div>
     </div>
-
-  </div>
-
-  <!-- Right col -->
-  <div>
-
-    <!-- Emergency Contacts -->
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
-        <div class="section-title" style="margin:0;">Emergency Contacts</div>
-        <button class="btn btn-outline" style="width:auto;height:32px;padding:0 16px;font-size:12px;" onclick="openAddContact()">
-          + Add contact
-        </button>
+    <form id="bld-form" novalidate onsubmit="event.preventDefault(); saveBuilding(document.getElementById('bld-save'));">
+      <div class="bt-grid2">
+        <div class="field" id="bld-name-field">
+          <label for="bld-name" id="bld-name-label">Building Name</label>
+          <input type="text" id="bld-name" maxlength="80" autocomplete="off" placeholder="e.g. Saint Benedict Hall"/>
+          <div class="bt-readonly" id="bld-name-readonly" hidden>
+            <span class="bt-readonly-val" id="bld-name-text">—</span>
+            <span class="badge grey"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Managed by Super Admin</span>
+          </div>
+          <div class="field-hint" id="bld-name-hint" hidden>Building name is managed by the Super Admin (IT) and is view-only for your role.</div>
+        </div>
+        <div class="field">
+          <label for="bld-address">Address</label>
+          <input type="text" id="bld-address" maxlength="160" autocomplete="off" placeholder="e.g. MacArthur Highway, Valenzuela City"/>
+        </div>
+        <div class="field">
+          <label for="bld-drrmo">Safety Office / Security Post</label>
+          <input type="text" id="bld-drrmo" maxlength="160" autocomplete="off" placeholder="e.g. Ground Floor, beside the main lobby"/>
+        </div>
+        <div class="field">
+          <label for="bld-assembly">Evacuation Assembly Area</label>
+          <input type="text" id="bld-assembly" maxlength="160" autocomplete="off" placeholder="e.g. Open grounds, east parking area" aria-describedby="bld-assembly-hint"/>
+          <div class="field-hint" id="bld-assembly-hint">Shown on occupant Exit Map and Home screen.</div>
+        </div>
       </div>
+      <div class="bt-foot">
+        <span class="bt-meta" id="bld-saved" aria-live="polite">Last saved: loading…</span>
+        <button type="submit" class="btn btn-primary bt-btn" id="bld-save" disabled>Save changes</button>
+      </div>
+    </form>
+  </section>
 
-      <div style="font-size:12px;color:var(--text-low);margin-bottom:8px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;">National Hotlines</div>
-      <div id="national-contacts"></div>
-
-      <div style="font-size:12px;color:var(--text-low);margin:16px 0 8px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;">Building Contacts</div>
-      <div id="building-contacts"></div>
-
-      <button type="button" class="btn btn-primary" style="margin-top:16px;" onclick="saveContacts(this)">
-        Save All Contacts
-      </button>
+  <!-- Card B · Campus Emergency Hotlines (GET/POST /api/manage/contacts, one atomic POST on Publish) -->
+  <section class="card bt-card" id="bt-hotlines" aria-labelledby="bt-hotlines-title">
+    <div class="bt-head">
+      <div>
+        <h2 class="bt-title" id="bt-hotlines-title">Campus Emergency Hotlines <span class="bt-count" id="ct-count" aria-label="0 hotlines">0</span></h2>
+        <p class="bt-sub">Tap-to-call list on the occupant Emergency page. 911 is always available offline.</p>
+      </div>
+      <button type="button" class="btn btn-outline bt-btn" id="ct-add" onclick="openAddContact(this)">+ Add Hotline</button>
     </div>
+    <div class="ct-group">
+      <h3 class="ct-group-h" id="ct-national-h">National Hotlines</h3>
+      <ul class="ct-list" id="national-contacts" aria-labelledby="ct-national-h"></ul>
+    </div>
+    <div class="ct-group">
+      <h3 class="ct-group-h" id="ct-building-h">Building / Campus Security</h3>
+      <ul class="ct-list" id="building-contacts" aria-labelledby="ct-building-h"></ul>
+    </div>
+    <div class="ct-dirty" id="ct-dirty" role="region" aria-label="Unsaved hotline changes" hidden>
+      <span class="ct-dirty-msg" id="ct-dirty-msg" aria-live="polite">Unsaved hotline changes</span>
+      <span class="ct-dirty-acts">
+        <button type="button" class="btn btn-secondary bt-btn" onclick="discardContacts(this)">Discard</button>
+        <button type="button" class="btn btn-primary bt-btn" id="ct-publish" onclick="saveContacts(this)">Publish to Occupants</button>
+      </span>
+    </div>
+  </section>
 
-  </div>
+  <!-- Card C · Evacuation Floor Plan Management (GET/POST/DELETE /api/manage/floorplan/:floor) -->
+  <section class="card bt-card bt-span" id="bt-floors" aria-labelledby="bt-floors-title">
+    <div class="bt-head">
+      <div>
+        <h2 class="bt-title" id="bt-floors-title">Evacuation Floor Plan Management</h2>
+        <p class="bt-sub">Each preview shows exactly what occupants see on that floor's Exit Map.</p>
+      </div>
+    </div>
+    <div class="fp-grid" id="floor-grid"><!-- Rendered by manage-floorplans.js --></div>
+    <p class="bt-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>PNG, JPEG or WebP, up to 2 MB. The official vector plans are bundled in the app and keep working offline; a floor with no valid upload shows its official plan.</p>
+    <input type="file" id="fp-input" accept="image/png,image/jpeg,image/webp" hidden aria-hidden="true" tabindex="-1"/>
+  </section>
 
 </div>
 </section>
 </main>
     </div><!-- /.app-main -->
 
-<!-- Add/Edit Contact Modal -->
-<div class="modal-overlay" id="contact-modal">
-  <div class="modal">
-    <div class="modal-title" id="modal-title">Add Contact</div>
-    <input type="hidden" id="modal-id"/>
-    <div class="field">
-      <label>Name</label>
-      <input type="text" id="modal-name" placeholder="e.g. Building Admin"/>
+<!-- Add / Edit Hotline (window.safeModal: focus trap, Esc, focus return) -->
+<div class="sx-modal" id="contact-modal" aria-hidden="true">
+  <form class="sx-dialog bt-dialog" role="dialog" aria-modal="true" aria-labelledby="modal-title" novalidate onsubmit="event.preventDefault(); saveContact();">
+    <div class="sx-head">
+      <div>
+        <h2 class="sx-title" id="modal-title">Add Hotline</h2>
+        <p class="sx-sub">Staged until you click Publish to Occupants.</p>
+      </div>
+      <button type="button" class="sx-x" aria-label="Close" onclick="closeModal()">&times;</button>
     </div>
-    <div class="field">
-      <label>Number</label>
-      <input type="text" id="modal-number" placeholder="e.g. 911 or (02) 8123-4567"/>
-    </div>
-    <div class="field">
-      <label>Type</label>
-      <div class="type-row">
-        <button class="type-btn on" id="type-national" onclick="setType('national')">National</button>
-        <button class="type-btn" id="type-building" onclick="setType('building')">Building</button>
+    <div class="sx-body">
+      <input type="hidden" id="modal-id"/>
+      <div class="field">
+        <label for="modal-name">Name</label>
+        <input type="text" id="modal-name" maxlength="60" autocomplete="off" placeholder="e.g. Campus Security Office" aria-describedby="modal-name-err"/>
+        <div class="field-error" id="modal-name-err" role="alert"></div>
+      </div>
+      <div class="field">
+        <label for="modal-number">Phone Number</label>
+        <input type="tel" id="modal-number" maxlength="20" autocomplete="off" inputmode="tel" placeholder="e.g. 911, (02) 8123-4567 or 09XXXXXXXXX" aria-describedby="modal-number-hint modal-number-err"/>
+        <div class="field-hint" id="modal-number-hint">PH mobile, landline with area code, or a hotline such as 911.</div>
+        <div class="field-error" id="modal-number-err" role="alert"></div>
+      </div>
+      <div class="field">
+        <span class="bt-label-text" id="modal-type-label">Type</span>
+        <div class="bt-radios" role="radiogroup" aria-labelledby="modal-type-label">
+          <button type="button" class="bt-radio" role="radio" id="type-national" aria-checked="true" onclick="setType('national')">National Hotline</button>
+          <button type="button" class="bt-radio" role="radio" id="type-building" aria-checked="false" tabindex="-1" onclick="setType('building')">Building / Campus Security</button>
+        </div>
+      </div>
+      <div class="field">
+        <span class="bt-label-text" id="modal-icon-label">Icon</span>
+        <div class="bt-radios" id="icon-select" role="radiogroup" aria-labelledby="modal-icon-label"><!-- Rendered by JS --></div>
       </div>
     </div>
-    <div class="field">
-      <label>Icon</label>
-      <div class="icon-select" id="icon-select">
-        <!-- Rendered by JS -->
-      </div>
+    <div class="sx-foot">
+      <button type="button" class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="modal-save">Stage hotline</button>
     </div>
-    <div class="modal-actions">
-      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
-      <button class="btn btn-primary" onclick="saveContact()">Save</button>
+  </form>
+</div>
+
+<!-- Floor plan upload: side-by-side confirmation before the POST -->
+<div class="sx-modal" id="fp-upload-dialog" aria-hidden="true">
+  <div class="sx-dialog bt-dialog is-wide" role="dialog" aria-modal="true" aria-labelledby="fp-upload-title" aria-describedby="fp-upload-sub">
+    <div class="sx-head">
+      <div>
+        <h2 class="sx-title" id="fp-upload-title">Replace floor plan?</h2>
+        <p class="sx-sub" id="fp-upload-sub">Occupants on this floor will see the new map on their Exit Map.</p>
+      </div>
+      <button type="button" class="sx-x" aria-label="Close" data-fp-cancel>&times;</button>
+    </div>
+    <div class="sx-body">
+      <div class="fp-compare">
+        <figure>
+          <figcaption>Current (what occupants see now)</figcaption>
+          <div class="fp-frame"><img id="fp-upload-current" alt=""/></div>
+        </figure>
+        <figure>
+          <figcaption>New upload</figcaption>
+          <div class="fp-frame"><img id="fp-upload-new" alt=""/></div>
+        </figure>
+      </div>
+      <p class="fp-file" id="fp-upload-file">—</p>
+      <div class="field-error" id="fp-upload-err" role="alert"></div>
+    </div>
+    <div class="sx-foot">
+      <button type="button" class="btn btn-secondary" data-fp-cancel>Cancel</button>
+      <button type="button" class="btn btn-primary" id="fp-upload-go">Upload &amp; publish</button>
+    </div>
+  </div>
+</div>
+
+<!-- Floor plan zoom preview -->
+<div class="sx-modal" id="fp-zoom-dialog" aria-hidden="true">
+  <div class="sx-dialog bt-dialog is-wide" role="dialog" aria-modal="true" aria-labelledby="fp-zoom-title" aria-describedby="fp-zoom-sub">
+    <div class="sx-head">
+      <div>
+        <h2 class="sx-title" id="fp-zoom-title">Floor plan</h2>
+        <p class="sx-sub" id="fp-zoom-sub">—</p>
+      </div>
+      <button type="button" class="sx-x" aria-label="Close" onclick="safeModal.close('fp-zoom-dialog')">&times;</button>
+    </div>
+    <div class="sx-body"><img class="fp-zoom-img" id="fp-zoom-img" alt=""/></div>
+    <div class="sx-foot">
+      <button type="button" class="btn btn-primary" onclick="safeModal.close('fp-zoom-dialog')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Generic confirmation (delete hotline, discard changes, reset floor plan) -->
+<div class="sx-modal" id="bt-confirm" aria-hidden="true">
+  <div class="sx-dialog bt-dialog" role="alertdialog" aria-modal="true" aria-labelledby="bt-confirm-title" aria-describedby="bt-confirm-body">
+    <div class="sx-head">
+      <div><h2 class="sx-title" id="bt-confirm-title">Are you sure?</h2></div>
+      <button type="button" class="sx-x" aria-label="Close" data-confirm="no">&times;</button>
+    </div>
+    <div class="sx-body"><p class="bt-confirm-body" id="bt-confirm-body">—</p></div>
+    <div class="sx-foot">
+      <button type="button" class="btn btn-secondary" data-confirm="no" id="bt-confirm-no">Cancel</button>
+      <button type="button" class="btn btn-danger" data-confirm="yes" id="bt-confirm-yes">Confirm</button>
     </div>
   </div>
 </div>
@@ -551,13 +607,13 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/lucide.min.js"></script>
 <script src="js/shared/page-auth.js?v=20261025a"></script>
-<script src="js/pages/manage/manage-common.js?v=20261025a"></script>
-<script src="js/pages/manage/manage-building.js?v=20261025a"></script>
-<script src="js/pages/manage/manage-floorplans.js?v=20261025a"></script>
+<script src="js/pages/manage/manage-common.js?v=20261026b"></script>
+<script src="js/pages/manage/manage-building.js?v=20261026b"></script>
+<script src="js/pages/manage/manage-floorplans.js?v=20261026b"></script>
 <script src="js/pages/manage/manage-occupants.js?v=20261026a"></script>
 <script src="js/pages/manage/manage-passcodes.js?v=20261025a"></script>
 <script src="js/pages/manage/manage-unaccounted.js?v=20261025a"></script>
@@ -566,6 +622,6 @@
 <script src="js/pages/manage/manage-add-occupant.js?v=20261026a"></script>
 <script src="js/pages/manage/manage-tabs.js?v=20261025a"></script>
 <script src="js/pages/manage/manage-init.js?v=20261025a"></script>
-<script src="js/pages/manage/manage-role-guard.js?v=20261025a"></script>
+<script src="js/pages/manage/manage-role-guard.js?v=20261026b"></script>
 </body>
 </html>

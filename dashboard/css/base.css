@@ -33,6 +33,9 @@
   --x:#0284C7; --y:#BE185D; --z:#6D28D9;
   --shadow:none;
   --r:12px; --r-md:12px; --r-sm:8px;
+  /* 8-point spacing scale (use these instead of raw px in new rules) */
+  --s-1:4px; --s-2:8px; --s-3:16px; --s-4:24px; --s-5:32px; --s-6:48px;
+  --tap:40px;   /* minimum icon-button target */
   --sidebar-w:240px; --header-h:56px;
   --mono:'IBM Plex Mono',ui-monospace,'SF Mono',Menlo,monospace;
   --ui:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;

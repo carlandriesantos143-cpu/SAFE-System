@@ -7,7 +7,7 @@
  *
  * Exports a route table (see lib/router.js). Every write is validated here before it reaches the
  * `settings` table (same keys and stored field names as before):
- *   building_info          { name ≤80, address ≤160, drrmo ≤160, assembly ≤160 }
+ *   building_info          { name ≤80, address ≤160, drrmo ≤160, assembly ≤160, updated_at (set by the server) }
  *   contacts               [{ id, name ≤60, number (PH number / hotline), type, icon, description? }] (≤30)
  *   floorplan_<floor>      data:image/(png|jpeg|webp);base64,…  (≤2 MB decoded, signature checked)
  *   floorplan_ver_<floor>  ISO timestamp (cache-busting stamp read by safe-alert/js/pages/exit.js)
@@ -133,6 +133,7 @@ async function getBuilding(req, res, route) {
  *
  * Access: Building Safety Officer or Super Admin (buildingadmin+). Only a Super Admin may change `name`.
  * Body: { name, address, drrmo, assembly } (strings; unknown keys are dropped).
+ * Stores `updated_at` (server time, ISO 8601) so Manage can show when the record was last saved.
  * Responds: 200 { success:true }, 400 invalid JSON / field, 413 body over 16 KB.
  *
  * @param {import('http').IncomingMessage} req  Request (req.session is set by middleware/gate.js for admin routes).
@@ -155,10 +156,12 @@ async function saveBuilding(req, res, route) {
     // can still update the address, safety-office and assembly-area fields.
     if (!isSuper) clean.name = await storedBuildingName();
     else if (!clean.name) return badRequest(res, 'Building name is required.', { field: 'name' });
+    const updatedAt = new Date().toISOString();
     await dbRun("INSERT OR REPLACE INTO settings (key,value) VALUES ('building_info',?)",
-      [JSON.stringify({ name: clean.name, address: clean.address, drrmo: clean.drrmo, assembly: clean.assembly })]);
+      [JSON.stringify({ name: clean.name, address: clean.address, drrmo: clean.drrmo, assembly: clean.assembly,
+                        updated_at: updatedAt })]);
     await loadBuildingName();                          // the PWA form and new records use the new name
-    return json(res, { success: true });
+    return json(res, { success: true, updated_at: updatedAt });
 }
 
 // ── Emergency contacts ────────────────────────────────────────────────────

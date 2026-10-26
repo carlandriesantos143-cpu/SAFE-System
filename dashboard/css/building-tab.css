@@ -1,0 +1,99 @@
+/* dashboard/css/building-tab.css · Manage → "Building & Floor Plans" tab.
+   Card A Building Identity · Card B Campus Emergency Hotlines · Card C Evacuation Floor Plan Management,
+   plus the hotline, floor-plan upload / zoom and confirm dialogs. Tokens only (base.css): colour vars and
+   the 8-point --s-* scale. Loaded by manage.html after roles-tabs.css. */
+
+/* ── Layout: stacked by default, A + B side by side on wide screens, C always full width ── */
+.bt-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-4);align-items:start;}
+@media (min-width:1440px){ .bt-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} .bt-span{grid-column:1 / -1;} }
+.bt-card{container-type:inline-size;padding:var(--s-4);min-width:0;}
+.bt-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:var(--s-3);margin-bottom:var(--s-4);}
+.bt-title{display:flex;align-items:center;gap:var(--s-2);margin:0;font-size:16px;line-height:24px;font-weight:600;color:var(--text-hi);}
+.bt-sub{margin:var(--s-1) 0 0;font-size:13px;line-height:20px;color:var(--text-low);}
+.bt-count{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 var(--s-2);border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;font-weight:600;color:var(--text-mid);font-variant-numeric:tabular-nums;}
+.bt-btn{width:auto;min-height:var(--tap);white-space:nowrap;}
+.bt-note{display:flex;align-items:flex-start;gap:var(--s-2);margin:var(--s-3) 0 0;font-size:12px;line-height:16px;color:var(--text-low);}
+.bt-note svg{width:16px;height:16px;flex:none;}
+
+/* ── Card A: Building Identity & Safety Posts ── */
+.bt-grid2{display:grid;grid-template-columns:minmax(0,1fr);column-gap:var(--s-3);}
+@container (min-width:440px){ .bt-grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} }
+.bt-grid2 .field{margin-bottom:var(--s-3);}
+.bt-grid2 .field input{width:100%;}
+.bt-readonly{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s-2);min-height:var(--tap);}
+.bt-readonly[hidden]{display:none;}
+.bt-readonly-val{font-size:14px;font-weight:600;color:var(--text-hi);}
+.bt-readonly .badge svg{width:12px;height:12px;}
+.bt-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-3);margin-top:var(--s-2);padding-top:var(--s-3);border-top:1px solid var(--border);}
+.bt-meta{font-size:12px;line-height:16px;color:var(--text-low);}
+.bt-meta.is-dirty{color:var(--warn-ink);font-weight:600;}
+
+/* ── Card B: Campus Emergency Hotlines ── */
+.ct-group + .ct-group{margin-top:var(--s-4);}
+.ct-group-h{margin:0 0 var(--s-2);font-size:12px;line-height:16px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-low);}
+.ct-list{list-style:none;margin:0;padding:0;border:1px solid var(--border);border-radius:var(--r-sm);}
+.ct-row{display:grid;grid-template-columns:var(--tap) minmax(0,1fr);grid-template-areas:"ic main" "ic pill" "acts acts";align-items:center;column-gap:var(--s-3);row-gap:var(--s-1);padding:var(--s-2) var(--s-3);}
+@container (min-width:400px){ .ct-row{grid-template-columns:var(--tap) minmax(0,1fr) auto;grid-template-areas:"ic main acts" "ic pill acts";} }
+.ct-row + .ct-row{border-top:1px solid var(--border);}
+@container (min-width:480px){ .ct-row{grid-template-columns:var(--tap) minmax(0,1fr) auto auto;grid-template-areas:"ic main pill acts";} }
+.ct-ic{grid-area:ic;width:var(--tap);height:var(--tap);display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-sm);background:var(--surface-2);border:1px solid var(--border);color:var(--text-hi);}
+.ct-ic svg{width:18px;height:18px;}
+.ct-main{grid-area:main;min-width:0;}
+.ct-name{font-size:14px;line-height:20px;font-weight:600;color:var(--text-hi);overflow-wrap:anywhere;}
+.ct-num{font-family:var(--mono);font-size:13px;line-height:20px;color:var(--text-mid);font-variant-numeric:tabular-nums;}
+.ct-pill{grid-area:pill;justify-self:start;}
+.ct-acts{grid-area:acts;display:flex;align-items:center;justify-content:flex-end;gap:var(--s-1);}
+.ct-empty{padding:var(--s-3);font-size:13px;line-height:20px;color:var(--text-low);}
+.icon-act{width:var(--tap);height:var(--tap);display:inline-flex;align-items:center;justify-content:center;flex:none;padding:0;border:1px solid transparent;border-radius:var(--r-sm);background:transparent;color:var(--text-low);cursor:pointer;}
+.icon-act svg{width:16px;height:16px;}
+.icon-act:hover:not(:disabled){background:var(--hover);color:var(--text-hi);}
+.icon-act.is-danger{color:var(--crit-ink);} .icon-act.is-danger:hover:not(:disabled){background:var(--crit-bg);color:var(--crit-ink);}
+.icon-act:disabled{opacity:.35;cursor:not-allowed;}
+.icon-act:focus-visible{outline:2px solid var(--text-hi);outline-offset:2px;}
+.ct-dirty{position:sticky;bottom:var(--s-3);z-index:5;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s-3);margin-top:var(--s-4);padding:var(--s-3);border:1px solid var(--warn-line);border-radius:var(--r-sm);background:var(--warn-bg);color:var(--warn-ink);font-size:13px;line-height:20px;}
+.ct-dirty[hidden]{display:none;}
+.ct-dirty-msg{display:flex;align-items:center;gap:var(--s-2);font-weight:600;}
+.ct-dirty-msg::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--warn);flex:none;}
+.ct-dirty-acts{display:flex;gap:var(--s-2);}
+
+/* ── Card C: Evacuation Floor Plan Management ──
+   Base rule auto-fills 208px columns; the container steps below keep five floors from leaving a single
+   card on the last row (5 across, else 3 + 2, else one per row). */
+.fp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(208px,1fr));gap:var(--s-3);}
+@container (max-width:1103px){ .fp-grid{grid-template-columns:repeat(3,minmax(0,1fr));} }
+@container (max-width:599px){ .fp-grid{grid-template-columns:minmax(0,1fr);} }
+@container (min-width:1104px){ .fp-grid{grid-template-columns:repeat(5,minmax(0,1fr));} }
+.fp-card{display:flex;flex-direction:column;gap:var(--s-2);min-width:0;padding:var(--s-3);border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);}
+.fp-title{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--text-hi);}
+.fp-badge{align-self:flex-start;max-width:100%;white-space:normal;line-height:16px;padding:var(--s-1) var(--s-2);}
+.fp-frame{position:relative;display:block;width:100%;aspect-ratio:4 / 3;padding:0;border:1px solid var(--border-hi);border-radius:var(--r-sm);background:var(--sunken);overflow:hidden;cursor:zoom-in;}
+.fp-frame img{display:block;width:100%;height:100%;object-fit:contain;}
+.fp-frame:hover{border-color:var(--text-low);}
+.fp-frame:focus-visible{outline:2px solid var(--text-hi);outline-offset:2px;}
+.fp-zoom-hint{position:absolute;right:var(--s-1);bottom:var(--s-1);display:inline-flex;align-items:center;gap:var(--s-1);padding:2px var(--s-2);border-radius:var(--r-sm);background:rgba(15,23,42,.72);color:#FFFFFF;font-size:11px;font-weight:600;pointer-events:none;}
+.fp-zoom-hint svg{width:12px;height:12px;}
+.fp-actions{display:flex;flex-direction:column;gap:var(--s-2);}
+.fp-actions .btn{width:100%;}
+.btn-danger-ghost{background:var(--surface);border-color:var(--crit-line);color:var(--crit-ink);} .btn-danger-ghost:hover:not(:disabled){background:var(--crit-bg);}
+.fp-actions [hidden]{display:none;}
+
+/* ── Dialogs (window.safeModal from js/shell/shell-core.js) ── */
+.bt-dialog{max-width:480px;}
+.bt-dialog.is-wide{max-width:880px;}
+.bt-radios{display:flex;flex-wrap:wrap;gap:var(--s-2);}
+.bt-radio{min-height:var(--tap);padding:0 var(--s-3);border:1px solid var(--border-hi);border-radius:var(--r-sm);background:var(--surface);color:var(--text-mid);font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;}
+.bt-radio[aria-checked="true"]{background:var(--text-hi);border-color:var(--text-hi);color:#FFFFFF;font-weight:600;}
+.bt-radio:focus-visible,.bt-icon-opt:focus-visible{outline:2px solid var(--text-hi);outline-offset:2px;}
+.bt-icon-opt{width:var(--tap);height:var(--tap);padding:0;justify-content:center;display:inline-flex;align-items:center;}
+.bt-icon-opt svg{width:16px;height:16px;}
+.bt-icon-opt[aria-checked="true"] svg{stroke:#FFFFFF;}
+.fp-compare{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s-3);}
+@media (min-width:640px){ .fp-compare{grid-template-columns:minmax(0,1fr) minmax(0,1fr);} }
+.fp-compare figure{margin:0;display:flex;flex-direction:column;gap:var(--s-2);}
+.fp-compare figcaption{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-low);}
+.fp-compare .fp-frame{cursor:default;}
+.fp-file{margin-top:var(--s-3);font-size:12px;line-height:16px;color:var(--text-low);overflow-wrap:anywhere;}
+.fp-zoom-img{display:block;width:100%;max-height:70vh;object-fit:contain;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--sunken);}
+.bt-dialog .sx-body{padding-bottom:var(--s-3);}
+.bt-confirm-body{margin:0;font-size:14px;line-height:20px;color:var(--text-mid);}
+.bt-label-text{display:block;margin-bottom:var(--s-2);color:var(--text-low);font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:600;}
