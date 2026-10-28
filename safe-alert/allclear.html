@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
 <title>SAFE Alert — All Clear</title>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico"/>
@@ -14,31 +14,35 @@
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
 <style>
-/* Calm confirmation screen, locked to one viewport (no scroll, no clipped buttons):
-   the message group is centred in the space left above the actions, which are anchored in the thumb zone.
-   100% is the fallback for browsers without dvh (it resolves to the visible viewport, not the large one). */
+/* Calm confirmation screen, locked to the VISIBLE screen (no scroll, no clipped buttons).
+   Height = measured visible height (--app-h, js/core/screen-fit.js), falling back to 100dvh / 100%.
+   Bottom clearance covers the Android navigation bar: at least 28px, inset + 16px, and the 48px system-bar
+   fallback + 16px when an installed app is drawn under the navigation bar without reporting an inset.
+   The message group is centred in the space above the actions, which stay in the thumb zone. */
 html,body{background:var(--green);height:100%;overflow:hidden;overscroll-behavior:none;}
-.clear-wrap{height:100%;height:100dvh;max-height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;
-  box-sizing:border-box;color:#fff;padding:max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)) 20px;gap:16px;}
+.clear-wrap{height:100%;height:100dvh;height:var(--app-h, 100dvh);max-height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;
+  box-sizing:border-box;color:#fff;gap:16px;
+  padding:max(20px, env(safe-area-inset-top), var(--sys-top, 0px)) 20px 0 20px;
+  padding-bottom:max(28px, calc(env(safe-area-inset-bottom, 0px) + 16px), calc(var(--sys-bottom, 0px) + 16px)) !important;}
 .cl-hero{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
-.cl-icon{width:88px;height:88px;border-radius:24px;margin:0 auto 20px;}
-.cl-icon svg{width:44px;height:44px;stroke:#fff;}
-.cl-title{font-family:var(--font-mono);font-size:32px;font-weight:700;margin-bottom:8px;}
-.cl-sub{font-size:15px;font-weight:500;line-height:1.6;margin-bottom:24px;}
+.cl-icon{width:72px;height:72px;border-radius:20px;margin:0 auto 12px;}
+.cl-icon svg{width:36px;height:36px;stroke:#fff;}
+.cl-title{font-family:var(--font-mono);font-size:30px;font-weight:700;margin-bottom:6px;}
+.cl-sub{font-size:15px;font-weight:500;line-height:1.5;margin-bottom:16px;}
 .cl-summary{background:rgba(0,0,0,.16);border-radius:16px;padding:8px 16px;width:100%;max-width:360px;text-align:left;}
 .cl-row{display:flex;justify-content:space-between;gap:16px;font-size:14px;padding:8px 0;}
 .cl-row+.cl-row{border-top:1px solid rgba(255,255,255,.22);}
 .cl-row span:first-child{opacity:.9;}
 .cl-row span:last-child{font-weight:700;}
 .cl-actions{flex:none;width:100%;max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:12px;}
-.cl-actions .btn{min-height:58px;font-size:18px;font-weight:800;border-radius:14px;}
+.cl-actions .btn{min-height:56px;font-size:18px;font-weight:800;border-radius:14px;}
 .cl-actions .btn+.btn{margin-top:0;}
 .cl-actions .btn svg{width:22px;height:22px;}
 .cl-actions .btn-white{color:var(--green-dark);border-color:#fff;}
 .cl-actions .btn-white svg{stroke:var(--green-dark);}
 .cl-actions .cl-ghost{background:rgba(0,0,0,.18);color:#fff;border:2px solid #fff;}
 .cl-actions .cl-ghost svg{stroke:#fff;}
-@media (max-height:700px){ .cl-icon{width:72px;height:72px;margin-bottom:16px;} .cl-icon svg{width:36px;height:36px;} .cl-title{font-size:28px;} .cl-sub{margin-bottom:20px;} .cl-actions .btn{min-height:56px;} }
+@media (max-height:700px){ .cl-icon{width:60px;height:60px;margin-bottom:10px;} .cl-icon svg{width:30px;height:30px;} .cl-title{font-size:28px;} .cl-sub{margin-bottom:14px;} .cl-actions .btn{min-height:54px;} }
 @media (max-height:560px){ .cl-icon{display:none;} .cl-sub{font-size:14px;line-height:1.45;margin-bottom:12px;} .cl-row{padding:6px 0;} }
 @media (max-height:440px){ .cl-actions{flex-direction:row;max-width:none;} .cl-actions .btn{min-height:52px;} .cl-sub br{display:none;} }
 </style>
@@ -83,6 +87,7 @@ html,body{background:var(--green);height:100%;overflow:hidden;overscroll-behavio
 <script src="js/core/install-banner.js"></script>
 <script src="js/core/siren.js"></script>
 <script src="js/core/status.js"></script>
+<script src="js/core/screen-fit.js"></script>
 <script src="js/pages/allclear.js"></script>
 </body>
 </html>

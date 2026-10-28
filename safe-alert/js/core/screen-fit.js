@@ -1,6 +1,6 @@
 /**
  * @file safe-alert/js/core/screen-fit.js
- * @description Keeps the zero-scroll emergency screens (alert.html, drill.html) inside the VISIBLE screen,
+ * @description Keeps the zero-scroll screens (alert.html, drill.html, allclear.html) inside the VISIBLE screen,
  * including installed Android PWAs (WebAPK, standalone) with a gesture bar.
  *
  * Why: in standalone mode Chrome can lay the page out edge-to-edge (under the gesture / navigation bar) while
@@ -56,11 +56,16 @@
     var ins = insets();
     var portrait = window.innerHeight > window.innerWidth;
     var screenLong = Math.max(screen.width || 0, screen.height || 0);
-    // Window as tall as the physical screen = drawn under the status bar and the navigation / gesture bar.
-    var edgeToEdge = standalone() && portrait && screenLong > 0 && window.innerHeight >= screenLong - 2;
+    var missing = screenLong - window.innerHeight;   // what the system bars take from the window, in CSS px
+    var app = standalone() && portrait && screenLong > 0;
+    // Window as tall as the physical screen = drawn under the status bar AND the navigation / gesture bar.
+    var edgeToEdge = app && missing <= 2;
+    // Only a status bar's worth missing (< 36px) = drawn under the navigation bar alone (seen on Android 3-button
+    // and gesture devices). A normal window misses status bar + navigation bar (40px or more).
+    var underNav = app && !edgeToEdge && missing < 36;
     root.style.setProperty('--sys-top', (edgeToEdge && ins.top < 1 ? FALLBACK_TOP : 0) + 'px');
-    root.style.setProperty('--sys-bottom', (edgeToEdge && ins.bottom < 1 ? FALLBACK_BOTTOM : 0) + 'px');
-    return { h: h, ins: ins, edgeToEdge: edgeToEdge, screenLong: screenLong };
+    root.style.setProperty('--sys-bottom', ((edgeToEdge || underNav) && ins.bottom < 1 ? FALLBACK_BOTTOM : 0) + 'px');
+    return { h: h, ins: ins, edgeToEdge: edgeToEdge || underNav, screenLong: screenLong };
   }
 
   /**
@@ -81,9 +86,11 @@
   function fit() {
     raf = 0;
     lastFit = Date.now();
+    var m = measure();                              // every page that loads this script gets --app-h / --sys-*
     var scr = document.querySelector('.em-screen');
-    if (!scr) return;
-    var m = measure();
+    if (!scr) { if (debugEl) debugEl.textContent = 'visible ' + m.h + ' · inner ' + window.innerWidth + 'x' + window.innerHeight +
+      ' · screen ' + (screen.width || 0) + 'x' + (screen.height || 0) + ' · inset t/b ' + m.ins.top + '/' + m.ins.bottom +
+      ' · standalone ' + standalone() + ' · under bars ' + m.edgeToEdge; return; }
     var level = 0;
     for (var i = 1; i <= MAX_LEVEL; i++) scr.classList.remove('fit-' + i);
     while (level < MAX_LEVEL && overflowing(scr, m.h)) { level++; scr.classList.add('fit-' + level); }
@@ -119,7 +126,7 @@
   if (window.ResizeObserver) {
     var ro = new ResizeObserver(function () { if (Date.now() - lastFit > 120) schedule(); });
     var watch = function () {
-      ['.triage-sheet', '.eq-banner', '.dr-top'].forEach(function (sel) { var el = document.querySelector(sel); if (el) ro.observe(el); });
+      ['.triage-sheet', '.eq-banner', '.dr-top', '.cl-actions'].forEach(function (sel) { var el = document.querySelector(sel); if (el) ro.observe(el); });
     };
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
   }

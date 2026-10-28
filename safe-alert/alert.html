@@ -39,8 +39,21 @@ html,body{background:#DC2626;height:100%;overflow:hidden;overscroll-behavior:non
 /* Safety Guide (alert.html?guide=1): calm navy, no check-in buttons (nothing to report), Exit Map stays */
 body.guide-mode .eq-banner{background:transparent;border-bottom:0;}
 body.guide-mode .btn-triage-safe,body.guide-mode .btn-triage-help{display:none;}
-/* The single Exit Map action keeps the full 46px target and balanced spacing above the gesture area */
-body.guide-mode .triage-sheet{padding-top:14px !important;}
+/* Guide palette: no white emergency panel. The single Exit Map action is a solid white button on the navy,
+   with at least 24px (or the inset / system-bar fallback) below it. */
+body.guide-mode .em-screen{--em-pad-bottom:max(24px, env(safe-area-inset-bottom, 0px), var(--sys-bottom, 0px));}
+body.guide-mode .triage-sheet{background:transparent;box-shadow:none;border-radius:0;
+  margin:auto 0 0 0 !important;padding:0 !important;}
+body.guide-mode .btn-triage-exit{min-height:52px;background:#fff;border:0;color:#0F172A;font-size:16px;font-weight:800;border-radius:14px;
+  box-shadow:0 8px 20px rgba(0,0,0,.28);}
+body.guide-mode .btn-triage-exit svg{stroke:#0F172A;}
+body.guide-mode .btn-triage-exit:active{background:#E2E8F0;}
+body.guide-mode .btn-triage-exit:focus-visible{outline:3px solid #fff;outline-offset:3px;}
+/* More room without the check-in buttons: slightly larger step cards; the middle still shrinks (flex 1 1 auto, min-height 0) */
+body.guide-mode .fit-mid > .dch-wrap{flex:0 1 auto;min-height:0;}
+body.guide-mode .em-screen .dch-step-icon{width:52px;height:52px;}
+body.guide-mode .em-screen .dch-cap{font-size:13px;line-height:1.25;}
+body.guide-mode .em-screen .dch-step{padding:10px 6px;}
 body.guide-mode .eq-loc{display:block;max-width:32ch;margin:0 auto;}
 </style>
 </head>
