@@ -10,8 +10,11 @@
   'use strict';
   var S = window.__safeShell;
   var initProfile = S.initProfile, initDrawer = S.initDrawer, initStatus = S.initStatus, initHelpAlerts = S.initHelpAlerts;
-  /** Starts the profile card, drawer, status header and help alerts. */
-  function init() { initProfile(); initDrawer(); initStatus(); initHelpAlerts(); }
+  /** Starts the profile card, drawer, status header and help alerts (+ the All-Clear incident gate where a page has the button). */
+  function init() {
+    initProfile(); initDrawer(); initStatus(); initHelpAlerts();
+    if (S.initIncident && document.querySelector('#qa-allclear, #inc-allclear')) S.initIncident();
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

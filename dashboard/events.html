@@ -90,13 +90,13 @@
     </style>
     <style></style>
       <script src="safe-guard.js?v=20261021b"></script>
-    <script src="js/shell/shell-core.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-profile.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-status.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-help-alerts.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-init.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-core.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-profile.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-status.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-help-alerts.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-init.js?v=20261028a" defer></script>
     <script src="safe-levels.js?v=20261021b"></script>
-    <script src="js/shared/levels-failsafe.js?v=20261025a"></script>
+    <script src="js/shared/levels-failsafe.js?v=20261028a"></script>
     <style>
 /* Enterprise Light page overrides */
 .filter-bar input{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 16px;background:#FFFFFF;color:#0F172A;font-size:14px;color-scheme:light;}
@@ -106,6 +106,10 @@
 .export-btn:hover{opacity:1;background:#1E293B;}
 .peis-badge{background:#F0F9FF;color:#0369A1;}
 #events-table,#events-table td{background:#FFFFFF;color:#0F172A;}
+/* Event # filter: digits only, no browser spinner arrows */
+.search-input{-moz-appearance:textfield;appearance:textfield;}
+.search-input::-webkit-outer-spin-button,.search-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+#events-tbody td.ev-date,#events-tbody td.ev-time{font-family:var(--mono);font-variant-numeric:tabular-nums;}
 </style>
 </head>
   <body class="app-shell">
@@ -190,10 +194,16 @@
       </div>
 
       <div class="filter-bar">
+        <!-- Event number only: dates are filtered with the From / To pickers beside it -->
         <input
           class="search-input"
-          type="text"
-          placeholder="Search by date or event #…" title="Type a date (e.g. 2026-08-31), part of a time, or an event number"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          step="1"
+          placeholder="Event # (e.g. 42)"
+          aria-label="Filter by event number"
+          autocomplete="off"
           id="search-input"
           oninput="applyFilter()"
         />
@@ -232,7 +242,8 @@
           <thead>
             <tr>
               <th>Event #</th>
-              <th>Date &amp; time</th>
+              <th>Date</th>
+              <th>Time</th>
               <th>Peak (m/s²)</th>
               <th class="sa-col">Peak X (m/s²)</th>
               <th class="sa-col">Peak Y (m/s²)</th>
@@ -248,7 +259,7 @@
       </div>
     </main>
     </div><!-- /.app-main -->
-    <script src="js/shared/page-auth.js?v=20261025a"></script>
-    <script src="js/pages/events.js?v=20261025a"></script>
+    <script src="js/shared/page-auth.js?v=20261028a"></script>
+    <script src="js/pages/events.js?v=20261028a"></script>
   </body>
 </html>

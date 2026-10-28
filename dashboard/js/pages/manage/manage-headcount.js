@@ -133,8 +133,9 @@ document.getElementById('hc-list').addEventListener('click', e => {
  */
 async function sendAllClear(btn){
   if (btn && btn.dataset.busy === '1') return;
+  if (!allClearAllowed()) { applyAllClearGate(); showToast('✗ All-Clear is available only during an active earthquake or drill incident', false); return false; }
   if(!confirm('Announce the All-Clear?\n\n• An active drill is stopped first\n• Every registered phone gets an "All Clear" notification\n• The current Safe / Needs help list is cleared\n\nOnly do this after the Safety Officer has confirmed the building is safe and every Needs help request is resolved.')) return;
-  return withBusy(btn, async () => {
+  const ok = await withBusy(btn, async () => {
     // Same sequence as the Overview (js/shell/shell-status.js → safeAllClear): stop an active drill, then notify.
     let res = null;
     try {
@@ -145,7 +146,26 @@ async function sendAllClear(btn){
     if(res?.success){ showToast('\u2713 All-Clear announced to registered phones'); await loadHeadcount({ keepPage: false }); return true; }
     showToast('\u2717 Could not announce the All-Clear' + (res && res.message ? ' · ' + res.message : ''), false); return false;
   });
+  // withBusy() re-enables the button when it finishes: re-read the incident window so a closed incident locks it again.
+  applyAllClearGate();
+  if (typeof window.safeIncidentRefresh === 'function') window.safeIncidentRefresh();
+  return ok;
 }
+/**
+ * True only while an EARTHQUAKE / DRILL incident is open (js/shell/shell-status.js incident gate).
+ * Same rule as the Overview quick action, so the two All-Clear buttons never disagree.
+ * @returns {boolean}
+ */
+function allClearAllowed(){ return typeof window.safeAllClearAllowed === 'function' && window.safeAllClearAllowed(); }
+/** Disables / enables Manage → Incident "Announce All-Clear" from the shared incident state (never while a request runs). */
+function applyAllClearGate(){
+  const b = document.getElementById('inc-allclear'); if (!b || b.dataset.busy === '1') return;
+  const on = allClearAllowed();
+  b.disabled = !on;
+  b.setAttribute('aria-disabled', on ? 'false' : 'true');
+  b.title = on ? '' : 'Available only during an active earthquake or drill incident';
+}
+document.addEventListener('safe:incident', applyAllClearGate);
 // Clear list lives behind "More" and needs the word CLEAR typed (audit #28); All-Clear stays the primary action.
 /** Opens the "type CLEAR" confirmation for clearing every response (no notification). */
 function clearHeadcount(){

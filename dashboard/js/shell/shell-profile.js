@@ -28,7 +28,10 @@
     return '<div class="field">' +
       '<label for="' + id + '">' + label + '</label>' +
       '<div class="sx-pass">' +
-        '<input type="password" id="' + id + '" autocomplete="' + auto + '" placeholder="' + placeholder + '" aria-describedby="' + id + '-err"/>' +
+        // readonly until focused: password managers never auto-fill a read-only field on insertion
+        // (they still offer a suggestion when the user taps it, which is a deliberate action).
+        '<input type="password" id="' + id + '" name="' + id + '" autocomplete="' + auto + '" readonly data-lock-until-focus' +
+          ' autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore placeholder="' + placeholder + '" aria-describedby="' + id + '-err"/>' +
         '<button type="button" class="sx-pass-toggle" data-toggle="' + id + '" aria-label="Show password">Show</button>' +
       '</div>' +
       '<div class="field-error" id="' + id + '-err" role="alert"></div>' +
@@ -43,7 +46,7 @@
     var m = document.createElement('div');
     m.className = 'sx-modal'; m.id = 'profile-modal'; m.setAttribute('aria-hidden', 'true');
     m.innerHTML =
-      '<form class="sx-dialog" id="profile-form" role="dialog" aria-modal="true" aria-labelledby="profile-title" novalidate>' +
+      '<form class="sx-dialog" id="profile-form" role="dialog" aria-modal="true" aria-labelledby="profile-title" autocomplete="off" novalidate>' +
         '<div class="sx-head">' +
           '<div><h2 class="sx-title" id="profile-title">My Profile</h2>' +
           '<p class="sx-sub">Your account details. You can change your own password here.</p></div>' +
@@ -51,11 +54,13 @@
         '</div>' +
         '<div class="sx-body">' +
           '<div class="field"><label for="profile-username">Username</label>' +
-            '<input type="text" id="profile-username" class="is-readonly" readonly tabindex="-1" autocomplete="username"/></div>' +
+            '<input type="text" id="profile-username" class="is-readonly" readonly tabindex="-1" autocomplete="off" data-lpignore="true" data-1p-ignore/></div>' +
           '<div class="field"><label>Role</label>' +
             '<div class="sx-badge-row"><span class="badge" id="profile-role"><span class="dot"></span><span id="profile-role-txt"></span></span></div></div>' +
           '<div class="sx-section">Change password</div>' +
-          passField('profile-cur', 'Current password', 'current-password', 'Enter your current password') +
+          // "new-password" on every field: with "current-password" + a username field, browsers paired them and
+          // auto-filled the saved login on first open (gone on the next open). Values are also wiped on every open.
+          passField('profile-cur', 'Current password', 'new-password', 'Enter your current password') +
           passField('profile-new', 'New password', 'new-password', 'At least 6 characters') +
           passField('profile-confirm', 'Confirm new password', 'new-password', 'Re-type the new password') +
           '<div class="field-hint" style="margin:-8px 0 16px;">Saving signs your account out on other devices. This session stays signed in.</div>' +
@@ -81,11 +86,18 @@
     }
     /** Clears every field and error when the modal closes. */
     function reset() {
-      ids.forEach(function (id) { var i = $(id); i.value = ''; i.type = 'password'; err(id, ''); });
+      ids.forEach(function (id) { var i = $(id); i.value = ''; i.type = 'password'; i.setAttribute('readonly', ''); err(id, ''); });
       Array.prototype.forEach.call(m.querySelectorAll('.sx-pass-toggle'), function (b) { b.textContent = 'Show'; b.setAttribute('aria-label', 'Show password'); });
       var s = $('profile-save'); s.disabled = false; s.textContent = 'Update password';
     }
     m.addEventListener('sx-close', reset);
+    m._sxReset = reset;                                            // openProfile() wipes the fields on every open too
+    // Unlock a field only when the user focuses it (see passField)
+    ids.forEach(function (id) {
+      var i = $(id);
+      i.addEventListener('focus', function () { i.removeAttribute('readonly'); });
+      i.addEventListener('blur', function () { if (!i.value) i.setAttribute('readonly', ''); });
+    });
     m.addEventListener('click', function (e) {
       var t = e.target.closest ? e.target.closest('[data-close],[data-toggle]') : null;
       if (!t) return;
@@ -145,12 +157,23 @@
   /** Opens My Profile with the signed-in username and role (also exposed as window.safeOpenProfile). */
   function openProfile() {
     var m = $('profile-modal') || buildProfileModal();
+    if (m._sxReset) m._sxReset();                                  // always open blank (no autofill leak, no leftovers)
     var role = ss('safe_role') || 'superadmin';
     $('profile-username').value = ss('safe_user') || '';
     $('profile-role').className = 'badge ' + (role === 'superadmin' ? 'orange' : 'info');
     $('profile-role-txt').textContent = role === 'superadmin' ? 'Super Admin (IT)' : role === 'buildingadmin' ? 'Building Safety Officer / Security' : role;
     openModal(m, $('profile-cur'));
     m._sxReturn = $('profile-card');                         // the menu item itself is hidden once the popover closes
+    // Some managers fill asynchronously after the dialog appears: wipe anything the user did not type.
+    var typed = false;
+    var mark = function (e) { if (e.isTrusted && e.inputType) typed = true; };
+    ['profile-cur', 'profile-new', 'profile-confirm'].forEach(function (id) { $(id).addEventListener('input', mark, { once: true }); });
+    [60, 400].forEach(function (ms) {
+      setTimeout(function () {
+        if (typed) return;
+        ['profile-cur', 'profile-new', 'profile-confirm'].forEach(function (id) { var i = $(id); if (i) i.value = ''; });
+      }, ms);
+    });
   }
   window.safeOpenProfile = openProfile;
 

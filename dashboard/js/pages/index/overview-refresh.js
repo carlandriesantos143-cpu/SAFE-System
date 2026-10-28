@@ -185,7 +185,8 @@
                 let it = null; try { it = intensity(pk); } catch(err){}
                 return `<tr${i===0?' class="is-latest"':''}>
                   <td class="evid">#${esc(e.id||e.event_num)}${i===0?'<span class="latest-tag">Latest</span>':''}</td>
-                  <td class="ts">${esc(fmtDate(e.timestamp))} ${esc(fmtTime(e.timestamp))}</td>
+                  <td class="ts">${esc(fmtDate(e.timestamp))}</td>
+                  <td class="ts">${esc(fmtClock(e.timestamp))}</td>
                   <td class="mono" style="color:${(it && it.color)||'var(--text-hi)'}">${pk.toFixed(2)}</td>
                   <td>${levelBadge(pk)}</td>
                   <td class="mono dim">${e.duration_s!=null?(+e.duration_s).toFixed(1)+'s':'—'}</td>

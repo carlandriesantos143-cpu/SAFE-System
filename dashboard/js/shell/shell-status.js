@@ -75,6 +75,48 @@
     });
   };
 
+  /* ── Incident gate (All-Clear) ──
+     Single source for "may the All-Clear be announced now?" on every dashboard page.
+     Reads GET /api/pwa/status → incident (public, PII-free, no contract change). The server keeps that
+     window open while the node is in EARTHQUAKE / DRILL AND afterwards (node back in MONITORING or
+     offline) until an officer announces All Clear (server/mqtt-client.js, pwa-self.routes.js).
+     Gating on the live mode alone would lock officers out of the All-Clear seconds after the shaking stops.
+     State: { known, reachable, open, liveMode }. Unknown or unreachable → callers keep All-Clear disabled.
+     Pages listen for the 'safe:incident' event or read window.safeIncident. */
+  var incident = { known: false, reachable: false, open: false, liveMode: null };
+  window.safeIncident = incident;
+  /** Publishes the incident state to listeners. */
+  function publishIncident() {
+    try { document.dispatchEvent(new CustomEvent('safe:incident', { detail: incident })); } catch (e) {}
+  }
+  /**
+   * Re-reads the incident window now (also exposed as window.safeIncidentRefresh, e.g. right after an All-Clear).
+   * @returns {Promise<object>} The updated state.
+   */
+  function refreshIncident() {
+    return fetch(API + '/pwa/status', { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (st) {
+        var inc = (st && st.incident) || {};
+        incident.known = true; incident.reachable = true;
+        incident.open = !!inc.open;
+        incident.liveMode = inc.live_mode ? String(inc.live_mode).toUpperCase() : null;
+      })
+      .catch(function () { incident.known = true; incident.reachable = false; incident.open = false; incident.liveMode = null; })
+      .then(function () { publishIncident(); return incident; });
+  }
+  window.safeIncidentRefresh = refreshIncident;
+  /**
+   * True only when an EARTHQUAKE / DRILL incident is open and the server answered.
+   * @returns {boolean}
+   */
+  window.safeAllClearAllowed = function () { return incident.known && incident.reachable && incident.open; };
+  /** Starts the 5 s incident poll (same cadence as the status header). */
+  function initIncident() {
+    refreshIncident();
+    setInterval(refreshIncident, 5000);
+  }
+
   /* ── Status header feed (secondary pages) ── */
   /** Status header on secondary pages: Manila clock, system state pill (5 s) and node ID for Super Admin (30 s). */
   function initStatus() {
@@ -130,4 +172,5 @@
   }
   S.initDrawer = initDrawer;
   S.initStatus = initStatus;
+  S.initIncident = initIncident;
 })();

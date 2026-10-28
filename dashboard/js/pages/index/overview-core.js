@@ -41,6 +41,8 @@
       const fmtUptime = s => { s=+s||0; const h=Math.floor(s/3600), m=Math.floor((s%3600)/60); return h>0?`${h}h ${m}m`:`${m}m`; };
       const fmtDate = ts => ts ? (ts+'').split('T')[0].split(' ')[0] : '—';
       const fmtTime = ts => { if(!ts) return '—'; const p=(ts+'').replace('T',' ').split(' '); return p[1]?p[1].slice(0,5):p[0]; };
+      // 24-h HH:MM:SS for the event table's Time column (fmtTime stays HH:MM for compact labels)
+      const fmtClock = ts => { const m = /[T ](\d{2}:\d{2})(:\d{2})?/.exec(ts ? ts+'' : ''); return m ? m[1] + (m[2] || ':00') : '—'; };
       /**
        * Escapes &, < and > for HTML.
        * @param {*} s

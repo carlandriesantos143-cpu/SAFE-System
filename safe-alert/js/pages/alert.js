@@ -12,7 +12,7 @@ if (GUIDE) {
   document.body.classList.add('guide-mode');
   document.querySelector('.alert-wrap').style.background = '#1A1D3B';   // fixed navy — theme vars invert in light mode
   document.documentElement.style.background = document.body.style.background = '#1A1D3B';
-  document.getElementById('hero-title').innerHTML = 'SAFETY<br>GUIDE';
+  document.getElementById('hero-title').innerHTML = 'SAFETY <br>GUIDE';
   document.getElementById('hero-title').classList.remove('shake');
   document.getElementById('hero-sub').textContent = 'No alarm right now. This is what to do when shaking starts.';
   document.querySelector('.eq-banner').removeAttribute('role');

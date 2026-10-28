@@ -260,12 +260,15 @@ const EmergencyStrip = {
       this._state = state;
     }
     this._syncButton();
+    // Sticky page headers dock under the strip (safe-alert.css: body.has-em-strip .page-header.navy)
+    try { document.documentElement.style.setProperty('--em-strip-h', this._el.offsetHeight + 'px'); } catch (e) {}
   },
 
   /** @private */
   _hide() {
     if (this._el) { this._el.remove(); this._el = null; }
     document.body.classList.remove('has-em-strip');
+    document.documentElement.style.removeProperty('--em-strip-h');
     this._state = 'hidden';
   },
 

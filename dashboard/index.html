@@ -16,20 +16,21 @@
       /* Overview-only overrides (Enterprise Light) */
       #k-sensor-val{font-size:14px!important;font-family:var(--mono);font-weight:600;}
       #events-tbody td.mono{color:var(--text-hi)!important;font-weight:600;}
-      #events-table th:nth-child(3),#events-tbody td:nth-child(3),
-      #events-table th:nth-child(5),#events-tbody td:nth-child(5){text-align:right;}
+      /* Peak (col 4) and Alarm duration (col 6) right-aligned; Date and Time are separate columns */
+      #events-table th:nth-child(4),#events-tbody td:nth-child(4),
+      #events-table th:nth-child(6),#events-tbody td:nth-child(6){text-align:right;}
       #level-note{margin-top:16px;font-size:12px;line-height:1.5;color:var(--text-low);}
       .wf-read #wf-rx{color:var(--info-ink);} .wf-read #wf-ry{color:var(--y);} .wf-read #wf-rz{color:var(--z);}
     </style>
       <script src="safe-guard.js?v=20261021b"></script>
-    <script src="js/shell/shell-core.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-profile.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-status.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-help-alerts.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-init.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-core.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-profile.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-status.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-help-alerts.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-init.js?v=20261028a" defer></script>
     <script src="safe-levels.js?v=20261021b"></script>
-    <script src="js/shared/levels-failsafe.js?v=20261025a"></script>
-    <script src="js/pages/index/chart-theme.js?v=20261025a"></script>
+    <script src="js/shared/levels-failsafe.js?v=20261028a"></script>
+    <script src="js/pages/index/chart-theme.js?v=20261028a"></script>
   </head>
   <body class="app-shell">
     <!-- ── SAFE shell: persistent sidebar (shared by every dashboard page) ── -->
@@ -252,7 +253,7 @@
             <div class="table-wrap">
               <table id="events-table" style="display:none">
                 <thead>
-                  <tr><th>Event #</th><th>Date / time</th><th>Peak m/s²</th><th>Level</th><th>Alarm duration</th></tr>
+                  <tr><th>Event #</th><th>Date</th><th>Time</th><th>Peak m/s²</th><th>Level</th><th>Alarm duration</th></tr>
                 </thead>
                 <tbody id="events-tbody" class="mono"></tbody>
               </table>
@@ -284,9 +285,9 @@
 
     <div class="toast" id="qa-toast" role="status" aria-live="polite"></div>
 
-    <script src="js/pages/index/overview-core.js?v=20261025a"></script>
-    <script src="js/pages/index/overview-refresh.js?v=20261025a"></script>
+    <script src="js/pages/index/overview-core.js?v=20261028a"></script>
+    <script src="js/pages/index/overview-refresh.js?v=20261028a"></script>
 
-    <script src="js/pages/index/overview-actions.js?v=20261025a"></script>
+    <script src="js/pages/index/overview-actions.js?v=20261028a"></script>
   </body>
 </html>

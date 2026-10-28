@@ -27,11 +27,11 @@
 .toast.show{opacity:1;transform:translateY(0);}
 </style>
     <script src="safe-guard.js?v=20261021b"></script>
-    <script src="js/shell/shell-core.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-profile.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-status.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-help-alerts.js?v=20261025a" defer></script>
-    <script src="js/shell/shell-init.js?v=20261025a" defer></script>
+    <script src="js/shell/shell-core.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-profile.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-status.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-help-alerts.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-init.js?v=20261028a" defer></script>
     <style>
 /* Enterprise Light page overrides */
 .hc-chip{background:#FFFFFF;border:1px solid #CBD5E1;color:#334155;}
@@ -186,7 +186,7 @@
             <button type="button" class="more-item danger" role="menuitem" data-more="clear">Clear list…<small>Deletes every response. No one is notified.</small></button>
           </div>
         </div>
-        <button type="button" class="btn btn-primary" id="inc-allclear" onclick="sendAllClear(this)">✓ Announce All-Clear</button>
+        <button type="button" class="btn btn-primary" id="inc-allclear" onclick="sendAllClear(this)" disabled aria-disabled="true" title="Available only during an active earthquake or drill incident">✓ Announce All-Clear</button>
       </div>
     </div>
     <p class="inc-note">Personal data is shown here for emergency response only (RA 10173).</p>
@@ -610,18 +610,18 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/lucide.min.js"></script>
-<script src="js/shared/page-auth.js?v=20261025a"></script>
+<script src="js/shared/page-auth.js?v=20261028a"></script>
 <script src="js/pages/manage/manage-common.js?v=20261026b"></script>
 <script src="js/pages/manage/manage-building.js?v=20261026b"></script>
 <script src="js/pages/manage/manage-floorplans.js?v=20261026b"></script>
 <script src="js/pages/manage/manage-occupants.js?v=20261026a"></script>
-<script src="js/pages/manage/manage-passcodes.js?v=20261025a"></script>
-<script src="js/pages/manage/manage-unaccounted.js?v=20261025a"></script>
-<script src="js/pages/manage/manage-headcount.js?v=20261025a"></script>
-<script src="js/pages/manage/manage-export.js?v=20261025a"></script>
+<script src="js/pages/manage/manage-passcodes.js?v=20261028a"></script>
+<script src="js/pages/manage/manage-unaccounted.js?v=20261028a"></script>
+<script src="js/pages/manage/manage-headcount.js?v=20261028a"></script>
+<script src="js/pages/manage/manage-export.js?v=20261028a"></script>
 <script src="js/pages/manage/manage-add-occupant.js?v=20261026a"></script>
-<script src="js/pages/manage/manage-tabs.js?v=20261025a"></script>
-<script src="js/pages/manage/manage-init.js?v=20261025a"></script>
+<script src="js/pages/manage/manage-tabs.js?v=20261028a"></script>
+<script src="js/pages/manage/manage-init.js?v=20261028a"></script>
 <script src="js/pages/manage/manage-role-guard.js?v=20261026b"></script>
 </body>
 </html>

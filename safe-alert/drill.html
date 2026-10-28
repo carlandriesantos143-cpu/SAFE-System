@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
 <title>SAFE Alert — Drill Mode</title>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico"/>
@@ -14,80 +14,141 @@
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
 <style>
-body{background:var(--amber);min-height:100vh;}
-.drill-wrap{display:flex;flex-direction:column;min-height:100vh;color:#fff;}
+/* ── Zero-scroll drill screen (same viewport lock as alert.html) ──
+   Never scrolls: 100dvh (100% fallback), compacts with screen height, actions in the bottom thumb zone. */
+html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavior:none;}
+.drill-wrap{
+  height:100%;height:100dvh;max-height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;gap:12px;box-sizing:border-box;
+  padding-top:max(16px, env(safe-area-inset-top));padding-bottom:max(16px, env(safe-area-inset-bottom));
+  padding-left:20px;padding-right:20px;color:#fff;
+}
+.dr-top{flex:none;text-align:center;}
+.dr-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.24);font-size:12px;font-weight:800;letter-spacing:.04em;}
+.dr-badge svg{width:14px;height:14px;stroke:#fff;}
+.dr-icon{width:56px;height:56px;border-radius:16px;margin:14px auto 10px;}
+.dr-icon svg{width:30px;height:30px;stroke:#fff;}
+.dr-title{font-family:var(--font-mono);font-size:clamp(24px, 7vw, 30px);font-weight:700;line-height:1.1;margin:0 0 6px;}
+.dr-sub{font-size:14px;font-weight:500;line-height:1.4;}
+.dr-hint{display:inline-block;margin-top:10px;padding:6px 16px;border-radius:999px;background:rgba(255,255,255,.22);font-size:13px;font-weight:700;}
+
+.dr-dch{flex:0 1 auto;min-height:0;margin:0;padding:12px;}
+.dr-dch .dch-label{font-size:13px;margin-bottom:10px;}
+.dr-dch .dch-step{padding:12px 6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;}
+.dr-dch .dch-step-icon{width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.9);margin:0 auto 8px;}
+.dr-dch .dch-step-icon img{width:40px;height:40px;object-fit:contain;}
+.dr-dch .dch-step-num{font-size:11px;letter-spacing:.04em;opacity:.95;}
+.dr-dch .dch-step-label{font-size:16px;font-weight:800;line-height:1.15;margin-top:2px;}
+.dch-cap{font-size:12.5px;font-weight:500;line-height:1.3;margin-top:4px;}
+
+.dr-actions{flex:none;margin-top:auto;display:flex;flex-direction:column;gap:12px;}
+.dr-actions .btn{min-height:58px;font-size:18px;font-weight:800;line-height:1.2;text-align:center;border-radius:14px;padding:8px 16px;}
+.dr-actions .btn+.btn{margin-top:0;}
+.dr-actions .btn svg{width:22px;height:22px;}
+.dr-actions .btn-white{color:var(--amber-dark);border-color:#fff;}
+.dr-actions .btn-white svg{stroke:var(--amber-dark);}
+.dr-map{background:rgba(0,0,0,.24);color:#fff;border:2px solid #fff;}
+.dr-map svg{stroke:#fff;}
+.dr-map:active{background:rgba(0,0,0,.36);}
+.dr-link{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;margin-top:-4px;}
+.dr-link svg{width:18px;height:18px;stroke:#fff;}
+
+@media (min-height:760px){
+  .drill-wrap{gap:16px;}
+  .dr-icon{width:64px;height:64px;margin:18px auto 12px;}
+  .dr-icon svg{width:34px;height:34px;}
+  .dr-sub{font-size:15px;}
+  .dr-dch{padding:16px;}
+  .dr-dch .dch-label{font-size:14px;margin-bottom:14px;}
+  .dr-dch .dch-steps{gap:10px;}
+  .dr-dch .dch-step{padding:16px 8px;}
+  .dr-dch .dch-step-icon{width:68px;height:68px;border-radius:16px;margin-bottom:10px;}
+  .dr-dch .dch-step-icon img{width:52px;height:52px;}
+  .dr-dch .dch-step-num{font-size:12px;}
+  .dr-dch .dch-step-label{font-size:18px;}
+  .dch-cap{font-size:14px;margin-top:6px;}
+  .dr-actions .btn{min-height:60px;}
+}
+@media (max-height:700px){
+  .drill-wrap{gap:10px;}
+  .dr-icon{width:48px;height:48px;margin:10px auto 8px;}
+  .dr-icon svg{width:26px;height:26px;}
+  .dr-title{font-size:clamp(22px, 6.6vw, 26px);}
+  .dr-sub{font-size:13.5px;}
+  .dr-hint{margin-top:8px;}
+  .dr-dch .dch-step{padding:10px 6px;}
+  .dr-dch .dch-step-icon{width:46px;height:46px;margin-bottom:6px;}
+  .dr-dch .dch-step-icon img{width:36px;height:36px;}
+  .dr-actions{gap:10px;}
+  .dr-actions .btn{min-height:56px;}
+}
+@media (max-height:600px){
+  .dr-icon{display:none;}
+  .dr-badge{margin-bottom:8px;}
+  .dch-cap{font-size:12px;}
+  .dr-dch .dch-step-num{display:none;}
+}
+@media (max-height:500px){
+  .dr-title br{display:none;}
+  .dr-sub{display:none;}
+  .dch-cap{display:none;}
+  .dr-dch .dch-step-icon{width:40px;height:40px;}
+  .dr-dch .dch-step-icon img{width:32px;height:32px;}
+  .dr-actions{display:grid;grid-template-columns:1fr 1fr;}
+  .dr-actions .dr-link{grid-column:1 / -1;margin-top:-6px;}
+}
+@media (max-height:420px){
+  .dr-hint{margin-top:4px;}
+  .dr-dch .dch-label{display:none;}
+  .dr-actions{grid-template-columns:1fr 1fr auto;}
+  .dr-actions .dr-link{grid-column:auto;margin:0;padding:0 8px;}
+}
 </style>
 </head>
 <body>
 
 <div class="drill-wrap">
-  <div style="text-align:center;padding:20px 20px 0;">
-    <div style="background:rgba(0,0,0,0.2);display:inline-flex;align-items:center;gap:6px;padding:6px 16px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.5px;">
-      <i data-lucide="info" style="width:13px;height:13px;stroke:#fff;"></i>
-      DRILL MODE — NOT A REAL EARTHQUAKE
-    </div>
+  <div class="dr-top">
+    <div class="dr-badge"><i data-lucide="info"></i>DRILL MODE · NOT A REAL EARTHQUAKE</div>
+    <div class="ic ic-white dr-icon"><i data-lucide="bell"></i></div>
+    <h1 class="dr-title">EARTHQUAKE <br>DRILL</h1>
+    <p class="dr-sub">Scheduled drill. Follow evacuation procedures.</p>
+    <div id="tap-hint"><span class="dr-hint">Tap anywhere to activate alarm</span></div>
   </div>
 
-  <div style="text-align:center;padding:24px 20px 16px;">
-    <div class="ic ic-xl ic-white" style="margin:0 auto 16px;">
-      <i data-lucide="bell" style="width:40px;height:40px;stroke:#fff;"></i>
-    </div>
-    <div style="font-family:var(--font-mono);font-size:30px;font-weight:700;line-height:1.1;margin-bottom:8px;">
-      EARTHQUAKE<br>DRILL
-    </div>
-    <div style="font-size:13px;opacity:.85;line-height:1.6;">
-      This is a scheduled drill.<br>Please follow evacuation procedures.
-    </div>
-  </div>
-
-  <div id="tap-hint" style="text-align:center;padding:8px 20px;">
-    <div style="background:rgba(255,255,255,0.2);border-radius:20px;padding:8px 20px;display:inline-block;font-size:12px;font-weight:600;">
-      Tap anywhere to activate alarm
-    </div>
-  </div>
-
-  <div class="dch-wrap" style="margin:0 16px;">
-    <div class="dch-label">
-      <i data-lucide="zap" style="stroke:#fff;width:13px;height:13px;"></i>Practice These Steps
-    </div>
+  <div class="dch-wrap dr-dch">
+    <div class="dch-label"><i data-lucide="zap"></i>Practice These Steps</div>
     <div class="dch-steps">
       <div class="dch-step active" id="dch-1">
-        <div class="dch-step-icon">
-          <img alt="Duck — drop to hands and knees" src="assets/images/duck.png" style="width:28px;height:28px;object-fit:contain;"/>
-        </div>
+        <div class="dch-step-icon"><img alt="" src="assets/images/duck.png"/></div>
         <div class="dch-step-num">Step 1</div>
         <div class="dch-step-label">DUCK</div>
-        <div style="font-size:9px;opacity:.7;margin-top:3px;line-height:1.4;">Drop to hands and knees</div>
+        <div class="dch-cap">Drop to hands &amp; knees</div>
       </div>
       <div class="dch-step dim" id="dch-2">
-        <div class="dch-step-icon">
-          <img alt="Cover — protect your head and neck" src="assets/images/cover.png" style="width:28px;height:28px;object-fit:contain;"/>
-        </div>
+        <div class="dch-step-icon"><img alt="" src="assets/images/cover.png"/></div>
         <div class="dch-step-num">Step 2</div>
         <div class="dch-step-label">COVER</div>
-        <div style="font-size:9px;opacity:.7;margin-top:3px;line-height:1.4;">Protect head and neck</div>
+        <div class="dch-cap">Cover head &amp; neck under a desk</div>
       </div>
       <div class="dch-step dim" id="dch-3">
-        <div class="dch-step-icon">
-          <img alt="Hold on — stay put until shaking stops" src="assets/images/hold.png" style="width:28px;height:28px;object-fit:contain;"/>
-        </div>
+        <div class="dch-step-icon"><img alt="" src="assets/images/hold.png"/></div>
         <div class="dch-step-num">Step 3</div>
         <div class="dch-step-label">HOLD ON</div>
-        <div style="font-size:9px;opacity:.7;margin-top:3px;line-height:1.4;">Stay until shaking stops</div>
+        <div class="dch-cap">Hold on until shaking stops</div>
       </div>
     </div>
   </div>
 
-  <div style="flex:1;"></div>
-
-  <div style="padding:16px;display:flex;flex-direction:column;gap:8px;">
-    <button class="btn btn-white" style="color:var(--amber);" onclick="handleIAmSafe()">
-      <i data-lucide="user-check" style="stroke:var(--amber);"></i>I Am Safe (Drill)
+  <!-- Actions (thumb zone). drill.js finds "I Am Safe" by .btn-white -->
+  <div class="dr-actions">
+    <button class="btn btn-white" id="btn-drill-safe" onclick="handleIAmSafe()">
+      <i data-lucide="user-check"></i>I Am Safe (Drill)
     </button>
-    <button class="btn btn-ghost" onclick="Nav.go('exit')">
+    <button class="btn dr-map" onclick="Nav.go('exit')">
       <i data-lucide="map"></i>View Exit Map
     </button>
-    <button class="btn btn-ghost" onclick="Nav.go('emergency')" style="font-size:13px;padding:12px;">
+    <button class="dr-link" type="button" onclick="Nav.go('emergency')">
       <i data-lucide="phone-call"></i>Emergency Contacts
     </button>
   </div>

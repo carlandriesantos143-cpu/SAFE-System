@@ -14,44 +14,55 @@
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
 <style>
-body{background:var(--green);min-height:100vh;}
-.clear-wrap{display:flex;flex-direction:column;min-height:100vh;color:#fff;}
+/* Calm confirmation screen: message centred, actions in the bottom thumb zone (58px / 18px bold) */
+body{background:var(--green);min-height:100vh;min-height:100dvh;}
+.clear-wrap{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;color:#fff;box-sizing:border-box;
+  padding:max(24px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));}
+.cl-hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px 0 24px;}
+.cl-icon{width:88px;height:88px;border-radius:24px;margin:0 auto 20px;}
+.cl-icon svg{width:44px;height:44px;stroke:#fff;}
+.cl-title{font-family:var(--font-mono);font-size:32px;font-weight:700;margin-bottom:8px;}
+.cl-sub{font-size:15px;font-weight:500;line-height:1.6;margin-bottom:24px;}
+.cl-summary{background:rgba(0,0,0,.16);border-radius:16px;padding:8px 16px;width:100%;max-width:360px;text-align:left;}
+.cl-row{display:flex;justify-content:space-between;gap:16px;font-size:14px;padding:8px 0;}
+.cl-row+.cl-row{border-top:1px solid rgba(255,255,255,.22);}
+.cl-row span:first-child{opacity:.9;}
+.cl-row span:last-child{font-weight:700;}
+.cl-actions{flex:none;width:100%;max-width:420px;margin:0 auto;display:flex;flex-direction:column;gap:12px;}
+.cl-actions .btn{min-height:58px;font-size:18px;font-weight:800;border-radius:14px;}
+.cl-actions .btn+.btn{margin-top:0;}
+.cl-actions .btn svg{width:22px;height:22px;}
+.cl-actions .btn-white{color:var(--green-dark);border-color:#fff;}
+.cl-actions .btn-white svg{stroke:var(--green-dark);}
+.cl-actions .cl-ghost{background:rgba(0,0,0,.18);color:#fff;border:2px solid #fff;}
+.cl-actions .cl-ghost svg{stroke:#fff;}
+@media (max-height:640px){ .cl-icon{width:64px;height:64px;margin-bottom:12px;} .cl-icon svg{width:32px;height:32px;} .cl-sub{margin-bottom:16px;} }
 </style>
 </head>
 <body>
 
 <div class="clear-wrap">
   <!-- Hero -->
-  <div style="text-align:center;padding:60px 20px 28px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-    <div class="ic ic-xl ic-white" style="margin:0 auto 20px;width:88px;height:88px;border-radius:24px;">
-      <i data-lucide="check-circle" style="width:44px;height:44px;stroke:#fff;"></i>
-    </div>
-    <div style="font-family:var(--font-mono);font-size:32px;font-weight:700;margin-bottom:8px;">ALL CLEAR</div>
-    <div style="font-size:13px;opacity:.85;line-height:1.7;margin-bottom:28px;">
-      The building has been declared safe.<br>You may return to your area.
-    </div>
+  <div class="cl-hero">
+    <div class="ic ic-white cl-icon"><i data-lucide="check-circle"></i></div>
+    <h1 class="cl-title">ALL CLEAR</h1>
+    <p class="cl-sub">The building has been declared safe.<br>You may return to your area.</p>
 
     <!-- Clearance summary (no sensor data) -->
-    <div style="background:rgba(255,255,255,0.15);border-radius:16px;padding:16px;width:100%;max-width:320px;margin-bottom:24px;text-align:left;">
-      <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.2);">
-        <span style="opacity:.75;">Cleared by</span>
-        <span style="font-weight:600;">Building Admin</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;font-size:13px;padding:7px 0;">
-        <span style="opacity:.75;">Time</span>
-        <span style="font-weight:600;" id="clear-time">—</span>
-      </div>
+    <div class="cl-summary">
+      <div class="cl-row"><span>Cleared by</span><span>Building Admin</span></div>
+      <div class="cl-row"><span>Time</span><span id="clear-time">—</span></div>
     </div>
+  </div>
 
-    <!-- Actions -->
-    <div style="width:100%;max-width:320px;display:flex;flex-direction:column;gap:8px;">
-      <button class="btn btn-white" style="color:var(--green);" onclick="dismiss()">
-        <i data-lucide="x" style="stroke:var(--green);"></i>Dismiss
-      </button>
-      <button class="btn btn-ghost" onclick="Nav.go('iamsafe')">
-        <i data-lucide="user-check"></i>Check Headcount
-      </button>
-    </div>
+  <!-- Actions (thumb zone) -->
+  <div class="cl-actions">
+    <button class="btn btn-white" onclick="dismiss()">
+      <i data-lucide="x"></i>Dismiss
+    </button>
+    <button class="btn cl-ghost" onclick="Nav.go('iamsafe')">
+      <i data-lucide="user-check"></i>Check Headcount
+    </button>
   </div>
 
 </div>

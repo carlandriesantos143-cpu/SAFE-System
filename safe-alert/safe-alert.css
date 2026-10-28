@@ -588,3 +588,35 @@ body.auth-mode > .content{padding:0;width:100%;}
 .em-mute svg{width:16px;height:16px;stroke:#fff;}
 .em-mute:active{background:rgba(255,255,255,.28);}
 @media (prefers-reduced-motion:reduce){.em-strip.is-live,.em-strip.is-live .em-ic svg{animation:none;}}
+
+/* ══ v35: touch ergonomics + persistent header ══════════════════════════════
+   1. Sticky header on the scrollable informative views (Home / Exit Map / Check-in / Contacts / Register).
+      body grows with its content (min-height instead of a fixed 100%) so the sticky header is not released
+      after the first screen. With the emergency strip shown, the header docks under it
+      (--em-strip-h is set by js/core/siren.js from the strip's real height).
+   2. Check-in actions: 60px full-width blocks with 18px bold labels, placed in the lower thumb zone.
+   Emergency screens (alert / drill) carry their own zero-scroll layout in their page styles. */
+body{height:auto;min-height:100%;}
+.page-header.navy{position:sticky;top:0;z-index:40;}
+body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
+
+/* Check-in buttons (iamsafe.html) */
+.checkin-card .btn{min-height:60px;padding:0 20px;font-size:18px;font-weight:800;border-radius:14px;}
+.checkin-card .btn svg{width:22px;height:22px;}
+.checkin-card .btn+.btn{margin-top:12px;}
+/* I Am Safe: solid emerald · I Need Help: solid crimson (white text ≥ 6:1 on both) */
+.checkin-card .btn-green{background:#059669;border-color:#059669;color:#fff;}
+.checkin-card .btn-green:active{background:#047857;border-color:#047857;}
+.checkin-card .btn-help{background:#B91C1C;border-color:#B91C1C;color:#fff;}
+.checkin-card .btn-help:active{background:#991B1B;border-color:#991B1B;}
+.checkin-card .btn-help.is-sent,.checkin-card .btn-help.is-sent:disabled{background:#7F1D1D;border-color:#FCA5A5;color:#fff;opacity:1;}
+:root[data-theme="dark"] .checkin-card .btn-green{background:#059669;border-color:#059669;}
+:root[data-theme="dark"] .checkin-card .btn-help{background:#B91C1C;border-color:#B91C1C;}
+/* Confirmed Safe keeps its calm, legible confirmed look */
+.checkin-card .btn.is-confirmed,.checkin-card .btn.is-confirmed:disabled{background:var(--green-light);border-color:var(--green);color:var(--green-dark);}
+/* Thumb zone: the check-in card fills the first screen and its buttons sit at its bottom, just above the nav */
+.checkin-card{display:flex;flex-direction:column;
+  min-height:clamp(360px, calc(100vh - var(--nav-h) - 150px - var(--em-strip-h,0px)), 620px);
+  min-height:clamp(360px, calc(100svh - var(--nav-h) - 150px - var(--em-strip-h,0px) - env(safe-area-inset-bottom,0px)), 620px);}
+.checkin-card #confirm-sub{margin-bottom:24px;}
+.checkin-card #btn-safe{margin-top:auto;}

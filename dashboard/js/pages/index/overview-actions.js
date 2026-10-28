@@ -12,6 +12,10 @@
       (function(){
         const $ = id => document.getElementById(id);
         const S = { online:false, reachable:true, mode:'', responses:0, busy:false };
+        // All-Clear gate: incident window from js/shell/shell-status.js (GET /api/pwa/status → incident).
+        // Shared with Manage → Incident so both buttons always agree.
+        const allClearOk = () => typeof window.safeAllClearAllowed === 'function' && window.safeAllClearAllowed();
+        document.addEventListener('safe:incident', () => applyButtons());
 
         /* ── Toast ── */
         let toastT = null;
@@ -104,7 +108,10 @@
             const d = await a.run();
             if(d && d.success) toast(a.ok); else toast('Failed: ' + ((d && d.message) || 'no response'), false);
           } catch(e){ toast('Could not send command: ' + e.message, false); }
-          finally { S.busy = false; applyButtons(); refresh(); refreshHeadcount(); }
+          finally {
+            S.busy = false; applyButtons(); refresh(); refreshHeadcount();
+            if(kind === 'allclear' && typeof window.safeIncidentRefresh === 'function') window.safeIncidentRefresh();
+          }
         });
 
         /**
@@ -122,7 +129,11 @@
         function applyButtons(){
           const on = S.online, m = S.mode;
           setDis('qa-drill',     !on || m==='DRILL' || m==='EARTHQUAKE' || m==='CALIBRATING');
-          setDis('qa-allclear',  !S.reachable || !(m==='DRILL' || m==='EARTHQUAKE' || S.responses > 0));
+          // Enabled ONLY while an EARTHQUAKE / DRILL incident is open (live, or after the shaking until All Clear).
+          // Normal MONITORING with leftover responses, or an unreachable server, keeps it disabled.
+          const ac = $('qa-allclear');
+          setDis('qa-allclear',  !S.reachable || !allClearOk());
+          if(ac) ac.title = ac.disabled && !S.busy ? 'Available only during an active earthquake or drill incident' : '';
           setDis('qa-calibrate', !on || m==='DRILL' || m==='EARTHQUAKE' || m==='CALIBRATING');
           setDis('qa-restart',   !on || m==='EARTHQUAKE');
         }

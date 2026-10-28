@@ -15,6 +15,27 @@
       const levelBadge = p => { try { return window.safeLevelBadge(p); } catch (e) { return '<span class="intensity shk-minor">Minor Shake</span>'; } };
       const intv = p => window.safeLevel(p);
       const absPeak = e => Math.max(Math.abs(+e.peak_x || 0), Math.abs(+e.peak_y || 0), Math.abs(+e.peak_z || 0));
+      /**
+       * Splits the stored local timestamp ("YYYY-MM-DD HH:MM:SS" or ISO "YYYY-MM-DDTHH:MM:SS…") into its two columns.
+       * @param {*} ts
+       * @returns {[string, string]} [date "YYYY-MM-DD", time 24-h "HH:MM:SS"]; "—" for a missing part.
+       */
+      const splitTs = ts => {
+        const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)/.exec(String(ts || ""));
+        if (!m) return [String(ts || "—"), "—"];
+        return [m[1], m[2].length === 5 ? m[2] + ":00" : m[2]];
+      };
+      const escH = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+      /** Event number shown in the table (#id, falling back to the node's event_num). @param {object} e @returns {number} */
+      const evNo = e => parseInt(e.id || e.event_num, 10);
+
+      // Event # filter: digits only (type="number" still lets e, E, +, - and . through on most browsers)
+      const searchEl = document.getElementById("search-input");
+      searchEl.addEventListener("keydown", ev => { if (["e", "E", "+", "-", ".", ","].includes(ev.key)) ev.preventDefault(); });
+      searchEl.addEventListener("paste", ev => {
+        const t = (ev.clipboardData || window.clipboardData)?.getData("text") || "";
+        if (/\D/.test(t.trim())) { ev.preventDefault(); searchEl.value = t.replace(/\D/g, ""); applyFilter(); }
+      });
       document.getElementById("level-note").textContent = window.SAFE_LEVEL_NOTE ||
         "Shake level is sensor-relative: Minor < 0.90 · Moderate 0.90–2.50 · Strong 2.51–4.50 · Severe ≥ 4.51 m/s². Not a PHIVOLCS Intensity (PEIS) or magnitude.";
 
@@ -46,9 +67,11 @@
         document.getElementById("events-tbody").innerHTML = slice
           .map((e) => {
             const peak = absPeak(e);
+            const [d, t] = splitTs(e.timestamp);
             return `<tr>
-            <td>#${e.id || e.event_num}</td>
-            <td>${e.timestamp}</td>
+            <td>#${escH(e.id || e.event_num)}</td>
+            <td class="ev-date">${escH(d)}</td>
+            <td class="ev-time">${escH(t)}</td>
             <td>${(+peak || 0).toFixed(2)}</td>
             <td class="px sa-col">${Math.abs(e.peak_x || 0).toFixed(2)}</td>
             <td class="py sa-col">${Math.abs(e.peak_y || 0).toFixed(2)}</td>
@@ -80,17 +103,14 @@
       let lastFilterKey = "";
       /** Applies the search and date filters (page 1 only when the filter changed). */
       function applyFilter() {
-        const q = document.getElementById("search-input").value.toLowerCase();
+        // Event # only: a whole positive number matched exactly against the number shown in the table.
+        const raw = String(document.getElementById("search-input").value || "").trim();
+        const q = /^\d+$/.test(raw) ? parseInt(raw, 10) : null;
         const from = document.getElementById("date-from").value;
         const to = document.getElementById("date-to").value;
         const filtered = allEvents.filter((e) => {
           const ts = e.timestamp || "";
-          if (
-            q &&
-            !ts.toLowerCase().includes(q) &&
-            !(e.id + "").includes(q)
-          )
-            return false;
+          if (q !== null && evNo(e) !== q) return false;
           if (from && ts < from) return false;
           if (to && ts > to + " 99") return false;
           return true;

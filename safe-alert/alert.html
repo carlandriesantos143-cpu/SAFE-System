@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
 <title>SAFE Alert — Earthquake: Take Cover</title>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico"/>
@@ -14,35 +14,118 @@
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
 <style>
-html,body{background:#DC2626;}
-body{min-height:100vh;}   /* fixed in both themes: white text 4.8:1 */
-.alert-wrap{display:flex;flex-direction:column;min-height:100vh;color:#fff;}
+/* ── Zero-scroll emergency screen ──
+   One viewport, never a scrollbar: the wrap is locked to the dynamic viewport (100dvh, with 100% as the
+   fallback for browsers without dvh), content compacts with screen height, and the actions sit at the bottom
+   (thumb zone). Colours are fixed in both themes: white on #DC2626 / #991B1B / #7F1D1D. */
+html,body{background:#DC2626;height:100%;overflow:hidden;overscroll-behavior:none;}
+.alert-wrap{
+  height:100%;height:100dvh;max-height:100vh;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;gap:12px;box-sizing:border-box;
+  padding-top:max(16px, env(safe-area-inset-top));padding-bottom:max(16px, env(safe-area-inset-bottom));
+  padding-left:20px;padding-right:20px;color:#fff;
+}
 @keyframes alertpulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
 .pulse-icon{animation:alertpulse 1s infinite;}
 @keyframes shakebg{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
 .shake{animation:shakebg .4s infinite;}
-/* Safety Guide (alert.html?guide=1): content flows from the top with a 16px rhythm — no dead middle gap */
-body.guide-mode .alert-wrap{justify-content:flex-start;gap:16px;padding-bottom:24px;}
-body.guide-mode .alarm-spacer{display:none;}
-body.guide-mode .alert-actions{padding:0 16px;gap:12px;}
-/* Buttons use the Quick Action card tokens (surface, 1px border, ink text) instead of translucent ghosts */
-body.guide-mode .alert-actions .btn-ghost{background:var(--surface);color:var(--text-hi);border:1px solid var(--border-hi);font-size:16px;padding:0 16px;}
-body.guide-mode .alert-actions .btn-ghost svg{stroke:var(--text-hi);}
-body.guide-mode .alert-actions .btn-ghost:active{background:var(--surface-2);}
-/* Emergency overlay: human-actionable only (no readings, alarm numbers or sensor IDs) */
-.eq-banner{background:#991B1B;text-align:center;padding:24px 16px 16px;border-bottom:1px solid rgba(255,255,255,.18);}
-.eq-title{font-family:var(--font-display);font-size:28px;font-weight:800;line-height:1.15;letter-spacing:.01em;margin:0 0 8px;}
-.eq-loc{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;opacity:.95;}
+
+/* Banner bleeds to the screen edges (cancels the wrap padding) */
+.eq-banner{flex:none;background:#991B1B;text-align:center;border-bottom:1px solid rgba(255,255,255,.18);
+  margin:calc(-1 * max(16px, env(safe-area-inset-top))) -20px 0;
+  padding:calc(max(16px, env(safe-area-inset-top)) + 8px) 20px 16px;}
+.eq-icon{width:56px;height:56px;border-radius:16px;margin:0 auto 12px;}
+.eq-icon svg{width:30px;height:30px;stroke:#fff;}
+.eq-title{font-family:var(--font-display);font-size:clamp(22px, 6.6vw, 30px);font-weight:800;line-height:1.12;letter-spacing:.01em;margin:0 0 8px;}
+.eq-loc{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;}
 .eq-loc svg{width:16px;height:16px;stroke:#fff;}
-.eq-directive{font-size:18px;font-weight:800;letter-spacing:.02em;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
-.eq-directive svg{width:18px;height:18px;stroke:#fff;}
-.eq-list{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:8px;counter-reset:eq;}
-.eq-list li{display:flex;gap:8px;align-items:flex-start;font-size:15px;font-weight:500;line-height:1.45;}
-.eq-list li::before{counter-increment:eq;content:counter(eq);flex:none;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:12px;font-weight:700;margin-top:1px;}
-.eq-list li.warn::before{content:'!';background:#fff;color:#991B1B;}
-.eq-link{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;background:none;border:0;}
-.eq-link svg{width:16px;height:16px;stroke:#fff;}
+
+/* Duck, Cover, Hold: three prominent cards carry the full instruction */
+.eq-dch{flex:0 1 auto;min-height:0;margin:0;padding:12px;}
+.eq-directive{font-size:16px;font-weight:800;letter-spacing:.02em;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.eq-directive svg{width:18px;height:18px;stroke:#fff;flex:none;}
+.eq-dch .dch-step{padding:12px 6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;}
+.eq-dch .dch-step-icon{width:52px;height:52px;border-radius:12px;background:rgba(255,255,255,.9);margin:0 auto 8px;}
+.eq-dch .dch-step-icon img{width:40px;height:40px;object-fit:contain;}
+.eq-dch .dch-step-num{font-size:11px;letter-spacing:.04em;opacity:.95;}
+.eq-dch .dch-step-label{font-size:16px;font-weight:800;line-height:1.15;margin-top:2px;}
+.dch-cap{font-size:12.5px;font-weight:500;line-height:1.3;margin-top:4px;}
+.eq-warn{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px;font-weight:600;line-height:1.35;}
+.eq-warn::before{content:'!';flex:none;width:20px;height:20px;border-radius:50%;background:#fff;color:#991B1B;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px;}
+
+/* Actions: bottom of the screen (primary thumb zone), 58px targets, 18px bold labels */
+.alert-actions{flex:none;margin-top:auto;display:flex;flex-direction:column;gap:12px;}
+.alert-actions .btn{min-height:58px;font-size:18px;font-weight:800;line-height:1.2;text-align:center;border-radius:14px;padding:8px 16px;}
+.alert-actions .btn+.btn{margin-top:0;}
+.alert-actions .btn svg{width:22px;height:22px;}
+.btn-exit{background:#fff;color:#991B1B;border-color:#fff;}
+.btn-exit svg{stroke:#991B1B;}
+.btn-status{background:#7F1D1D;color:#fff;border:2px solid #fff;}
+.btn-status svg{stroke:#fff;}
+.btn-status:active{background:#450A0A;}
+.eq-link{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;margin-top:-4px;}
+.eq-link svg{width:18px;height:18px;stroke:#fff;}
+
+/* Taller phones (390x844 and up): spend the extra height on bigger DCH cards instead of a dead gap */
+@media (min-height:760px){
+  .alert-wrap{gap:16px;}
+  .eq-icon{width:64px;height:64px;margin-bottom:14px;}
+  .eq-icon svg{width:34px;height:34px;}
+  .eq-dch{padding:16px;}
+  .eq-directive{font-size:18px;margin-bottom:14px;}
+  .eq-dch .dch-steps{gap:10px;}
+  .eq-dch .dch-step{padding:16px 8px;}
+  .eq-dch .dch-step-icon{width:68px;height:68px;border-radius:16px;margin-bottom:10px;}
+  .eq-dch .dch-step-icon img{width:52px;height:52px;}
+  .eq-dch .dch-step-num{font-size:12px;}
+  .eq-dch .dch-step-label{font-size:18px;}
+  .dch-cap{font-size:14px;margin-top:6px;}
+  .eq-warn{font-size:15px;margin-top:16px;}
+  .alert-actions .btn{min-height:60px;}
+}
+/* Shorter phones (iPhone SE 375x667 class and below): compact the top, keep the targets */
+@media (max-height:700px){
+  .alert-wrap{gap:10px;}
+  .eq-banner{padding-bottom:12px;}
+  .eq-icon{width:48px;height:48px;margin-bottom:8px;}
+  .eq-icon svg{width:26px;height:26px;}
+  .eq-title{font-size:clamp(21px, 6.2vw, 26px);margin-bottom:6px;}
+  .eq-directive{margin-bottom:10px;}
+  .eq-dch .dch-step{padding:10px 6px;}
+  .eq-dch .dch-step-icon{width:46px;height:46px;margin-bottom:6px;}
+  .eq-dch .dch-step-icon img{width:36px;height:36px;}
+  .eq-warn{margin-top:10px;font-size:13.5px;}
+  .alert-actions{gap:10px;}
+  .alert-actions .btn{min-height:56px;}
+}
+@media (max-height:600px){
+  .eq-icon{display:none;}
+  .dch-cap{font-size:12px;}
+  .eq-dch .dch-step-num{display:none;}
+}
+/* Landscape / very short: one-line title, no captions, actions side by side */
+@media (max-height:500px){
+  .eq-title br{display:none;}
+  .eq-banner{padding-top:calc(max(16px, env(safe-area-inset-top)) + 4px);padding-bottom:10px;}
+  .dch-cap{display:none;}
+  .eq-dch .dch-step-icon{width:40px;height:40px;}
+  .eq-dch .dch-step-icon img{width:32px;height:32px;}
+  .alert-actions{display:grid;grid-template-columns:1fr 1fr;}
+  .alert-actions .eq-link{grid-column:1 / -1;margin-top:-6px;}
+}
+@media (max-height:420px){
+  .eq-warn{display:none;}
+  .alert-actions{grid-template-columns:1fr 1fr auto;}
+  .alert-actions .eq-link{grid-column:auto;margin:0;padding:0 8px;}
+}
+
+/* Safety Guide (alert.html?guide=1): calm navy, content flows from the top */
+body.guide-mode .alert-wrap{justify-content:flex-start;gap:16px;}
 body.guide-mode .eq-banner{background:transparent;border-bottom:0;}
+body.guide-mode .alert-actions{gap:12px;}
+body.guide-mode .alert-actions .btn-exit,body.guide-mode .alert-actions .btn-ghost{background:var(--surface);color:var(--text-hi);border:1px solid var(--border-hi);}
+body.guide-mode .alert-actions .btn-exit svg{stroke:var(--text-hi);}
+body.guide-mode .eq-dch .dch-step-icon{background:rgba(255,255,255,.9);}
 </style>
 </head>
 <body>
@@ -50,59 +133,45 @@ body.guide-mode .eq-banner{background:transparent;border-bottom:0;}
 <div class="alert-wrap">
   <!-- Red banner -->
   <div class="eq-banner" role="alert">
-    <div class="ic ic-xl ic-white pulse-icon" style="margin:0 auto 16px;">
-      <i data-lucide="alert-triangle" style="width:40px;height:40px;stroke:#fff;"></i>
+    <div class="ic ic-white eq-icon pulse-icon">
+      <i data-lucide="alert-triangle"></i>
     </div>
-    <h1 class="eq-title shake" id="hero-title">EARTHQUAKE DETECTED!<br>TAKE COVER</h1>
+    <h1 class="eq-title shake" id="hero-title">EARTHQUAKE DETECTED! <br>TAKE COVER</h1>
     <div class="eq-loc" id="hero-sub"><i data-lucide="map-pin"></i><span data-bind="building-name">Saint Benedict Hall</span></div>
   </div>
 
   <!-- Duck Cover Hold -->
-  <div class="dch-wrap" style="margin:16px 16px 0;">
+  <div class="dch-wrap eq-dch">
     <div class="eq-directive"><i data-lucide="shield-alert"></i>DUCK, COVER, AND HOLD ON</div>
     <div class="dch-steps">
       <div class="dch-step active" id="dch-1">
-        <div class="dch-step-icon">
-          <img alt="Duck — drop to hands and knees" src="assets/images/duck.png" style="width:28px;height:28px;object-fit:contain;"/>
-        </div>
+        <div class="dch-step-icon"><img alt="" src="assets/images/duck.png"/></div>
         <div class="dch-step-num">Step 1</div>
         <div class="dch-step-label">DUCK</div>
-        <div style="font-size:9px;opacity:.7;margin-top:3px;line-height:1.4;">Drop to hands and knees</div>
+        <div class="dch-cap">Drop to hands &amp; knees</div>
       </div>
       <div class="dch-step dim" id="dch-2">
-        <div class="dch-step-icon">
-          <img alt="Cover — protect your head and neck" src="assets/images/cover.png" style="width:28px;height:28px;object-fit:contain;"/>
-        </div>
+        <div class="dch-step-icon"><img alt="" src="assets/images/cover.png"/></div>
         <div class="dch-step-num">Step 2</div>
         <div class="dch-step-label">COVER</div>
-        <div style="font-size:9px;opacity:.7;margin-top:3px;line-height:1.4;">Protect head and neck</div>
+        <div class="dch-cap">Cover head &amp; neck under a desk</div>
       </div>
       <div class="dch-step dim" id="dch-3">
-        <div class="dch-step-icon">
-          <img alt="Hold on — stay put until shaking stops" src="assets/images/hold.png" style="width:28px;height:28px;object-fit:contain;"/>
-        </div>
+        <div class="dch-step-icon"><img alt="" src="assets/images/hold.png"/></div>
         <div class="dch-step-num">Step 3</div>
         <div class="dch-step-label">HOLD ON</div>
-        <div style="font-size:9px;opacity:.7;margin-top:3px;line-height:1.4;">Stay until shaking stops</div>
+        <div class="dch-cap">Hold on until shaking stops</div>
       </div>
     </div>
-    <ol class="eq-list">
-      <li>Drop to your hands and knees.</li>
-      <li>Cover your head and neck under a sturdy table or desk.</li>
-      <li>Hold on until the shaking stops.</li>
-      <li class="warn">Stay away from glass windows, heavy shelves, and light fixtures.</li>
-    </ol>
+    <p class="eq-warn">Stay away from windows, heavy shelves, and light fixtures.</p>
   </div>
 
-  <!-- Spacer (real alarm only: keeps actions in thumb reach; removed in guide mode) -->
-  <div class="alarm-spacer" style="flex:1;"></div>
-
-  <!-- Actions -->
-  <div class="alert-actions" style="padding:16px;display:flex;flex-direction:column;gap:8px;">
-    <button class="btn btn-white" id="btn-exit" style="color:#991B1B;" onclick="leaveTo('exit')">
-      <i data-lucide="map" style="stroke:#991B1B;"></i>View Exit Map / Evacuation Routes
+  <!-- Actions (thumb zone) -->
+  <div class="alert-actions">
+    <button class="btn btn-exit" id="btn-exit" onclick="leaveTo('exit')">
+      <i data-lucide="map"></i>View Exit Map / Evacuation Routes
     </button>
-    <button class="btn btn-ghost" id="btn-status" onclick="leaveTo('iamsafe')">
+    <button class="btn btn-status" id="btn-status" onclick="leaveTo('iamsafe')">
       <i data-lucide="user-check"></i>Report Safety Status
     </button>
     <button class="eq-link" type="button" onclick="leaveTo('emergency')">
