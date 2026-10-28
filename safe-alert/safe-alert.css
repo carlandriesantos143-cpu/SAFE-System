@@ -631,7 +631,7 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 .em-screen{
   --em-h:var(--app-h, 100dvh);
   --em-pad-top:max(16px, env(safe-area-inset-top, 0px), var(--sys-top, 0px));
-  --em-pad-bottom:max(16px, env(safe-area-inset-bottom, 0px), var(--sys-bottom, 0px));
+  --em-pad-bottom:max(14px, env(safe-area-inset-bottom, 0px), var(--sys-bottom, 0px));
   height:100vh;height:100dvh;height:var(--em-h);max-height:100vh;overflow:hidden;
   display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;
   gap:clamp(8px, calc(var(--em-h) * .014), 14px);
@@ -639,29 +639,29 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 }
 .em-screen > *{min-width:0;}
 .em-head{flex:0 0 auto;}
-.em-hero-icon{width:clamp(36px, calc(var(--em-h) * .058), 48px);height:clamp(36px, calc(var(--em-h) * .058), 48px);
-  border-radius:14px;margin:0 auto 4px;}
-.em-hero-icon svg{width:56%;height:56%;stroke:#fff;}
-.em-title{margin:4px 0;line-height:1.1;}
+.em-hero-icon{width:46px;height:46px;border-radius:14px;margin:0 auto 2px;}
+.em-hero-icon svg{width:24px;height:24px;stroke:#fff;}
+.em-title{margin:4px 0 2px 0;line-height:1.1;font-size:clamp(1.25rem, 4.5vw, 1.5rem);}
 
-/* Middle: the only region allowed to shrink. The card is centred with auto margins (never clipped at the top). */
-.fit-mid{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;}
-.fit-mid > .dch-wrap{flex:none;margin:auto 0;padding:12px;}
+/* Middle (DCH container): the only region allowed to shrink. The card is centred with auto margins (never clipped at the top). */
+.fit-mid,.dch-container{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;}
+.fit-mid > .dch-wrap{flex:none;margin:auto 0;padding:10px 12px;}
 .em-screen .dch-steps{gap:8px;}
 .em-screen .dch-step{padding:8px 6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;}
-.em-screen .dch-step-icon{width:clamp(36px, calc(var(--em-h) * .068), 68px);height:clamp(36px, calc(var(--em-h) * .068), 68px);
+.em-screen .dch-step-icon{width:42px;height:42px;
   border-radius:12px;background:rgba(255,255,255,.9);margin:0 auto 6px;}
 .em-screen .dch-step-icon img{width:78%;height:78%;object-fit:contain;}
 .em-screen .dch-step-num{font-size:11px;letter-spacing:.04em;opacity:.95;}
-.em-screen .dch-step-label{font-size:clamp(14px, calc(var(--em-h) * .021), 18px);font-weight:800;line-height:1.15;margin-top:2px;}
-.em-screen .dch-cap{font-size:clamp(12.5px, calc(var(--em-h) * .0152), 14px);font-weight:500;line-height:1.28;margin-top:3px;}
-.em-screen .dch-step{padding:clamp(6px, calc(var(--em-h) * .011), 12px) 6px;}
+.em-screen .dch-step-label{font-size:15px;font-weight:800;line-height:1.15;margin-top:2px;}
+.em-screen .dch-cap{font-size:12px;font-weight:500;line-height:1.2;margin-top:3px;}
 
 /* Triage panel: white sheet in the thumb zone, bleeds to the edges, never shrinks. Emerald / crimson keep full
    contrast on the red and amber backgrounds. Contrast: white on #DC2626 = 4.8:1; on #059669 = 3.8:1. */
-.triage-sheet{flex-shrink:0 !important;flex-grow:0;margin-top:auto;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;
-  align-self:stretch;width:auto;margin-left:-20px;margin-right:-20px;margin-bottom:calc(-1 * var(--em-pad-bottom, 16px));
-  padding:12px 20px var(--em-pad-bottom, 16px);padding-bottom:var(--em-pad-bottom, max(16px, env(safe-area-inset-bottom))) !important;
+/* Full-bleed: "width:100%" of the padded screen would leave a 40px gap on the right with the bleed margins,
+   so the panel stretches edge to edge instead (same visual result, nothing cut off). */
+.triage-sheet,.triage-panel,[data-triage-container]{flex-shrink:0 !important;flex-grow:0;margin-top:auto !important;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;
+  align-self:stretch;width:auto;margin-left:-20px;margin-right:-20px;margin-bottom:calc(-1 * var(--em-pad-bottom, 14px));
+  padding:12px 16px var(--em-pad-bottom, 14px) 16px !important;
   background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);color:#0F172A;}
 .triage-sheet .btn{min-height:50px;font-size:18px;font-weight:800;line-height:1.2;text-align:center;border-radius:14px;padding:6px 16px;}
 .triage-sheet .btn+.btn{margin-top:0;}

@@ -19,6 +19,8 @@ if (GUIDE) {
   // Nothing to report outside an alarm: the check-in buttons are hidden by CSS (body.guide-mode), Exit Map stays.
   const pi = document.querySelector('.pulse-icon'); if (pi) pi.classList.remove('pulse-icon');
   try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#1A1D3B'; } catch (e) {}
+  // The guide text above is longer than the alarm text: re-check that the Exit Map panel is fully on screen.
+  if (window.ScreenFit) ScreenFit.refit();
 }
 // Already responded for THIS incident? Then don't restart the siren when the page reopens.
 /**

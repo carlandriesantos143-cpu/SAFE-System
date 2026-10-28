@@ -25,19 +25,23 @@ html,body{background:#DC2626;height:100%;overflow:hidden;overscroll-behavior:non
 
 /* Banner bleeds to the screen edges (cancels the screen padding) */
 .eq-banner{position:relative;background:#991B1B;text-align:center;border-bottom:1px solid rgba(255,255,255,.18);
-  margin:calc(-1 * var(--em-pad-top)) -20px 0;padding:calc(var(--em-pad-top) + 6px) 20px 12px;}
-.eq-title{font-family:var(--font-display);font-size:clamp(20px, min(6.4vw, calc(var(--em-h) * .036)), 28px);font-weight:800;letter-spacing:.01em;}
-.eq-loc{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;}
+  margin:calc(-1 * var(--em-pad-top)) -20px 0;padding:calc(var(--em-pad-top) + 4px) 20px 10px;}
+.eq-title{font-family:var(--font-display);font-weight:800;letter-spacing:.01em;}
+.eq-loc{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;line-height:1.3;}
 .eq-loc svg{width:16px;height:16px;stroke:#fff;}
 
-.eq-directive{font-size:15px;font-weight:800;letter-spacing:.02em;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.eq-directive{font-size:14px;font-weight:800;letter-spacing:.02em;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
 .eq-directive svg{width:18px;height:18px;stroke:#fff;flex:none;}
-.eq-warn{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13.5px;font-weight:600;line-height:1.3;}
-.eq-warn::before{content:'!';flex:none;width:20px;height:20px;border-radius:50%;background:#fff;color:#991B1B;display:grid;place-items:center;font-size:13px;font-weight:800;}
+/* One compact line: the three hazards in short words */
+.eq-warn{display:flex;gap:6px;align-items:center;margin-top:6px;font-size:11px;font-weight:600;line-height:1.25;}
+.eq-warn::before{content:'!';flex:none;width:16px;height:16px;border-radius:50%;background:#fff;color:#991B1B;display:grid;place-items:center;font-size:11px;font-weight:800;}
 
 /* Safety Guide (alert.html?guide=1): calm navy, no check-in buttons (nothing to report), Exit Map stays */
 body.guide-mode .eq-banner{background:transparent;border-bottom:0;}
 body.guide-mode .btn-triage-safe,body.guide-mode .btn-triage-help{display:none;}
+/* The single Exit Map action keeps the full 46px target and balanced spacing above the gesture area */
+body.guide-mode .triage-sheet{padding-top:14px !important;}
+body.guide-mode .eq-loc{display:block;max-width:32ch;margin:0 auto;}
 </style>
 </head>
 <body>
@@ -54,8 +58,8 @@ body.guide-mode .btn-triage-safe,body.guide-mode .btn-triage-help{display:none;}
   </div>
 
   <!-- Duck Cover Hold: the only region that gives way on short screens -->
-  <div class="fit-mid">
-    <div class="dch-wrap eq-dch">
+  <div class="fit-mid dch-container">
+    <div class="dch-wrap eq-dch eq-card">
       <div class="eq-directive"><i data-lucide="shield-alert"></i>DUCK, COVER, AND HOLD ON</div>
       <div class="dch-steps">
         <div class="dch-step active" id="dch-1">
@@ -77,12 +81,12 @@ body.guide-mode .btn-triage-safe,body.guide-mode .btn-triage-help{display:none;}
           <div class="dch-cap">Hold on until shaking stops</div>
         </div>
       </div>
-      <p class="eq-warn em-optional">Stay away from windows, heavy shelves, and light fixtures.</p>
+      <p class="eq-warn em-optional">Avoid windows, shelves, and hanging lights.</p>
     </div>
   </div>
 
   <!-- Direct check-in (thumb zone, never shrinks): sent from this screen (js/core/triage.js) -->
-  <div class="triage-sheet alert-actions">
+  <div class="triage-sheet alert-actions" data-triage-container>
     <button class="btn btn-triage-safe" id="btn-alert-safe" type="button"><i data-lucide="check"></i>I Am Safe</button>
     <button class="btn btn-triage-help" id="btn-alert-help" type="button"><i data-lucide="alert-triangle"></i>I Need Help</button>
     <a href="exit.html" class="btn-triage-exit" id="btn-exit" onclick="leaveTo('exit'); return false;"><i data-lucide="map"></i>View Exit Map / Evacuation Routes</a>

@@ -23,10 +23,10 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
 .dr-badge svg{width:14px;height:14px;stroke:#fff;}
 @media (max-width:400px){ .dr-badge{font-size:11px;padding:6px 12px;letter-spacing:.03em;} }
 .drill-wrap .em-hero-icon{margin-top:4px;}
-.dr-title{font-family:var(--font-mono);font-size:clamp(22px, min(7vw, calc(var(--em-h) * .038)), 30px);font-weight:700;}
-.dr-sub{font-size:13.5px;font-weight:500;line-height:1.3;}
+.dr-title{font-family:var(--font-mono);font-weight:700;}
+.dr-sub{font-size:13px;font-weight:500;line-height:1.3;}
 .dr-hint{display:inline-block;margin-top:6px;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.22);font-size:13px;font-weight:700;}
-.dr-dch .dch-label{font-size:13px;margin-bottom:10px;}
+.dr-dch .dch-label{font-size:13px;margin-bottom:8px;}
 </style>
 </head>
 <body>
@@ -42,7 +42,7 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
   </div>
 
   <!-- Practice steps: the only region that gives way on short screens -->
-  <div class="fit-mid">
+  <div class="fit-mid dch-container">
     <div class="dch-wrap dr-dch">
       <div class="dch-label"><i data-lucide="zap"></i>Practice These Steps</div>
       <div class="dch-steps">
@@ -69,7 +69,7 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
   </div>
 
   <!-- Direct check-in (thumb zone, never shrinks): drill responses (js/core/triage.js) -->
-  <div class="triage-sheet dr-actions">
+  <div class="triage-sheet dr-actions" data-triage-container>
     <button class="btn btn-triage-safe" id="btn-alert-safe" type="button"><i data-lucide="check"></i>I Am Safe</button>
     <button class="btn btn-triage-help" id="btn-alert-help" type="button"><i data-lucide="alert-triangle"></i>I Need Help</button>
     <a href="exit.html" class="btn-triage-exit" onclick="leaveDrillTo('exit'); return false;"><i data-lucide="map"></i>View Exit Map / Evacuation Routes</a>
