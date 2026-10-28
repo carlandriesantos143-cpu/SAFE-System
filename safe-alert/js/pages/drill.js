@@ -27,6 +27,10 @@ function activateAlarm() {
   const hint = document.getElementById('tap-hint');
   if (hint) hint.style.display = 'none';
 
+  // Already responded (tap on I Am Safe / I Need Help, or a check-in restored after a reload): stay silent.
+  const sub = CheckIn.submission();
+  if (window._safeConfirmed || (sub && sub.incident && sub.incident === localStorage.getItem(CheckIn.WINDOW_KEY))) return;
+
   // Start sound + vibration loop (shared Siren)
   stopAlarm = startAlarm();
 }
@@ -63,27 +67,34 @@ setInterval(() => {
 // StatusPoller — handles mode change to home safely matching any drill variant
 StatusPoller.start(data => {
   const mode = data?.sensor?.mode || '';
+  Triage.setOverview(data);
   if (mode && !mode.includes('DRILL')) {
     if (stopAlarm) { stopAlarm(); stopAlarm = null; }
     stopContinuousVibrate();
   }
 });
 
-/** Sends "I am safe" for the drill, then opens the check-in page. Used by an onclick handler. @returns {Promise<void>} */
-async function handleIAmSafe() {
+// ── Direct check-in on this screen (js/core/triage.js): drill responses are sent with is_drill = true ──
+// Responding silences the drill tone at once; the occupant stays on this screen (no detour to iamsafe.html).
+Triage.init({
+  drill: true,
+  onRespond: () => {
+    alarmStarted = true;
+    const hint = document.getElementById('tap-hint'); if (hint) hint.style.display = 'none';
+    if (stopAlarm) { stopAlarm(); stopAlarm = null; }
+  },
+});
+
+/**
+ * Silences the drill tone and opens another page (the next page's emergency strip resumes it while the drill is live).
+ * Used by an onclick handler.
+ * @param {string} page Nav page key (exit, emergency).
+ */
+function leaveDrillTo(page) {
+  alarmStarted = true;   // the same tap must not start the tone through the document click listener
   if (stopAlarm) { stopAlarm(); stopAlarm = null; }
   stopContinuousVibrate();
-  const btn = document.querySelector('.btn-white');
-  btn.disabled = true;
-  btn.innerHTML = '<i data-lucide="loader" style="stroke:var(--amber);"></i>Sending...';
-  lucide.createIcons();
-  const res = await submitIAmSafe(true);
-  // Only say "Confirmed" when the server accepted it; a queued check-in is shown as such on the check-in page.
-  btn.innerHTML = res && res.success
-    ? '<i data-lucide="check" style="stroke:var(--amber);"></i>Confirmed Safe'
-    : '<i data-lucide="clock" style="stroke:var(--amber);"></i>Saved · will send';
-  lucide.createIcons();
-  setTimeout(() => Nav.go('iamsafe'), 1200);
+  Nav.go(page);
 }
 
 lucide.createIcons();

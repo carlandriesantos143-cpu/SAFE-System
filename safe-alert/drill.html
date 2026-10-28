@@ -23,7 +23,9 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
   padding-top:max(16px, env(safe-area-inset-top));padding-bottom:max(16px, env(safe-area-inset-bottom));
   padding-left:20px;padding-right:20px;color:#fff;
 }
-.dr-top{flex:none;text-align:center;}
+.dr-top{flex:none;text-align:center;position:relative;}
+.drill-wrap .em-contacts{top:-4px;right:-8px;}
+@media (max-width:400px){ .dr-badge{font-size:11px;padding:6px 12px;letter-spacing:.03em;} }
 .dr-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.24);font-size:12px;font-weight:800;letter-spacing:.04em;}
 .dr-badge svg{width:14px;height:14px;stroke:#fff;}
 .dr-icon{width:56px;height:56px;border-radius:16px;margin:14px auto 10px;}
@@ -41,17 +43,7 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
 .dr-dch .dch-step-label{font-size:16px;font-weight:800;line-height:1.15;margin-top:2px;}
 .dch-cap{font-size:12.5px;font-weight:500;line-height:1.3;margin-top:4px;}
 
-.dr-actions{flex:none;margin-top:auto;display:flex;flex-direction:column;gap:12px;}
-.dr-actions .btn{min-height:58px;font-size:18px;font-weight:800;line-height:1.2;text-align:center;border-radius:14px;padding:8px 16px;}
-.dr-actions .btn+.btn{margin-top:0;}
-.dr-actions .btn svg{width:22px;height:22px;}
-.dr-actions .btn-white{color:var(--amber-dark);border-color:#fff;}
-.dr-actions .btn-white svg{stroke:var(--amber-dark);}
-.dr-map{background:rgba(0,0,0,.24);color:#fff;border:2px solid #fff;}
-.dr-map svg{stroke:#fff;}
-.dr-map:active{background:rgba(0,0,0,.36);}
-.dr-link{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;margin-top:-4px;}
-.dr-link svg{width:18px;height:18px;stroke:#fff;}
+/* Actions: direct check-in sheet in the bottom thumb zone (.triage-sheet in safe-alert.css, js/core/triage.js) */
 
 @media (min-height:760px){
   .drill-wrap{gap:16px;}
@@ -67,7 +59,6 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
   .dr-dch .dch-step-num{font-size:12px;}
   .dr-dch .dch-step-label{font-size:18px;}
   .dch-cap{font-size:14px;margin-top:6px;}
-  .dr-actions .btn{min-height:60px;}
 }
 @media (max-height:700px){
   .drill-wrap{gap:10px;}
@@ -79,8 +70,12 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
   .dr-dch .dch-step{padding:10px 6px;}
   .dr-dch .dch-step-icon{width:46px;height:46px;margin-bottom:6px;}
   .dr-dch .dch-step-icon img{width:36px;height:36px;}
-  .dr-actions{gap:10px;}
-  .dr-actions .btn{min-height:56px;}
+  .dr-icon{display:none;}
+  .dr-title{margin-top:12px;}
+  .dr-dch{padding:10px 12px;}
+  .dr-dch .dch-step-icon{width:42px;height:42px;}
+  .dr-dch .dch-step-icon img{width:34px;height:34px;}
+  .dch-cap{font-size:12px;}
 }
 @media (max-height:600px){
   .dr-icon{display:none;}
@@ -94,14 +89,12 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
   .dch-cap{display:none;}
   .dr-dch .dch-step-icon{width:40px;height:40px;}
   .dr-dch .dch-step-icon img{width:32px;height:32px;}
-  .dr-actions{display:grid;grid-template-columns:1fr 1fr;}
-  .dr-actions .dr-link{grid-column:1 / -1;margin-top:-6px;}
 }
 @media (max-height:420px){
   .dr-hint{margin-top:4px;}
   .dr-dch .dch-label{display:none;}
-  .dr-actions{grid-template-columns:1fr 1fr auto;}
-  .dr-actions .dr-link{grid-column:auto;margin:0;padding:0 8px;}
+  .dr-dch .dch-step{padding:6px;}
+  .dr-dch .dch-step-icon{display:none;}
 }
 </style>
 </head>
@@ -109,7 +102,8 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
 
 <div class="drill-wrap">
   <div class="dr-top">
-    <div class="dr-badge"><i data-lucide="info"></i>DRILL MODE · NOT A REAL EARTHQUAKE</div>
+    <button class="em-contacts" type="button" onclick="leaveDrillTo('emergency')" aria-label="Emergency Contacts" title="Emergency Contacts"><i data-lucide="phone-call"></i></button>
+    <div class="dr-badge"><i data-lucide="info"></i>DRILL · NOT A REAL EARTHQUAKE</div>
     <div class="ic ic-white dr-icon"><i data-lucide="bell"></i></div>
     <h1 class="dr-title">EARTHQUAKE <br>DRILL</h1>
     <p class="dr-sub">Scheduled drill. Follow evacuation procedures.</p>
@@ -140,17 +134,11 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
     </div>
   </div>
 
-  <!-- Actions (thumb zone). drill.js finds "I Am Safe" by .btn-white -->
-  <div class="dr-actions">
-    <button class="btn btn-white" id="btn-drill-safe" onclick="handleIAmSafe()">
-      <i data-lucide="user-check"></i>I Am Safe (Drill)
-    </button>
-    <button class="btn dr-map" onclick="Nav.go('exit')">
-      <i data-lucide="map"></i>View Exit Map
-    </button>
-    <button class="dr-link" type="button" onclick="Nav.go('emergency')">
-      <i data-lucide="phone-call"></i>Emergency Contacts
-    </button>
+  <!-- Direct check-in (thumb zone): sent from this screen as a drill response (js/core/triage.js) -->
+  <div class="triage-sheet dr-actions">
+    <button class="btn btn-triage-safe" id="btn-alert-safe" type="button"><i data-lucide="check"></i>I Am Safe</button>
+    <button class="btn btn-triage-help" id="btn-alert-help" type="button"><i data-lucide="alert-triangle"></i>I Need Help</button>
+    <a href="exit.html" class="btn-triage-exit" onclick="leaveDrillTo('exit'); return false;"><i data-lucide="map"></i>View Exit Map / Evacuation Routes</a>
   </div>
 
 </div>
@@ -167,6 +155,7 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
 <script src="js/core/install-banner.js"></script>
 <script src="js/core/siren.js"></script>
 <script src="js/core/status.js"></script>
+<script src="js/core/triage.js"></script>
 <script src="js/pages/drill.js"></script>
 </body>
 </html>

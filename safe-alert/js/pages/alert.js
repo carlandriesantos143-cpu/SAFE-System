@@ -16,8 +16,7 @@ if (GUIDE) {
   document.getElementById('hero-title').classList.remove('shake');
   document.getElementById('hero-sub').textContent = 'No alarm right now. This is what to do when shaking starts.';
   document.querySelector('.eq-banner').removeAttribute('role');
-  document.getElementById('btn-status').style.display = 'none';   // nothing to report outside an alarm
-  const ex = document.getElementById('btn-exit'); if (ex) { ex.style.color = '#0F172A'; ex.querySelector('i,svg')?.setAttribute('style', 'stroke:#0F172A;'); }
+  // Nothing to report outside an alarm: the check-in buttons are hidden by CSS (body.guide-mode), Exit Map stays.
   const pi = document.querySelector('.pulse-icon'); if (pi) pi.classList.remove('pulse-icon');
   try { const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '#1A1D3B'; } catch (e) {}
 }
@@ -85,9 +84,19 @@ async function loadEvent() {
 // Load event data on page open
 loadEvent();
 
+// ── Direct check-in on this screen (js/core/triage.js): I Am Safe / I Need Help without leaving the alarm ──
+// Responding silences this page's siren at once; the shared CheckIn state keeps it silent after a reload.
+if (!GUIDE) {
+  Triage.init({
+    drill: false,
+    onRespond: () => { if (stopAlarm) { stopAlarm(); stopAlarm = null; } window._stopAlarm = null; },
+  });
+}
+
 // StatusPoller handles mode changes + keeps event data updated
 StatusPoller.start(data => {
   const mode   = data?.sensor?.mode;
+  if (!GUIDE) Triage.setOverview(data);
   if (GUIDE) {   // a real alarm while reading the guide → switch to the real alarm screen
     if (mode === 'EARTHQUAKE') location.href = 'alert.html';
     return;
@@ -104,7 +113,7 @@ StatusPoller.start(data => {
 // and block the document-level click listener from restarting the siren on the same tap.
 /**
  * Silences the alarm and opens another page. Used by onclick handlers.
- * @param {string} page Nav page key (exit, iamsafe, emergency).
+ * @param {string} page Nav page key (exit, emergency).
  */
 function leaveTo(page) {
   window._leaving = true;

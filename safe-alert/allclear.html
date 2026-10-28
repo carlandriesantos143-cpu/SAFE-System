@@ -14,11 +14,13 @@
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
 <style>
-/* Calm confirmation screen: message centred, actions in the bottom thumb zone (58px / 18px bold) */
-body{background:var(--green);min-height:100vh;min-height:100dvh;}
-.clear-wrap{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;color:#fff;box-sizing:border-box;
-  padding:max(24px, env(safe-area-inset-top)) 20px max(16px, env(safe-area-inset-bottom));}
-.cl-hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:16px 0 24px;}
+/* Calm confirmation screen, locked to one viewport (no scroll, no clipped buttons):
+   the message group is centred in the space left above the actions, which are anchored in the thumb zone.
+   100% is the fallback for browsers without dvh (it resolves to the visible viewport, not the large one). */
+html,body{background:var(--green);height:100%;overflow:hidden;overscroll-behavior:none;}
+.clear-wrap{height:100%;height:100dvh;max-height:100vh;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;
+  box-sizing:border-box;color:#fff;padding:max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)) 20px;gap:16px;}
+.cl-hero{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;}
 .cl-icon{width:88px;height:88px;border-radius:24px;margin:0 auto 20px;}
 .cl-icon svg{width:44px;height:44px;stroke:#fff;}
 .cl-title{font-family:var(--font-mono);font-size:32px;font-weight:700;margin-bottom:8px;}
@@ -36,7 +38,9 @@ body{background:var(--green);min-height:100vh;min-height:100dvh;}
 .cl-actions .btn-white svg{stroke:var(--green-dark);}
 .cl-actions .cl-ghost{background:rgba(0,0,0,.18);color:#fff;border:2px solid #fff;}
 .cl-actions .cl-ghost svg{stroke:#fff;}
-@media (max-height:640px){ .cl-icon{width:64px;height:64px;margin-bottom:12px;} .cl-icon svg{width:32px;height:32px;} .cl-sub{margin-bottom:16px;} }
+@media (max-height:700px){ .cl-icon{width:72px;height:72px;margin-bottom:16px;} .cl-icon svg{width:36px;height:36px;} .cl-title{font-size:28px;} .cl-sub{margin-bottom:20px;} .cl-actions .btn{min-height:56px;} }
+@media (max-height:560px){ .cl-icon{display:none;} .cl-sub{font-size:14px;line-height:1.45;margin-bottom:12px;} .cl-row{padding:6px 0;} }
+@media (max-height:440px){ .cl-actions{flex-direction:row;max-width:none;} .cl-actions .btn{min-height:52px;} .cl-sub br{display:none;} }
 </style>
 </head>
 <body>
@@ -46,7 +50,7 @@ body{background:var(--green);min-height:100vh;min-height:100dvh;}
   <div class="cl-hero">
     <div class="ic ic-white cl-icon"><i data-lucide="check-circle"></i></div>
     <h1 class="cl-title">ALL CLEAR</h1>
-    <p class="cl-sub">The building has been declared safe.<br>You may return to your area.</p>
+    <p class="cl-sub">The building has been declared safe. <br>You may return to your area.</p>
 
     <!-- Clearance summary (no sensor data) -->
     <div class="cl-summary">

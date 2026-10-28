@@ -620,3 +620,60 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
   min-height:clamp(360px, calc(100svh - var(--nav-h) - 150px - var(--em-strip-h,0px) - env(safe-area-inset-bottom,0px)), 620px);}
 .checkin-card #confirm-sub{margin-bottom:24px;}
 .checkin-card #btn-safe{margin-top:auto;}
+
+/* ══ v36: direct check-in on the emergency screens (alert.html / drill.html, js/core/triage.js) ══
+   The three controls sit on a white bottom sheet so the emerald and crimson buttons keep full contrast on the
+   red alarm and amber drill backgrounds (crimson on red would disappear). Sheet bleeds to the screen edges and
+   carries the bottom safe-area inset. Contrast: white on #DC2626 = 4.8:1; white on #059669 (the specified emerald)
+   = 3.8:1, below AA 4.5:1 for 18px text (#047857 would give 5.5:1). */
+.triage-sheet{flex:none;margin-top:auto;display:flex;flex-direction:column;gap:10px;
+  margin-left:-20px;margin-right:-20px;margin-bottom:calc(-1 * max(16px, env(safe-area-inset-bottom)));
+  padding:16px 20px max(16px, env(safe-area-inset-bottom));background:#fff;border-radius:20px 20px 0 0;
+  box-shadow:0 -6px 24px rgba(0,0,0,.18);color:#0F172A;}
+.triage-sheet .btn{min-height:56px;font-size:18px;font-weight:800;line-height:1.2;text-align:center;border-radius:14px;padding:8px 16px;}
+.triage-sheet .btn+.btn{margin-top:0;}
+.triage-sheet .btn svg{width:22px;height:22px;stroke:currentColor;}
+.btn-triage-safe{background:#059669;border-color:#059669;color:#fff;}
+.btn-triage-safe:active{background:#047857;border-color:#047857;}
+.btn-triage-help{background:#DC2626;border-color:#DC2626;color:#fff;}
+.btn-triage-help:active{background:#B91C1C;border-color:#B91C1C;}
+/* Confirmed / requested / pending: legible states, never faded */
+.btn-triage-safe.is-confirmed,.btn-triage-safe.is-confirmed:disabled{opacity:1;background:#ECFDF5;border-color:#059669;color:#047857;cursor:default;}
+.btn-triage-help.is-sent,.btn-triage-help.is-sent:disabled{opacity:1;background:#7F1D1D;border-color:#7F1D1D;color:#fff;cursor:default;}
+.btn-triage-safe.is-pending{background:#FFFBEB;border-color:#B45309;color:#92400E;}
+.btn-triage-help.is-pending{background:#FEF2F2;border-color:#DC2626;color:#B91C1C;}
+.triage-sheet .btn:disabled:not(.is-confirmed):not(.is-sent){opacity:.55;}
+.btn-triage-exit{min-height:50px;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 16px;border-radius:14px;
+  background:#fff;border:2px solid #CBD5E1;color:#0F172A;font-size:16px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;}
+.btn-triage-exit svg{width:20px;height:20px;stroke:#0F172A;flex:none;}
+.btn-triage-exit:active{background:#F1F5F9;}
+.btn-triage-exit:focus-visible,.triage-sheet .btn:focus-visible{outline:3px solid #0F172A;outline-offset:2px;}
+/* Emergency Contacts: 44px phone button in the screen's top-right corner (keeps the thumb zone for triage) */
+.em-contacts{position:absolute;z-index:2;right:12px;top:calc(max(16px, env(safe-area-inset-top)) + 4px);width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;padding:0;background:rgba(0,0,0,.24);border:2px solid rgba(255,255,255,.85);color:#fff;}
+.em-contacts svg{width:20px;height:20px;stroke:#fff;}
+.em-contacts:active{background:rgba(0,0,0,.4);}
+@media (max-height:700px){
+  .triage-sheet{padding-top:12px;gap:8px;}
+  .triage-sheet .btn{min-height:54px;}
+  .btn-triage-exit{min-height:48px;}
+}
+/* Landscape / very short: safe + help side by side, exit map underneath */
+@media (max-height:500px){
+  .triage-sheet{display:grid;grid-template-columns:1fr 1fr;padding-top:10px;}
+  .triage-sheet .btn-triage-exit{grid-column:1 / -1;min-height:44px;}
+  .triage-sheet .btn{min-height:52px;}
+}
+
+/* ══ v36: Home quick actions, symmetric 2x2 grid ══
+   minmax(0,1fr) columns: a long nowrap badge can no longer widen one column. grid-auto-rows:1fr gives both rows the
+   height of the tallest card, and every card is the same column flex box (icon top, text block bottom), so a
+   "Check-in open · tap to respond" badge never makes one card taller or misaligned. */
+.quick-actions,.qa-grid.quick-actions{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));grid-auto-rows:1fr;gap:12px;}
+.action-card,.qa-tile.action-card{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:12px;
+  height:100%;min-height:130px;box-sizing:border-box;min-width:0;}
+.action-card .ic{align-self:flex-start;}
+/* Text fills the rest of the card from the top, so titles line up across each row; the status badge anchors at the bottom */
+.action-card .qa-body{flex:1 1 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;width:100%;}
+.action-card .qa-t,.action-card .qa-s{overflow-wrap:anywhere;}
+.action-card .qa-body .badge{margin-top:auto;max-width:100%;white-space:normal;line-height:1.3;padding:3px 8px;text-align:left;}

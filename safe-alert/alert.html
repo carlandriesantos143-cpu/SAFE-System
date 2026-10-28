@@ -53,18 +53,8 @@ html,body{background:#DC2626;height:100%;overflow:hidden;overscroll-behavior:non
 .eq-warn{display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px;font-weight:600;line-height:1.35;}
 .eq-warn::before{content:'!';flex:none;width:20px;height:20px;border-radius:50%;background:#fff;color:#991B1B;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px;}
 
-/* Actions: bottom of the screen (primary thumb zone), 58px targets, 18px bold labels */
-.alert-actions{flex:none;margin-top:auto;display:flex;flex-direction:column;gap:12px;}
-.alert-actions .btn{min-height:58px;font-size:18px;font-weight:800;line-height:1.2;text-align:center;border-radius:14px;padding:8px 16px;}
-.alert-actions .btn+.btn{margin-top:0;}
-.alert-actions .btn svg{width:22px;height:22px;}
-.btn-exit{background:#fff;color:#991B1B;border-color:#fff;}
-.btn-exit svg{stroke:#991B1B;}
-.btn-status{background:#7F1D1D;color:#fff;border:2px solid #fff;}
-.btn-status svg{stroke:#fff;}
-.btn-status:active{background:#450A0A;}
-.eq-link{min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;color:#fff;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:3px;background:none;border:0;margin-top:-4px;}
-.eq-link svg{width:18px;height:18px;stroke:#fff;}
+/* Actions: direct check-in sheet in the bottom thumb zone (.triage-sheet in safe-alert.css, js/core/triage.js) */
+.eq-banner{position:relative;}
 
 /* Taller phones (390x844 and up): spend the extra height on bigger DCH cards instead of a dead gap */
 @media (min-height:760px){
@@ -81,7 +71,6 @@ html,body{background:#DC2626;height:100%;overflow:hidden;overscroll-behavior:non
   .eq-dch .dch-step-label{font-size:18px;}
   .dch-cap{font-size:14px;margin-top:6px;}
   .eq-warn{font-size:15px;margin-top:16px;}
-  .alert-actions .btn{min-height:60px;}
 }
 /* Shorter phones (iPhone SE 375x667 class and below): compact the top, keep the targets */
 @media (max-height:700px){
@@ -95,8 +84,10 @@ html,body{background:#DC2626;height:100%;overflow:hidden;overscroll-behavior:non
   .eq-dch .dch-step-icon{width:46px;height:46px;margin-bottom:6px;}
   .eq-dch .dch-step-icon img{width:36px;height:36px;}
   .eq-warn{margin-top:10px;font-size:13.5px;}
-  .alert-actions{gap:10px;}
-  .alert-actions .btn{min-height:56px;}
+  .eq-dch{padding:10px 12px;}
+  .eq-dch .dch-step-icon{width:42px;height:42px;}
+  .eq-dch .dch-step-icon img{width:34px;height:34px;}
+  .dch-cap{font-size:12px;}
 }
 @media (max-height:600px){
   .eq-icon{display:none;}
@@ -110,21 +101,19 @@ html,body{background:#DC2626;height:100%;overflow:hidden;overscroll-behavior:non
   .dch-cap{display:none;}
   .eq-dch .dch-step-icon{width:40px;height:40px;}
   .eq-dch .dch-step-icon img{width:32px;height:32px;}
-  .alert-actions{display:grid;grid-template-columns:1fr 1fr;}
-  .alert-actions .eq-link{grid-column:1 / -1;margin-top:-6px;}
 }
 @media (max-height:420px){
   .eq-warn{display:none;}
-  .alert-actions{grid-template-columns:1fr 1fr auto;}
-  .alert-actions .eq-link{grid-column:auto;margin:0;padding:0 8px;}
+  .eq-dch .dch-steps{gap:6px;}
+  .eq-dch .dch-step{padding:6px;}
+  .eq-dch .dch-step-icon{display:none;}
 }
 
 /* Safety Guide (alert.html?guide=1): calm navy, content flows from the top */
 body.guide-mode .alert-wrap{justify-content:flex-start;gap:16px;}
 body.guide-mode .eq-banner{background:transparent;border-bottom:0;}
-body.guide-mode .alert-actions{gap:12px;}
-body.guide-mode .alert-actions .btn-exit,body.guide-mode .alert-actions .btn-ghost{background:var(--surface);color:var(--text-hi);border:1px solid var(--border-hi);}
-body.guide-mode .alert-actions .btn-exit svg{stroke:var(--text-hi);}
+/* No alarm in the guide: nothing to report, so only the Exit Map stays in the sheet */
+body.guide-mode .btn-triage-safe,body.guide-mode .btn-triage-help{display:none;}
 body.guide-mode .eq-dch .dch-step-icon{background:rgba(255,255,255,.9);}
 </style>
 </head>
@@ -133,6 +122,7 @@ body.guide-mode .eq-dch .dch-step-icon{background:rgba(255,255,255,.9);}
 <div class="alert-wrap">
   <!-- Red banner -->
   <div class="eq-banner" role="alert">
+    <button class="em-contacts" type="button" onclick="leaveTo('emergency')" aria-label="Emergency Contacts" title="Emergency Contacts"><i data-lucide="phone-call"></i></button>
     <div class="ic ic-white eq-icon pulse-icon">
       <i data-lucide="alert-triangle"></i>
     </div>
@@ -166,17 +156,11 @@ body.guide-mode .eq-dch .dch-step-icon{background:rgba(255,255,255,.9);}
     <p class="eq-warn">Stay away from windows, heavy shelves, and light fixtures.</p>
   </div>
 
-  <!-- Actions (thumb zone) -->
-  <div class="alert-actions">
-    <button class="btn btn-exit" id="btn-exit" onclick="leaveTo('exit')">
-      <i data-lucide="map"></i>View Exit Map / Evacuation Routes
-    </button>
-    <button class="btn btn-status" id="btn-status" onclick="leaveTo('iamsafe')">
-      <i data-lucide="user-check"></i>Report Safety Status
-    </button>
-    <button class="eq-link" type="button" onclick="leaveTo('emergency')">
-      <i data-lucide="phone-call"></i>Emergency Contacts
-    </button>
+  <!-- Direct check-in (thumb zone): sent from this screen, no detour through iamsafe.html (js/core/triage.js) -->
+  <div class="triage-sheet alert-actions">
+    <button class="btn btn-triage-safe" id="btn-alert-safe" type="button"><i data-lucide="check"></i>I Am Safe</button>
+    <button class="btn btn-triage-help" id="btn-alert-help" type="button"><i data-lucide="alert-triangle"></i>I Need Help</button>
+    <a href="exit.html" class="btn-triage-exit" id="btn-exit" onclick="leaveTo('exit'); return false;"><i data-lucide="map"></i>View Exit Map / Evacuation Routes</a>
   </div>
 
 </div>
@@ -193,6 +177,7 @@ body.guide-mode .eq-dch .dch-step-icon{background:rgba(255,255,255,.9);}
 <script src="js/core/install-banner.js"></script>
 <script src="js/core/siren.js"></script>
 <script src="js/core/status.js"></script>
+<script src="js/core/triage.js"></script>
 <script src="js/pages/alert.js"></script>
 </body>
 </html>

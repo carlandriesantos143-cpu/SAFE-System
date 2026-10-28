@@ -44,26 +44,23 @@
 
   <!-- Quick actions -->
   <div class="section-label">Quick Actions</div>
-  <div class="qa-grid">
-    <button type="button" class="qa-tile" onclick="location.href='alert.html?guide=1'">
+  <!-- 2x2 grid with equal rows: every card has the same height whatever the status badge says -->
+  <div class="qa-grid quick-actions">
+    <button type="button" class="qa-tile action-card" onclick="location.href='alert.html?guide=1'">
       <div class="ic ic-sm ic-red"><i data-lucide="shield-alert"></i></div>
-      <div class="qa-t">Duck, Cover, Hold</div>
-      <div class="qa-s">Safety guidelines</div>
+      <div class="qa-body"><div class="qa-t">Duck, Cover, Hold</div><div class="qa-s">Safety guidelines</div></div>
     </button>
-    <button type="button" class="qa-tile" onclick="Nav.go('exit')">
+    <button type="button" class="qa-tile action-card" onclick="Nav.go('exit')">
       <div class="ic ic-sm ic-navy"><i data-lucide="map"></i></div>
-      <div class="qa-t">Exit Map</div>
-      <div class="qa-s">Evacuation routes per floor</div>
+      <div class="qa-body"><div class="qa-t">Exit Map</div><div class="qa-s">Evacuation routes per floor</div></div>
     </button>
-    <button type="button" class="qa-tile" onclick="Nav.go('emergency')">
+    <button type="button" class="qa-tile action-card" onclick="Nav.go('emergency')">
       <div class="ic ic-sm ic-slate"><i data-lucide="phone-call"></i></div>
-      <div class="qa-t">Emergency Contacts</div>
-      <div class="qa-s">911 · Campus Safety Office</div>
+      <div class="qa-body"><div class="qa-t">Emergency Contacts</div><div class="qa-s">911 · Campus Safety Office</div></div>
     </button>
-    <button type="button" class="qa-tile" onclick="Nav.go('iamsafe')" aria-describedby="my-status-badge">
+    <button type="button" class="qa-tile action-card" onclick="Nav.go('iamsafe')" aria-describedby="my-status-badge">
       <div class="ic ic-sm ic-green"><i data-lucide="user-check"></i></div>
-      <div class="qa-t">My Safety Status</div>
-      <span class="badge badge-slate" id="my-status-badge">Checking…</span>
+      <div class="qa-body"><div class="qa-t">My Safety Status</div><span class="badge badge-slate" id="my-status-badge">Checking…</span></div>
     </button>
   </div>
 
