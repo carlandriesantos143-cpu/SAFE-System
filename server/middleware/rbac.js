@@ -37,6 +37,7 @@ function requiredRole(route, method) {
     [/^\/api\/fcm\/notify$/,           'POST',   'buildingadmin'],
     [/^\/api\/(overview|events|diagnostics|settings)$/, 'GET', 'buildingadmin'],
     [/^\/api\/events\/stats$/,         'GET',    'buildingadmin'],
+    [/^\/api\/drills$/,                'GET',    'buildingadmin'],   // drill history (read-only)
     [/^\/api\/sensor\/(latest|history)$/, 'GET',  'buildingadmin'],   // telemetry for DRRMO (was falling through to superadmin)
     [/^\/api\/settings$/,              'POST',   'superadmin'],
     [/^\/api\/cmd\/(calibrate|restart|wifi_reset)$/, 'POST', 'superadmin'],

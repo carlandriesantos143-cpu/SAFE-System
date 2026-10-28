@@ -35,6 +35,7 @@ const { notFound, serverError } = require('./middleware/error-handler');
 const { purgeRetention, PURGE_INTERVAL_MS } = require('./services/retention.service');
 const { ensureThresholdDefault, getConfigSettings } = require('./services/settings.service');
 const { sealLegacyCodes, loadBuildingName } = require('./services/occupant.service');
+const { ensureDrillLog } = require('./services/drill.service');   // drill_log table (created if missing)
 require('./services/sso.service');                                  // logs the sign-in configuration at boot
 const ROUTES = require('./routes');
 
@@ -104,7 +105,7 @@ http.createServer(async (req, res) => {
 });
 
 // Seed / migrate the calibrated 0.9 m/s² threshold before the MQTT client can re-sync settings to the node.
-ensureThresholdDefault().then(sealLegacyCodes).finally(loadBuildingName).finally(() => mqttClient.start({ dbRun, getSettings: getConfigSettings }));
+ensureThresholdDefault().then(sealLegacyCodes).finally(loadBuildingName).finally(ensureDrillLog).finally(() => mqttClient.start({ dbRun, getSettings: getConfigSettings }));
 
 // ── DPA retention purge: on boot + every 6 h ──
 purgeRetention('startup');

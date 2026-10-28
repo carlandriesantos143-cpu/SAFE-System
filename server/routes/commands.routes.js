@@ -9,6 +9,9 @@
  */
 const { json, readBody } = require('../lib/http');
 const { publish: mqttPublish } = require('../mqtt-client');
+const { writeAudit } = require('../services/audit.service');
+const { clientIp } = require('../middleware/rate-limit');
+const { noteDrillCommand } = require('../services/drill.service');
 
 /**
  * ANY METHOD /api/cmd/calibrate
@@ -34,6 +37,8 @@ async function calibrate(req, res, route) {
  * Access: GET: Super Admin only (superadmin); other methods: Building Safety Officer or Super Admin (buildingadmin+).
  * Responds: 200, 500 (JSON unless noted above).
  * Edge case: a malformed JSON body throws and is answered 500 { error } by middleware/error-handler.js.
+ * Audit: besides gate.js's generic request row, writes drill.start / drill.stop with the outcome in `detail`,
+ * and tells drill.service who issued it (drill_log.initiated_by for the node's next DRILL edge).
  *
  * @param {import('http').IncomingMessage} req  Request (req.session is set by middleware/gate.js for admin routes).
  * @param {import('http').ServerResponse}  res
@@ -42,10 +47,20 @@ async function calibrate(req, res, route) {
  */
 async function drill(req, res, route) {
     const body = JSON.parse(await readBody(req));
+    const s = req.session || {};
+    const audit = detail => writeAudit({
+      username: s.user, role: s.role, action: body.active ? 'drill.start' : 'drill.stop',
+      route, method: req.method, ip: clientIp(req), detail,
+    });
     try {
       await mqttPublish('safe/cmd/drill', body.active ? '1' : '0');
+      noteDrillCommand({ user: s.user, active: !!body.active });
+      audit(`${body.active ? 'start' : 'stop'} command sent to node (safe/cmd/drill=${body.active ? 1 : 0})`);
       return json(res, { success: true, message: `Drill ${body.active ? 'started' : 'stopped'}` });
-    } catch(e) { return json(res, { success: false, message: e.message }, 500); }
+    } catch(e) {
+      audit(`${body.active ? 'start' : 'stop'} command failed: ${String(e.message).slice(0, 120)}`);
+      return json(res, { success: false, message: e.message }, 500);
+    }
 }
 
 /**

@@ -106,6 +106,8 @@
 .export-btn:hover{opacity:1;background:#1E293B;}
 .peis-badge{background:#F0F9FF;color:#0369A1;}
 #events-table,#events-table td{background:#FFFFFF;color:#0F172A;}
+.events-scope{margin:0 0 10px;font-size:12px;line-height:1.5;color:#475569;}
+.events-scope a{color:#0369A1;font-weight:600;text-decoration:underline;text-underline-offset:2px;}
 /* Event # filter: digits only, no browser spinner arrows */
 .search-input{-moz-appearance:textfield;appearance:textfield;}
 .search-input::-webkit-outer-spin-button,.search-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
@@ -181,7 +183,7 @@
       <div class="stats-row">
         <div class="card">
           <div class="stat-big" id="stat-total">—</div>
-          <div class="card-sub">Alarm events logged (incl. tests)</div>
+          <div class="card-sub">Sensor-detected alarm events (incl. shake tests)</div>
         </div>
         <div class="card">
           <div class="stat-big" id="stat-peak">—</div>
@@ -225,9 +227,11 @@
       </div>
 
       <div class="card">
-        <div class="card-label" style="margin-bottom: 10px">
+        <div class="card-label" style="margin-bottom: 6px">
           Alarm events log — sustained shaking above the trigger threshold
         </div>
+        <!-- Drills are not seismic events: they live in drill_log and are shown under Reports → Drill History -->
+        <p class="events-scope" id="events-scope">Sensor-detected alarm events (incl. sensor shake tests) · Scheduled drills and evacuation metrics are logged under <a href="reports.html#drills">Reports → Drill History</a>.</p>
         <div style="font-size:10.5px;color:#64748B;margin:-4px 0 10px" id="level-note"></div>
         <div id="events-placeholder" class="no-data">
           <div class="no-data-icon">🔍</div>

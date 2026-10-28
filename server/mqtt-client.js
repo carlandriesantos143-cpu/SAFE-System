@@ -5,6 +5,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '.env') });
 const mqtt = require('mqtt');
 const http = require('http');
+const Drill = require('./services/drill.service');   // durable drill history (drill_log)
 
 // ── Config (galing .env — naka-GitHub ang repo, huwag i-hardcode) ──
 const BROKER_URL = process.env.MQTT_URL  || 'mqtts://YOUR-CLUSTER.s1.eu.hivemq.cloud:8883';
@@ -151,14 +152,21 @@ async function onEvent(payload) {
 
 // ── Store Mode + Filter Drill Mode (edge-triggered — 1 FCM kada drill) ──
 let lastMode = 'MONITORING';
+let modeSeen = false;                       // first mode message since this process started
 async function onMode(payload) {
   const newMode = String(payload).trim();
   if (!VALID_MODES.has(newMode)) return drop('system/mode', `unknown mode "${newMode.slice(0,24)}"`);
   const changed = newMode !== lastMode;
+  const prevMode = lastMode;
   lastMode    = newMode;
   currentMode = newMode;                    // Store Mode
   if (changed && newMode !== 'EARTHQUAKE' && openEvent) closeEvent();
   if (DRY_RUN) { if (changed) console.log('[DRY] mode changed →', newMode); return; }
+  // Drill history (drill_log): one row per drill, from the node's own mode edges, so dashboard AND
+  // green-button drills are both captured. Never blocks the alert path (errors are only logged).
+  if (!modeSeen) { modeSeen = true; Drill.recoverOnBoot(newMode).catch(() => {}); }
+  if (changed && newMode === 'DRILL') Drill.drillStarted().catch(() => {});
+  if (changed && prevMode === 'DRILL') Drill.drillEnded().catch(() => {});
   // Check-in window: the edge INTO EARTHQUAKE or DRILL opens an incident. It stays open after the
   // node returns to MONITORING, until a Building Safety Officer announces All Clear
   // (allclear_ts > incident_open_ts). Read by GET /api/pwa/status → incident.

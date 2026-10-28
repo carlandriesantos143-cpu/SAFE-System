@@ -11,6 +11,7 @@ const { dbAll, dbRun } = require('../config/db');
 const { sendFCMNotification } = require('../config/fcm');
 const { json } = require('../lib/http');
 const { isAuthorized } = require('../middleware/auth');
+const { recordAllClear } = require('../services/drill.service');
 
 /**
  * ANY METHOD /api/pwa/headcount
@@ -62,11 +63,25 @@ async function getHeadcount(req, res, route) {
  * @returns {Promise<void>}
  */
 async function sendAllClear(req, res, route) {
+    const allclearAt = new Date().toISOString();
+    const prev = await dbAll(`SELECT value FROM settings WHERE key = 'allclear_ts'`);
     await dbRun(
       `INSERT OR REPLACE INTO settings (key, value) VALUES ('allclear_ts', ?)`,
-      [new Date().toISOString()]
+      [allclearAt]
     );
-    const rows = await dbAll(`SELECT key FROM settings WHERE key LIKE 'headcount_%'`);
+    const rows = await dbAll(`SELECT key, value FROM settings WHERE key LIKE 'headcount_%'`);
+    // Drill history: keep the AGGREGATE roll call (counts only, RA 10173) before it is wiped below.
+    try {
+      const list = rows.map(r => { try { return JSON.parse(r.value); } catch { return null; } }).filter(Boolean);
+      const reg = await dbAll(`SELECT COUNT(*) AS n FROM settings WHERE key LIKE 'occupant_%'`);
+      await recordAllClear({
+        allclearAt, previousAllclear: prev[0] ? prev[0].value : null,
+        responded: list.length,
+        safe: list.filter(p => p.status === 'safe').length,
+        help: list.filter(p => p.status === 'help').length,
+        registeredTotal: reg[0] ? reg[0].n : 0,
+      });
+    } catch (e) { console.warn('[DRILL] All-Clear snapshot skipped:', e.message); }
     for (const r of rows) await dbRun(`DELETE FROM settings WHERE key = ?`, [r.key]);
     try {
       await sendFCMNotification(

@@ -10,6 +10,7 @@ module.exports = [
   ...require('./users.routes'),         // /api/auth/users[/:username]
   ...require('./system.routes'),        // /api/heartbeat, /api/overview, /api/sensor/*, /api/diagnostics
   ...require('./events.routes'),        // /api/events, /api/events/stats
+  ...require('./drills.routes'),        // /api/drills (drill history, read-only)
   ...require('./settings.routes'),      // /api/settings
   ...require('./commands.routes'),      // /api/cmd/*
   ...require('./fcm.routes'),           // /api/fcm/register, /api/fcm/notify

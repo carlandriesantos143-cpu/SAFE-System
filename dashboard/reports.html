@@ -81,6 +81,23 @@
         cursor: pointer;
         color: #0284C7;
       }
+      /* Earthquake Drill History (GET /api/drills, js/pages/reports/reports-drills.js) */
+      .drills-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px;}
+      .drills-head .section-title{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--text-hi);}
+      .drills-sub{font-size:12px;line-height:1.5;color:var(--text-low);max-width:72ch;}
+      .drills-head .btn{width:auto;flex:none;}
+      #drills-table{font-size:13px;}
+      #drills-table th,#drills-table td{padding:8px 10px;white-space:nowrap;}
+      #drills-table th{white-space:normal;vertical-align:bottom;line-height:1.3;max-width:96px;}
+      #drills-table td.num,#drills-table th.num{text-align:right;}
+      #drills-table .tnum{font-variant-numeric:tabular-nums;}
+      .drill-tag{display:block;margin-top:2px;font-size:11px;font-weight:500;line-height:1.3;color:var(--text-low);white-space:nowrap;}
+      .drill-tag.recon{color:#7C3AED;white-space:normal;max-width:132px;}
+      .drill-tag.short{color:var(--warn-ink, #B45309);}
+      .drill-help{display:block;margin-top:2px;font-size:11px;color:var(--crit-ink);font-weight:600;}
+      .drill-csv{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border-hi, #CBD5E1);background:var(--surface, #fff);font:inherit;font-size:12px;font-weight:600;cursor:pointer;color:var(--text-hi);}
+      .drill-csv:hover{background:var(--surface-2, #F1F5F9);}
+      .drills-foot{margin-top:12px;font-size:12px;line-height:1.5;color:var(--text-low);}
     </style>
   <style>
 </style>
@@ -245,11 +262,37 @@
           </div>
         </div>
       </div>
+
+      <!-- Earthquake Drill History: drills are recorded separately from sensor-detected alarm events (RFC Option C) -->
+      <section class="card" id="drills" aria-labelledby="drills-title">
+        <div class="drills-head">
+          <div>
+            <h2 class="section-title" id="drills-title">Earthquake Drill History</h2>
+            <div class="drills-sub">Every drill the system recorded, started from the dashboard or the node's green button, with the time to All-Clear and the aggregate roll call (counts only). Times in PHT.</div>
+          </div>
+          <button class="btn btn-secondary" id="drills-export" type="button" disabled>Export Drills CSV</button>
+        </div>
+        <div id="drills-empty" class="no-data" style="padding:20px">Loading drill history…</div>
+        <div class="table-wrap">
+          <table id="drills-table" hidden>
+            <thead>
+              <tr>
+                <th>Drill #</th><th>Date</th><th>Start Time</th><th>End Time</th><th class="num">Duration</th>
+                <th>Trigger Source</th><th>Initiated By</th><th class="num">Time to All-Clear</th>
+                <th class="num">Safe / Total Headcount</th><th>Actions (CSV)</th>
+              </tr>
+            </thead>
+            <tbody id="drills-tbody"></tbody>
+          </table>
+        </div>
+        <div class="drills-foot" id="drills-foot" hidden></div>
+      </section>
     </main>
     </div><!-- /.app-main -->
     <script src="js/shared/page-auth.js?v=20261028a"></script>
     <script src="js/pages/reports/reports-charts.js?v=20261028a"></script>
     <script src="js/pages/reports/reports-export.js?v=20261028a"></script>
     <script src="js/pages/reports/reports-init.js?v=20261028a"></script>
+    <script src="js/pages/reports/reports-drills.js?v=20261028b"></script>
   </body>
 </html>
