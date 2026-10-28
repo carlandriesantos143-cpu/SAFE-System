@@ -14,93 +14,6 @@
     <script src="vendor/chart.umd.min.js"></script>
     <script src="vendor/jspdf.umd.min.js"></script>
     <script src="vendor/jspdf.plugin.autotable.min.js"></script>
-    <style>
-      .two-col {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 14px;
-        margin-bottom: 14px;
-      }
-      .section-title {
-        font-size: 11px;
-        color: #64748B;
-        margin-bottom: 14px;
-      }
-      .radio-row {
-        display: flex;
-        gap: 10px;
-        margin-bottom: 16px;
-      }
-      .radio-btn {
-        height: 34px;
-        padding: 0 16px;
-        border-radius: 6px;
-        border: 0.5px solid #CBD5E1;
-        background: #FFFFFF;
-        font-family: inherit;
-        font-size: 12px;
-        cursor: pointer;
-      }
-      .radio-btn.active {
-        background: #F1F5F9;
-        border-color: var(--accent-line);
-        color: var(--accent);
-      }
-      .check-row {
-        margin-bottom: 10px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 13px;
-      }
-      .check-row input[type="checkbox"] {
-        accent-color: #0284C7;
-        width: 14px;
-        height: 14px;
-      }
-      .preview-box {
-        background: #F8FAFC;
-        border-radius: 8px;
-        padding: 16px;
-        margin-top: 12px;
-      }
-      .preview-title {
-        font-size: 14px;
-        font-weight: 500;
-        margin-bottom: 6px;
-      }
-      .preview-sub {
-        font-size: 12px;
-        color: #64748B;
-        margin-bottom: 4px;
-      }
-      .dl-btn {
-        background: none;
-        border: none;
-        font-size: 14px;
-        cursor: pointer;
-        color: #0284C7;
-      }
-      /* Earthquake Drill History (GET /api/drills, js/pages/reports/reports-drills.js) */
-      .drills-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px;}
-      .drills-head .section-title{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--text-hi);}
-      .drills-sub{font-size:12px;line-height:1.5;color:var(--text-low);max-width:72ch;}
-      .drills-head .btn{width:auto;flex:none;}
-      #drills-table{font-size:13px;}
-      #drills-table th,#drills-table td{padding:8px 10px;white-space:nowrap;}
-      #drills-table th{white-space:normal;vertical-align:bottom;line-height:1.3;max-width:96px;}
-      #drills-table td.num,#drills-table th.num{text-align:right;}
-      #drills-table .tnum{font-variant-numeric:tabular-nums;}
-      .drill-tag{display:block;margin-top:2px;font-size:11px;font-weight:500;line-height:1.3;color:var(--text-low);white-space:nowrap;}
-      .drill-tag.recon{color:#7C3AED;white-space:normal;max-width:132px;}
-      .drill-tag.short{color:var(--warn-ink, #B45309);}
-      .drill-help{display:block;margin-top:2px;font-size:11px;color:var(--crit-ink);font-weight:600;}
-      .drill-csv{height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--border-hi, #CBD5E1);background:var(--surface, #fff);font:inherit;font-size:12px;font-weight:600;cursor:pointer;color:var(--text-hi);}
-      .drill-csv:hover{background:var(--surface-2, #F1F5F9);}
-      .drills-foot{margin-top:12px;font-size:12px;line-height:1.5;color:var(--text-low);}
-    </style>
-  <style>
-</style>
     <script src="safe-guard.js?v=20261021b"></script>
     <script src="js/shell/shell-core.js?v=20261028a" defer></script>
     <script src="js/shell/shell-profile.js?v=20261028a" defer></script>
@@ -110,14 +23,90 @@
     <script src="safe-levels.js?v=20261021b"></script>
     <script src="js/shared/levels-failsafe.js?v=20261028a"></script>
     <style>
-/* Enterprise Light page overrides */
-.radio-row{display:inline-flex;gap:4px;padding:4px;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;}
-.radio-btn{height:32px;padding:0 16px;border-radius:6px;border:1px solid transparent;background:transparent;color:#334155;font-size:13px;font-weight:500;cursor:pointer;}
-.radio-btn:hover{color:#0F172A;}
-.radio-btn.active{background:#FFFFFF;border-color:#E2E8F0;color:#0F172A;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08);}
-.preview-box{background:#F8FAFC;border:1px solid #E2E8F0;}
-.dl-btn{color:#0284C7;}
-.check-row input[type="checkbox"]{accent-color:#0F172A;}
+/* ── Reports (Enterprise Light): toolbar · summary · paginated data ──
+   Tokens: #FFFFFF card · #F8FAFC canvas · #E2E8F0 borders · #0F172A ink; 8-point spacing. */
+.rp-stack{display:flex;flex-direction:column;gap:16px;}
+.rp-title{margin:0;font-size:14px;font-weight:600;color:var(--text-hi);}
+.rp-sub{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--text-low);}
+
+/* Toolbar */
+.rp-toolbar{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;}
+.rp-field{display:flex;flex-direction:column;gap:8px;}
+.rp-field label,.rp-field .rp-lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-low);}
+.rp-field input[type=date]{height:40px;padding:0 12px;border:1px solid #CBD5E1;border-radius:8px;background:#FFFFFF;color:#0F172A;font:inherit;font-size:14px;color-scheme:light;}
+.rp-field input[type=date]:focus{outline:none;border-color:#0F172A;box-shadow:0 0 0 1px #0F172A;}
+.seg{display:inline-flex;gap:4px;padding:4px;height:40px;box-sizing:border-box;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:8px;}
+.seg button{height:30px;padding:0 16px;border-radius:6px;border:1px solid transparent;background:transparent;color:#334155;font:inherit;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;}
+.seg button:hover{color:#0F172A;}
+.seg button[aria-selected="true"]{background:#FFFFFF;border-color:#E2E8F0;color:#0F172A;font-weight:600;box-shadow:0 1px 2px rgba(15,23,42,.08);}
+.seg button:focus-visible{outline:2px solid #0F172A;outline-offset:1px;}
+.rp-actions{display:flex;gap:8px;margin-left:auto;}
+.rp-actions .btn{width:auto;}
+.rp-actions svg{width:16px;height:16px;}
+.rp-opts{display:flex;align-items:center;gap:24px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid #E2E8F0;font-size:13px;color:#334155;}
+.rp-opts .check-row{display:flex;align-items:center;gap:8px;}
+.rp-opts input[type=checkbox]{accent-color:#0F172A;width:14px;height:14px;}
+.rp-opts .rp-lbl{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-low);}
+.rp-status{margin-left:auto;font-size:12px;color:var(--text-low);}
+.rp-status b{color:var(--text-hi);font-weight:600;}
+
+/* Summary: KPIs · shake-level donut · alarms per month, equal columns */
+.rp-summary{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.3fr);gap:0;margin-top:16px;}
+.rp-summary > div{padding:0 24px;min-width:0;}
+.rp-summary > div:first-child{padding-left:0;}
+.rp-summary > div:last-child{padding-right:0;}
+.rp-summary > div + div{border-left:1px solid #E2E8F0;}
+.rp-col-h{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-low);margin-bottom:8px;}
+.rp-kpis{display:flex;flex-direction:column;}
+.rp-kpi{display:flex;flex-direction:column;gap:4px;padding:16px 0;border-bottom:1px solid #E2E8F0;}
+.rp-kpi:first-child{padding-top:8px;}
+.rp-kpi:last-child{border-bottom:0;}
+.rp-kpi .k-l{font-size:12px;color:var(--text-low);}
+.rp-kpi .k-v{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:24px;font-weight:600;line-height:1.15;color:#0F172A;letter-spacing:-.01em;}
+.rp-kpi .k-v small{font-size:13px;font-weight:500;color:var(--text-low);margin-left:4px;}
+.rp-kpi .k-s{font-size:12px;color:var(--text-low);}
+.rp-donut{display:flex;flex-direction:column;align-items:stretch;}
+.rp-donut .donut-wrap{width:152px;height:152px;margin:0 auto 8px;}
+.rp-donut .donut-legend .row{padding:6px 0;font-size:13px;}
+.rp-note{margin-top:16px;font-size:11px;line-height:1.5;color:var(--text-low);}
+#bar-chart{max-height:220px;}
+
+/* Data card: one table at a time, each paginated (10 rows) */
+.rp-data-h{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px;}
+.rp-count{font-size:12px;color:var(--text-low);white-space:nowrap;}
+.rp-table-wrap{overflow-x:auto;border:1px solid #E2E8F0;border-radius:8px;}
+.rp-table-wrap table{width:100%;border-collapse:collapse;font-size:13px;}
+.rp-table-wrap th{background:#F8FAFC;border-bottom:1px solid #E2E8F0;padding:8px 12px;white-space:nowrap;}
+.rp-table-wrap td{padding:8px 12px;border-top:0;border-bottom:1px solid #E2E8F0;white-space:nowrap;height:44px;}
+.rp-table-wrap tbody tr:last-child td{border-bottom:0;}
+.rp-table-wrap tbody tr:hover td{background:#F8FAFC;}
+.rp-table-wrap .num{text-align:right;}
+.rp-table-wrap .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12.5px;}
+.rp-empty{padding:32px 16px;text-align:center;font-size:13px;color:var(--text-low);}
+.rp-panel[hidden]{display:none;}
+.drill-tag{display:block;margin-top:2px;font-family:inherit;font-size:11px;font-weight:500;line-height:1.3;color:var(--text-low);white-space:nowrap;}
+.drill-tag.short{color:#B45309;}
+.drill-help{display:block;margin-top:2px;font-size:11px;font-weight:600;color:var(--crit-ink);}
+.st{display:inline-flex;align-items:center;gap:6px;padding:0 8px;line-height:22px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;white-space:nowrap;}
+.st::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;}
+.st-done{background:#ECFDF5;color:#047857;border-color:#A7F3D0;}
+.st-open{background:#FFFBEB;color:#B45309;border-color:#FDE68A;}
+.st-none{background:#F1F5F9;color:#475569;border-color:#E2E8F0;}
+.st-recon{background:#F5F3FF;color:#6D28D9;border-color:#DDD6FE;}
+.rp-foot-note{margin-top:8px;font-size:12px;line-height:1.5;color:var(--text-low);}
+
+@media (max-width:1100px){
+  .rp-summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr);row-gap:24px;}
+  .rp-summary > div:last-child{grid-column:1 / -1;border-left:0;padding:24px 0 0;border-top:1px solid #E2E8F0;}
+}
+@media (max-width:720px){
+  .rp-actions{margin-left:0;width:100%;}
+  .rp-actions .btn{flex:1;}
+  .rp-summary{grid-template-columns:minmax(0,1fr);}
+  .rp-summary > div{padding:0;border-left:0 !important;}
+  .rp-summary > div + div{padding-top:24px;border-top:1px solid #E2E8F0;}
+  .rp-status{margin-left:0;}
+}
 </style>
 </head>
   <body class="app-shell">
@@ -185,114 +174,116 @@
           <span class="live-pill off" id="shell-pill" role="status"><span class="dot"></span><span id="shell-pill-txt">Connecting…</span></span>
         </div>
       </header>
-    <main class="app-page">
-      <div class="two-col">
-        <div>
-          <div class="card" style="margin-bottom: 14px">
-            <div class="section-title">Generate report</div>
-            <div class="field">
-              <label>From</label><input type="date" id="rpt-from" />
-            </div>
-            <div class="field">
-              <label>To</label><input type="date" id="rpt-to" />
-            </div>
-            <div style="margin-bottom: 16px">
-              <label style="display:block;font-size:11px;color:#64748B;margin-bottom:8px">Format</label>
-              <div class="radio-row">
-                <button class="radio-btn active" id="fmt-pdf" onclick="setFmt('pdf')">● PDF report</button>
-                <button class="radio-btn" id="fmt-csv" onclick="setFmt('csv')">○ CSV data</button>
-              </div>
-            </div>
-            <div style="margin-bottom: 16px">
-              <div style="font-size:11px;color:#64748B;margin-bottom:8px">Include sections</div>
-              <div class="check-row">
-                <input type="checkbox" checked id="chk-events" /><label for="chk-events">Event summary table</label>
-              </div>
+    <main class="app-page rp-stack">
 
-              <div class="check-row" data-role="superadmin">
-                <input type="checkbox" id="chk-snap" /><label for="chk-snap">System settings snapshot (technical, Super Admin)</label>
-              </div>
+      <!-- Filter & action bar -->
+      <section class="card" aria-labelledby="rp-filter-title">
+        <h1 class="rp-title" id="rp-filter-title">Reports</h1>
+        <p class="rp-sub">Pick a period and a report type. The table, the summary and both exports follow this selection.</p>
+        <div class="rp-toolbar" style="margin-top:16px">
+          <div class="rp-field"><label for="rpt-from">From</label><input type="date" id="rpt-from" /></div>
+          <div class="rp-field"><label for="rpt-to">To</label><input type="date" id="rpt-to" /></div>
+          <div class="rp-field">
+            <span class="rp-lbl" id="rp-type-lbl">Report type</span>
+            <div class="seg" role="tablist" aria-labelledby="rp-type-lbl">
+              <button type="button" role="tab" id="tab-seismic" aria-selected="true" aria-controls="panel-seismic" data-type="seismic">Seismic telemetry</button>
+              <button type="button" role="tab" id="tab-drills" aria-selected="false" aria-controls="panel-drills" data-type="drills">Evacuation drills</button>
             </div>
-            <button class="btn btn-primary" onclick="generateReport()">Generate report</button>
-            <div class="preview-box" id="preview" style="display:none">
-              <div class="preview-title">SAFE System — Alarm Activity Report</div>
-              <div class="preview-sub" id="preview-sub"></div>
-              <div class="preview-sub" id="preview-note"></div>
-            </div>
+          </div>
+          <div class="rp-actions">
+            <button class="btn btn-secondary" type="button" id="btn-csv">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Export CSV</button>
+            <button class="btn btn-primary" type="button" id="btn-pdf">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>Generate PDF</button>
           </div>
         </div>
-        <div>
-          <div class="card" style="margin-bottom:14px">
-            <div class="section-title">Alarm events per month · <span id="bar-year"></span></div>
-            <div id="bar-placeholder" class="no-data" style="padding:20px">
-              <div class="no-data-icon">📊</div>
-              No event data yet
+        <div class="rp-opts" id="rp-opts">
+          <span class="rp-lbl">PDF sections</span>
+          <span class="check-row"><input type="checkbox" checked id="chk-events" /><label for="chk-events">Event summary table</label></span>
+          <span class="check-row" data-role="superadmin"><input type="checkbox" id="chk-snap" /><label for="chk-snap">System settings snapshot (Super Admin)</label></span>
+          <span class="rp-status" id="rp-status" role="status" aria-live="polite"></span>
+        </div>
+        <!-- Kept for the existing PDF pipeline (reports-export.js writes the last report's summary here) -->
+        <div id="preview" hidden><span id="preview-sub"></span> <span id="preview-note"></span></div>
+      </section>
+
+      <!-- Metrics summary: sensor-detected alarm events in the selected period -->
+      <section class="card" aria-labelledby="rp-sum-title">
+        <h2 class="rp-title" id="rp-sum-title">Alarm summary · <span id="rp-range-label">—</span></h2>
+        <p class="rp-sub">Sensor-detected alarm events (incl. sensor shake tests). Drills are not seismic events and are reported under Evacuation drills.</p>
+        <div class="rp-summary">
+          <div>
+            <div class="rp-kpis">
+              <div class="rp-kpi"><span class="k-l">Total alarm events</span><span class="k-v" id="kpi-total">—</span><span class="k-s" id="kpi-total-s">In the selected period</span></div>
+              <div class="rp-kpi"><span class="k-l">Average alarm duration</span><span class="k-v" id="kpi-avg">—</span><span class="k-s">How long the siren ran</span></div>
+              <div class="rp-kpi"><span class="k-l">Peak acceleration</span><span class="k-v" id="kpi-peak">—</span><span class="k-s" id="kpi-peak-s">Highest single-axis deviation</span></div>
             </div>
-            <canvas id="bar-chart" height="160" style="display:none"></canvas>
           </div>
-          <!-- Shake-level distribution (moved here from the Overview, audit #16) -->
-          <div class="card" style="margin-bottom:14px" aria-label="Shake level distribution">
-            <div class="section-title">Shake level · all recorded events</div>
-            <div id="donut-empty" class="no-data" style="padding:20px">No events to chart yet</div>
+          <div class="rp-donut" aria-label="Shake level distribution">
+            <div class="rp-col-h">Shake level</div>
+            <div id="donut-empty" class="rp-empty">No events in this period</div>
             <div id="donut-block" style="display:none">
               <div class="donut-wrap">
                 <canvas id="donut-chart"></canvas>
                 <div class="donut-center"><span class="n" id="donut-total">0</span><span class="l">Events</span></div>
               </div>
               <div class="donut-legend" id="donut-legend"></div>
-              <div style="margin-top:16px;font-size:12px;line-height:1.5;color:var(--text-low)" id="level-note"></div>
             </div>
           </div>
-          <div class="card">
-            <div class="section-title">Reports generated this session</div>
-            <table>
-              <thead>
-                <tr>
-                  <th>Generated</th>
-                  <th>Period</th>
-                  <th>Events</th>
-                </tr>
-              </thead>
-              <tbody id="prev-tbody">
-                <tr>
-                  <td colspan="3" class="dim" style="text-align:center;padding:16px">None yet — files go to your Downloads folder</td>
-                </tr>
-              </tbody>
+          <div>
+            <div class="rp-col-h">Alarm events per month · <span id="bar-year"></span></div>
+            <div id="bar-placeholder" class="rp-empty">No event data yet</div>
+            <canvas id="bar-chart" height="200" style="display:none"></canvas>
+          </div>
+        </div>
+        <div class="rp-note" id="level-note"></div>
+      </section>
+
+      <!-- Data: one table at a time (follows Report type), each with its own pager -->
+      <section class="card" id="drills" aria-labelledby="rp-data-title">
+        <div class="rp-data-h">
+          <div>
+            <h2 class="rp-title" id="rp-data-title">Seismic telemetry · alarm events</h2>
+            <p class="rp-sub" id="rp-data-sub">Sustained shaking above the trigger threshold, newest first. Times in PHT.</p>
+          </div>
+        </div>
+
+        <div class="rp-panel" id="panel-seismic" role="tabpanel" aria-labelledby="tab-seismic">
+          <div class="rp-table-wrap">
+            <table id="seis-table">
+              <thead><tr>
+                <th>Event #</th><th>Date</th><th>Time</th>
+                <th class="num">Peak (m/s²)</th>
+                <th class="num sa-col">Peak X</th><th class="num sa-col">Peak Y</th><th class="num sa-col">Peak Z</th>
+                <th class="num">Alarm on</th><th>Level</th>
+              </tr></thead>
+              <tbody id="seis-tbody"><tr><td colspan="9" class="rp-empty">Loading…</td></tr></tbody>
             </table>
           </div>
+          <div class="pager" id="seis-pager" hidden></div>
         </div>
-      </div>
 
-      <!-- Earthquake Drill History: drills are recorded separately from sensor-detected alarm events (RFC Option C) -->
-      <section class="card" id="drills" aria-labelledby="drills-title">
-        <div class="drills-head">
-          <div>
-            <h2 class="section-title" id="drills-title">Earthquake Drill History</h2>
-            <div class="drills-sub">Every drill the system recorded, started from the dashboard or the node's green button, with the time to All-Clear and the aggregate roll call (counts only). Times in PHT.</div>
+        <div class="rp-panel" id="panel-drills" role="tabpanel" aria-labelledby="tab-drills" hidden>
+          <div class="rp-table-wrap">
+            <table id="drills-table">
+              <thead><tr>
+                <th>Drill #</th><th>Date</th><th>Start Time</th><th class="num">Duration</th><th>Source</th>
+                <th>Initiated By</th><th class="num">Time to All-Clear</th><th class="num">Headcount</th><th>Status</th>
+              </tr></thead>
+              <tbody id="drills-tbody"><tr><td colspan="9" class="rp-empty">Loading drill history…</td></tr></tbody>
+            </table>
           </div>
-          <button class="btn btn-secondary" id="drills-export" type="button" disabled>Export Drills CSV</button>
+          <div class="pager" id="drills-pager" hidden></div>
+          <p class="rp-foot-note" id="drills-foot" hidden></p>
         </div>
-        <div id="drills-empty" class="no-data" style="padding:20px">Loading drill history…</div>
-        <div class="table-wrap">
-          <table id="drills-table" hidden>
-            <thead>
-              <tr>
-                <th>Drill #</th><th>Date</th><th>Start Time</th><th>End Time</th><th class="num">Duration</th>
-                <th>Trigger Source</th><th>Initiated By</th><th class="num">Time to All-Clear</th>
-                <th class="num">Safe / Total Headcount</th><th>Actions (CSV)</th>
-              </tr>
-            </thead>
-            <tbody id="drills-tbody"></tbody>
-          </table>
-        </div>
-        <div class="drills-foot" id="drills-foot" hidden></div>
       </section>
     </main>
     </div><!-- /.app-main -->
-    <script src="js/shared/page-auth.js?v=20261028a"></script>
-    <script src="js/pages/reports/reports-charts.js?v=20261028a"></script>
-    <script src="js/pages/reports/reports-export.js?v=20261028a"></script>
-    <script src="js/pages/reports/reports-init.js?v=20261028a"></script>
-    <script src="js/pages/reports/reports-drills.js?v=20261028b"></script>
+    <script src="js/shared/page-auth.js?v=20261029a"></script>
+    <script src="js/pages/reports/reports-charts.js?v=20261029a"></script>
+    <script src="js/pages/reports/reports-export.js?v=20261029a"></script>
+    <script src="js/pages/reports/reports-drills.js?v=20261029a"></script>
+    <script src="js/pages/reports/reports-view.js?v=20261029a"></script>
+    <script src="js/pages/reports/reports-init.js?v=20261029a"></script>
   </body>
 </html>

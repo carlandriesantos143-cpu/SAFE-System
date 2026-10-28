@@ -2,7 +2,7 @@
  * @file dashboard/js/pages/reports/reports-export.js
  * @description Report export: CSV of the selected period or a PDF (jsPDF) with stats, events table and settings snapshot.
  * Classic script (not an ES module): top-level functions stay global because inline onclick handlers call them.
- * Load order: js/shared/page-auth.js → reports-charts → reports-export → reports-init.
+ * Load order: js/shared/page-auth.js → reports-charts → reports-export → reports-drills → reports-view → reports-init.
  */
       /** Builds the CSV or PDF for the selected period. Used by an onclick handler. @returns {Promise<void>} */
       async function generateReport() {
@@ -200,16 +200,16 @@
 
           doc.save(`SAFE_report_${from}_to_${to}.pdf`);
 
-          // Update preview
-          document.getElementById('preview').style.display = 'block';
+          // Update preview (kept hidden: the toolbar status line in reports-view.js shows the result)
           document.getElementById('preview-sub').textContent =
             `${from} – ${to} · ${nodeLabel} · ${filtered.length} events · Peak ${peak.toFixed(2)} m/s²`;
           document.getElementById('preview-note').textContent = filtered.length
             ? `Highest sensor-relative level: ${levelText(peak)} (not PHIVOLCS PEIS).`
             : 'No events in this period.';
 
-          // Add to previous reports table
+          // Add to previous reports table (only on layouts that still have it)
           const tbody = document.getElementById('prev-tbody');
+          if (!tbody) return;
           const noRow = tbody.querySelector('td[colspan]');
           if (noRow) noRow.parentElement.remove();
           const tr = document.createElement('tr');

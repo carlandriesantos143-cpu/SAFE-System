@@ -1,29 +1,20 @@
 /**
  * @file dashboard/js/pages/reports/reports-charts.js
- * @description Reports: date range defaults, format toggle, monthly bar chart and shake-level donut.
+ * @description Reports: date range defaults, export format state, monthly bar chart and shake-level donut.
  * Classic script (not an ES module): top-level functions stay global because inline onclick handlers call them.
- * Load order: js/shared/page-auth.js → reports-charts → reports-export → reports-init.
+ * Load order: js/shared/page-auth.js → reports-charts → reports-export → reports-drills → reports-view → reports-init.
  */
       let fmt = 'pdf';
       let allEvents = [];
       let barChart;
 
-      const today = new Date().toISOString().split('T')[0];
+      // Local calendar date (PHT on site). toISOString() is UTC and gave yesterday between 00:00 and 08:00 PHT.
+      const today = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date());
       const firstDay = today.slice(0, 8) + '01';
       document.getElementById('rpt-from').value = firstDay;
       document.getElementById('rpt-to').value = today;
 
-      /**
-       * Selects the export format. Used by onclick handlers.
-       * @param {"pdf"|"csv"} f
-       */
-      function setFmt(f) {
-        fmt = f;
-        document.getElementById('fmt-pdf').className = 'radio-btn' + (f === 'pdf' ? ' active' : '');
-        document.getElementById('fmt-csv').className = 'radio-btn' + (f === 'csv' ? ' active' : '');
-        document.getElementById('fmt-pdf').textContent = (f === 'pdf' ? '●' : '○') + ' PDF report';
-        document.getElementById('fmt-csv').textContent = (f === 'csv' ? '●' : '○') + ' CSV data';
-      }
+      // Export format: set by the toolbar's Export CSV / Generate PDF buttons (reports-view.js) before generateReport().
 
       /**
        * Creates or updates the events-per-month bar chart.
