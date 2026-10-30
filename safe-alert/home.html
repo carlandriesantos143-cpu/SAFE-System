@@ -46,8 +46,8 @@
   <div class="section-label">Quick Actions</div>
   <!-- 2x2 grid with equal rows: every card has the same height whatever the status badge says -->
   <div class="qa-grid quick-actions">
-    <button type="button" class="qa-tile action-card" onclick="location.href='alert.html?guide=1'">
-      <div class="ic ic-sm ic-red"><i data-lucide="shield-alert"></i></div>
+    <button type="button" class="qa-tile action-card" onclick="location.href='guide.html'">
+      <div class="ic ic-sm ic-amber"><i data-lucide="shield-user"></i></div>
       <div class="qa-body"><div class="qa-t">Duck, Cover, Hold</div><div class="qa-s">Safety guidelines</div></div>
     </button>
     <button type="button" class="qa-tile action-card" onclick="Nav.go('exit')">
@@ -55,11 +55,11 @@
       <div class="qa-body"><div class="qa-t">Exit Map</div><div class="qa-s">Evacuation routes per floor</div></div>
     </button>
     <button type="button" class="qa-tile action-card" onclick="Nav.go('emergency')">
-      <div class="ic ic-sm ic-slate"><i data-lucide="phone-call"></i></div>
+      <div class="ic ic-sm ic-slate"><i data-lucide="phone"></i></div>
       <div class="qa-body"><div class="qa-t">Emergency Contacts</div><div class="qa-s">911 · Campus Safety Office</div></div>
     </button>
     <button type="button" class="qa-tile action-card" onclick="Nav.go('iamsafe')" aria-describedby="my-status-badge">
-      <div class="ic ic-sm ic-green"><i data-lucide="user-check"></i></div>
+      <div class="ic ic-sm ic-green"><i data-lucide="badge-check"></i></div>
       <div class="qa-body"><div class="qa-t">My Safety Status</div><span class="badge badge-slate" id="my-status-badge">Checking…</span></div>
     </button>
   </div>
@@ -95,7 +95,7 @@
       </div>
     </div>
     <div class="flex gap-12">
-      <div class="ic ic-sm ic-slate"><i data-lucide="layers"></i></div>
+      <div class="ic ic-sm ic-slate"><i data-lucide="university" aria-hidden="true"></i></div>
       <div>
         <div style="font-size:12px;font-weight:600;" id="bld-name" data-bind="building-name">Saint Benedict Hall</div>
         <div class="fs-10 text-slate" id="profile-floor">—</div>

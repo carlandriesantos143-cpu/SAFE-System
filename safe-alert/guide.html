@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>SAFE Alert — Safety Guide</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="icon" type="image/x-icon" href="assets/favicon.ico"/>
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32x32.png"/>
+<link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16x16.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png"/>
+<meta name="theme-color" content="#FFFFFF"/>
+<link rel="stylesheet" href="safe-alert.css"/>
+<script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
+<script src="vendor/lucide.min.js"></script>
+<style>
+/* Safety Guide: educational, read during normal monitoring. Deliberately NOT the alarm screen:
+   no siren script, no red banner, no pulsing / shaking motion. A real EARTHQUAKE or DRILL still
+   takes over through StatusPoller (js/core/status.js). */
+:root,:root[data-theme="light"]{--g-page:#FFFFFF;--g-step:#F8FAFC;--g-step-line:#E2E8F0;--g-num:#0284C7;}
+:root[data-theme="dark"]{--g-page:#0F172A;--g-step:#111827;--g-step-line:#1E293B;--g-num:#38BDF8;}
+html,body{background:var(--g-page);}
+.guide-page .page-header.navy{background:var(--g-page);}
+.g-head{display:flex;align-items:center;gap:8px;padding-right:56px;}
+.g-back{flex:none;width:40px;height:40px;margin-left:-8px;border:0;border-radius:50%;background:transparent;color:var(--text-hi);
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+.g-back:active{background:var(--surface-2);}
+.g-back svg{width:22px;height:22px;stroke:currentColor;}
+.g-head h1{margin:0;}
+.g-intro{font-size:14px;line-height:1.5;color:var(--text-mid);margin:0 0 16px;}
+.g-steps{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px;}
+.g-step{display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;background:var(--g-step);border:1px solid var(--g-step-line);}
+.g-step img{flex:none;width:56px;height:56px;border-radius:12px;background:#fff;object-fit:contain;padding:4px;box-sizing:border-box;}
+.g-num{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g-num);}
+.g-label{font-size:18px;font-weight:800;line-height:1.3;color:var(--text-hi);letter-spacing:.01em;}
+.g-cap{font-size:14px;line-height:1.4;color:var(--text-mid);}
+.g-advisory{display:flex;gap:12px;align-items:flex-start;padding:16px;border-radius:16px;margin-bottom:8px;
+  background:var(--amber-light);border:1px solid var(--amber-line);font-size:14px;line-height:1.5;color:var(--text-hi);}
+.g-advisory svg{flex:none;width:20px;height:20px;stroke:var(--amber-dark);margin-top:1px;}
+:root[data-theme="dark"] .g-advisory svg{stroke:#FCD34D;}
+.g-source{font-size:12px;line-height:1.5;color:var(--slate);margin:0 0 24px;}
+.g-cta{width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;
+  background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:700;text-decoration:none;}
+.g-cta svg{width:20px;height:20px;stroke:currentColor;}
+.g-cta:active{opacity:.9;}
+.g-cta:focus-visible,.g-back:focus-visible{outline:3px solid var(--info);outline-offset:2px;}
+</style>
+</head>
+<body class="guide-page">
+
+<header class="page-header navy">
+  <div class="g-head">
+    <button type="button" class="g-back" onclick="goBack()" aria-label="Back to Home"><i data-lucide="arrow-left"></i></button>
+    <h1>Safety Guide</h1>
+  </div>
+</header>
+
+<main class="content">
+  <p class="g-intro">There is no alarm right now. Review these steps so you know what to do when shaking starts in <span data-bind="building-name">Saint Benedict Hall</span>.</p>
+
+  <ol class="g-steps" aria-label="Duck, Cover, and Hold On">
+    <li class="g-step">
+      <img src="assets/images/duck.png" alt=""/>
+      <div><div class="g-num">Step 1</div><div class="g-label">DUCK</div><div class="g-cap">Drop to your hands and knees.</div></div>
+    </li>
+    <li class="g-step">
+      <img src="assets/images/cover.png" alt=""/>
+      <div><div class="g-num">Step 2</div><div class="g-label">COVER</div><div class="g-cap">Cover your head and neck under a sturdy desk.</div></div>
+    </li>
+    <li class="g-step">
+      <img src="assets/images/hold.png" alt=""/>
+      <div><div class="g-num">Step 3</div><div class="g-label">HOLD ON</div><div class="g-cap">Hold on until the shaking stops.</div></div>
+    </li>
+  </ol>
+
+  <div class="g-advisory" role="note"><i data-lucide="info"></i><span>Stay away from glass windows, shelves, and heavy hanging objects.</span></div>
+  <p class="g-source">Based on the NDRRMC / PHIVOLCS Duck, Cover, and Hold earthquake drill protocol.</p>
+
+  <a class="g-cta" href="exit.html"><i data-lucide="map"></i>View Evacuation Routes</a>
+</main>
+
+<nav class="bnav" aria-label="Main">
+  <a class="bni" id="nav-home" href="home.html"><i data-lucide="home"></i>Home</a>
+  <a class="bni" id="nav-exit" href="exit.html"><i data-lucide="map"></i>Exit Map</a>
+  <a class="bni" id="nav-iamsafe" href="iamsafe.html"><i data-lucide="user-check"></i>I'm Safe</a>
+  <a class="bni" id="nav-emergency" href="emergency.html"><i data-lucide="phone-call"></i>Emergency</a>
+</nav>
+
+<!-- No siren.js / triage.js / screen-fit.js: this page can never sound or look like an alarm. -->
+<script src="js/core/config.js"></script>
+<script src="js/core/theme.js"></script>
+<script src="js/core/storage.js"></script>
+<script src="js/core/building.js"></script>
+<script src="js/core/api.js"></script>
+<script src="js/core/ui.js"></script>
+<script src="js/core/account.js"></script>
+<script src="js/core/push.js"></script>
+<script src="js/core/status.js"></script>
+<script src="js/pages/guide.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 /**
  * @file safe-alert/js/pages/iamsafe.js
- * @description Safety check-in: I Am Safe / Need Help buttons and PII-free response counts.
+ * @description Safety check-in: I Am Safe / I Need Help for this occupant only (no headcount on the PWA).
  * Loaded by iamsafe.html after the shared runtime (js/core/*.js). Classic script: functions used by
  * inline onclick handlers in the page stay global.
  */
@@ -127,7 +127,7 @@ async function handleSafe() {
   } else {
     evaluate(); renderPhase(currentPhase, true);
   }
-  loadHeadcount();
+  refreshMyStatus();
 }
 
 /** Sends "Need help"; never shows "sent" unless the server accepted it. Used by an onclick handler. @returns {Promise<void>} */
@@ -142,66 +142,23 @@ async function handleHelp() {
   sending = false;
   // NEVER show "sent" when it wasn't: the queued phase tells the person to call or shout instead.
   evaluate(); renderPhase(currentPhase, true);
-  loadHeadcount();
+  refreshMyStatus();
 }
 
-let hcPage = 1;
-const HC_PER_PAGE = 8;
-
-// Load headcount from API
-/** Shows aggregate response counts from GET /api/pwa/status (no names, IDs or contacts: RA 10173). @returns {Promise<void>} */
-async function loadHeadcount() {
-  // PRIVACY (RA 10173): the PWA no longer pulls the full responder list.
-  // /pwa/status returns only aggregate counts + THIS device's own status — no names/IDs/contacts.
+/**
+ * Refreshes THIS phone's own check-in status from GET /api/pwa/status (incident window + my status).
+ * Aggregate response counts are no longer shown to occupants: headcount is for the Admin Dashboard only.
+ * @returns {Promise<void>}
+ */
+async function refreshMyStatus() {
   try {
-    // DeviceToken is a top-level const (not a window property): call it directly. Reading window.DeviceToken
-    // sent an EMPTY token, so the server could never report this phone's own status (me) after a reload.
-    const tok = DeviceToken.get();
-    const st  = await API.get('/pwa/status?token=' + encodeURIComponent(tok));
+    // DeviceToken is a top-level const (not a window property): call it directly.
+    const st = await API.get('/pwa/status?token=' + encodeURIComponent(DeviceToken.get()));
     lastStatus = st || null;
     EmergencyStrip.setStatus(st);
-    evaluate();   // All Clear / headcount reset → this resets the buttons and clears local flags
-    if (!st) {
-      document.getElementById('headcount-list').innerHTML =
-        '<div style="text-align:center;padding:16px;color:var(--slate);font-size:12px;">Could not load status.</div>';
-      return;
-    }
-    const total = st.total || 0, safe = st.safe || 0, help = st.help || 0;
-    // Denominator = every occupant registered in SAFE Alert (aggregate count from the server).
-    // Bars are sized against it, so one early reply never paints a misleading "100% safe" bar.
-    const reg = Number.isFinite(+st.registered_total) && +st.registered_total > 0 ? Math.max(+st.registered_total, total) : null;
-
-    // total = people who RESPONDED in the app (not everyone in the building)
-    document.getElementById('count-label').textContent = reg ? `${total} / ${reg}` : `${total}`;
-    document.getElementById('ratio-caption').innerHTML = reg
-      ? `<b>${total}</b> of <b>${reg}</b> registered occupants responded`
-      : `<b>${total}</b> app response${total === 1 ? '' : 's'} so far`;
-    const segBar = document.getElementById('seg-bar');
-    if (reg) {
-      segBar.style.display = '';
-      document.getElementById('prog-fill').style.width = `${(safe / reg) * 100}%`;
-      document.getElementById('seg-help').style.width  = `${(help / reg) * 100}%`;
-      segBar.setAttribute('aria-label', `Safe ${safe}, need help ${help}, no response ${reg - total} of ${reg} registered`);
-    } else {
-      segBar.style.display = 'none';   // no denominator → show counts only, never a misleading full bar
-    }
-    document.getElementById('leg-safe').textContent = safe;
-    document.getElementById('leg-help').textContent = help;
-    document.getElementById('leg-none').textContent = reg ? (reg - total) : '—';
-    document.getElementById('prog-label').textContent = total ? `${safe} of ${total} responses say safe` : 'No responses yet';
-
-    // Privacy-respecting summary — individual details go to Building Safety Officers / Campus Security only.
-    document.getElementById('headcount-list').innerHTML = `
-      <div class="hc-note">
-        <div>Counts only people who registered in SAFE Alert and responded — it is <b>not</b> a full building headcount.
-        Visitors and people without the app are not included; the Safety Officer still does a roll call at the assembly area.
-        Names and contact numbers are visible to Building Safety Officers / Campus Security only.</div>
-      </div>`;
-    lucide.createIcons();
+    evaluate();   // All Clear / incident reset → resets the buttons and clears local flags
   } catch (e) {
-    console.warn("Status fetch failure:", e);
-    document.getElementById('headcount-list').innerHTML =
-      '<div style="text-align:center;padding:16px;color:var(--slate);font-size:12px;">Could not load status.</div>';
+    console.warn('Status fetch failure:', e);
   }
 }
 
@@ -221,12 +178,12 @@ StatusPoller.start(data => {
   lastOverview = data;
   evaluate();
   // Mode just changed: refresh /pwa/status (incident window, my status) now instead of waiting up to 5 s.
-  if (lastMode !== undefined && mode !== lastMode) loadHeadcount();
+  if (lastMode !== undefined && mode !== lastMode) refreshMyStatus();
   lastMode = mode;
 });
 // Server unreachable → fail open (offline queue) instead of leaving the buttons locked.
 window.addEventListener('safe-conn', e => { if (!e.detail.ok) { lastOverview = null; lastStatus = null; evaluate(); } });
 
-loadHeadcount();
-setInterval(loadHeadcount, 5000);
+refreshMyStatus();
+setInterval(refreshMyStatus, 5000);
 lucide.createIcons();

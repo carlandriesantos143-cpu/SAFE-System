@@ -25,27 +25,14 @@
 .ca-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--green-dark);line-height:1.4;}
 .ca-title svg{width:16px;height:16px;flex-shrink:0;stroke:var(--green-dark);}
 .ca-sub{margin-top:8px;font-size:13px;color:var(--text-mid);line-height:1.5;}
-.hc-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
-.hc-ratio{font-size:13px;color:var(--text-mid);margin-top:4px;}
-.hc-ratio b{font-family:var(--font-mono);color:var(--text-hi);}
-.hc-note{margin-top:16px;padding-top:16px;border-top:1px solid var(--border);font-size:12px;color:var(--slate);line-height:1.6;}
-.contact-meta {
-  font-size: 11px;
-  color: var(--navy-mid);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 3px;
-}
-.contact-meta svg {
-  width: 12px;
-  height: 12px;
-  stroke: var(--slate);
-}
+/* Zero-scroll: header + one check-in card that fills the space above the bottom nav (buttons in the thumb zone).
+   Response headcounts are an Admin Dashboard concern (RA 10173); this screen reports only this occupant's status. */
+body.checkin-page{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;}
+body.checkin-page .content{flex:1 1 auto;display:flex;flex-direction:column;}
+body.checkin-page .checkin-card{flex:1 1 auto;min-height:0;margin-bottom:0;}
 </style>
 </head>
-<body>
+<body class="checkin-page">
 
 <div class="page-header navy">
   <h1>Safety Check-in</h1>
@@ -72,33 +59,6 @@
     <button class="btn btn-help btn-red-soft is-locked" id="btn-help" onclick="handleHelp()" disabled aria-disabled="true">
       <i data-lucide="alert-circle"></i>I Need Help
     </button>
-  </div>
-
-  <div class="card">
-    <!-- Tier 1: participation ratio (aggregate counts only — RA 10173) -->
-    <div class="hc-head">
-      <div class="card-title">App responses</div>
-      <div class="metric" id="count-label">—</div>
-    </div>
-    <div class="hc-ratio" id="ratio-caption">Loading…</div>
-    <!-- Tier 2: segmented status bar, sized against ALL registered occupants -->
-    <div class="seg-bar" id="seg-bar" role="img" aria-label="Response status">
-      <span class="seg-safe prog-fill" id="prog-fill" style="width:0%;"></span>
-      <span class="seg-help" id="seg-help" style="width:0%;"></span>
-    </div>
-    <div class="seg-legend">
-      <span><i class="sw" style="background:var(--green)"></i>Safe <b id="leg-safe">—</b></span>
-      <span><i class="sw" style="background:var(--red)"></i>Need help <b id="leg-help">—</b></span>
-      <span><i class="sw" style="background:#CBD5E1"></i>No response yet <b id="leg-none">—</b></span>
-    </div>
-    <div class="fs-11 text-slate mt-8" id="prog-label">Loading...</div>
-
-    <div id="headcount-list">
-      <div style="text-align:center;padding:20px;color:var(--slate);font-size:13px;">
-        <i data-lucide="loader" style="width:20px;height:20px;stroke:var(--slate);"></i>
-        <div style="margin-top:8px;">Loading headcount...</div>
-      </div>
-    </div>
   </div>
 
 </div>

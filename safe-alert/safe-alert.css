@@ -110,7 +110,7 @@ button{font-family:var(--font-body);cursor:pointer;}
 .content>.status-banner:first-child+.section-label{margin-top:24px;}
 
 /* ── Theme toggle (injected into headers) ── */
-.theme-toggle{width:38px;height:38px;border-radius:8px;border:1px solid var(--border-hi);
+.theme-toggle{width:36px;height:36px;border-radius:9999px;border:1px solid var(--border-hi);
   background:var(--surface);color:var(--text-hi);display:inline-flex;align-items:center;justify-content:center;
   cursor:pointer;flex:none;transition:background-color .12s;padding:0;margin:0;box-sizing:border-box;line-height:0;vertical-align:middle;}
 .theme-toggle:hover{background:var(--surface-2);}
@@ -601,17 +601,17 @@ body{height:auto;min-height:100%;}
 body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 
 /* Check-in buttons (iamsafe.html) */
-.checkin-card .btn{min-height:60px;padding:0 20px;font-size:18px;font-weight:800;border-radius:14px;}
+.checkin-card .btn{min-height:64px;padding:0 20px;font-size:18px;font-weight:700;border-radius:16px;}
 .checkin-card .btn svg{width:22px;height:22px;}
 .checkin-card .btn+.btn{margin-top:12px;}
 /* I Am Safe: solid emerald · I Need Help: solid crimson (white text ≥ 6:1 on both) */
 .checkin-card .btn-green{background:#059669;border-color:#059669;color:#fff;}
 .checkin-card .btn-green:active{background:#047857;border-color:#047857;}
-.checkin-card .btn-help{background:#B91C1C;border-color:#B91C1C;color:#fff;}
-.checkin-card .btn-help:active{background:#991B1B;border-color:#991B1B;}
+.checkin-card .btn-help{background:#DC2626;border-color:#DC2626;color:#fff;}
+.checkin-card .btn-help:active{background:#B91C1C;border-color:#B91C1C;}
 .checkin-card .btn-help.is-sent,.checkin-card .btn-help.is-sent:disabled{background:#7F1D1D;border-color:#FCA5A5;color:#fff;opacity:1;}
 :root[data-theme="dark"] .checkin-card .btn-green{background:#059669;border-color:#059669;}
-:root[data-theme="dark"] .checkin-card .btn-help{background:#B91C1C;border-color:#B91C1C;}
+:root[data-theme="dark"] .checkin-card .btn-help{background:#DC2626;border-color:#DC2626;}
 /* Confirmed Safe keeps its calm, legible confirmed look */
 .checkin-card .btn.is-confirmed,.checkin-card .btn.is-confirmed:disabled{background:var(--green-light);border-color:var(--green);color:var(--green-dark);}
 /* Thumb zone: the check-in card fills the first screen and its buttons sit at its bottom, just above the nav */
