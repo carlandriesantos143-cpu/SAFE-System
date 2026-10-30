@@ -34,7 +34,7 @@
   --dot-offline:#94A3B8; --dot-offline-ring:#E2E8F0;
   /* brand lockup (splash + sign-in hero) */
   --brand-title:#0F172A; --brand-sub:#475569;
-  --glow-core:rgba(220,38,38,.16); --glow-ring:rgba(220,38,38,.14);
+  --ripple-line:rgba(220,38,38,.08); --ripple-fill:rgba(254,226,226,.12);
   --sheet-shadow:0 -8px 32px rgba(15,23,42,.08);
   color-scheme:light;
 }
@@ -54,7 +54,7 @@
   --amber:#F59E0B; --amber-dark:#D97706; --amber-light:rgba(245,158,11,.14); --amber-line:rgba(245,158,11,.45);
   --dot-offline:#FBBF24; --dot-offline-ring:rgba(251,191,36,.22);
   --brand-title:#F8FAFC; --brand-sub:#94A3B8;
-  --glow-core:rgba(239,68,68,.20); --glow-ring:rgba(239,68,68,.22);
+  --ripple-line:rgba(248,113,113,.14); --ripple-fill:rgba(239,68,68,.05);
   --sheet-shadow:0 -8px 32px rgba(0,0,0,.40);
   color-scheme:dark;
 }
@@ -497,8 +497,11 @@ body.auth-mode > .content{padding:0;width:100%;}
 .auth-hero .hdr-actions{position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;}
 .hero-mark{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:96px;height:96px;margin:0 auto 24px;}
 .hero-mark img{position:relative;z-index:1;width:96px;height:96px;border-radius:24px;display:block;}
-.hero-title{font-family:var(--font-display);font-size:24px;font-weight:700;line-height:1.2;letter-spacing:-.01em;color:var(--brand-title);}
-.hero-sub{margin-top:8px;font-size:13px;font-weight:500;line-height:1.4;color:var(--brand-sub);}
+.hero-title{font-family:var(--font-display);font-size:26px;font-weight:700;line-height:1.15;letter-spacing:-.025em;color:var(--brand-title);
+  font-kerning:normal;text-rendering:optimizeLegibility;}
+.hero-sub{margin-top:8px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 8px;
+  font-size:13px;font-weight:500;line-height:1.4;letter-spacing:.01em;color:var(--brand-sub);}
+.hero-sub .hero-dot{width:3px;height:3px;border-radius:50%;background:currentColor;opacity:.6;flex:none;}
 
 .auth-sheet{max-width:480px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-bottom:0;
   border-radius:32px 32px 0 0;box-shadow:var(--sheet-shadow);padding:32px 24px calc(16px + env(safe-area-inset-bottom,0px));}
@@ -529,43 +532,26 @@ body.auth-mode > .content{padding:0;width:100%;}
 .g-face svg{stroke:none;}
 :root[data-theme="dark"] .splash-logo,:root[data-theme="dark"] .hero-mark img{box-shadow:0 0 0 1px var(--border-hi);}
 
-/* ── Sign-in hero: cardiac pulse + radiating waves (behind the logo) ──
-   Every layer is pinned to the exact center of .hero-mark with top/left 50% + translate(-50%,-50%);
-   the translate is repeated inside each keyframe so scaling never shifts the origin. */
-.hb-layer{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);transform-origin:center;
-  border-radius:50%;pointer-events:none;z-index:0;}
-.hb-core{width:176px;height:176px;
-  background:radial-gradient(circle,var(--glow-core) 0%,var(--glow-core) 40%,transparent 70%);}
-.hb-wave{width:144px;height:144px;opacity:0;
-  border:1.5px solid rgba(239,68,68,.30);box-shadow:0 0 16px rgba(239,68,68,.22),inset 0 0 12px rgba(239,68,68,.10);}
-
-/* Lub-dub heartbeat pulse animation */
-@keyframes heartbeatBeat {
-  0%, 100% { transform: translate(-50%, -50%) scale(0.85); opacity: 0.8; }
-  14% { transform: translate(-50%, -50%) scale(1.04); opacity: 1; }
-  28% { transform: translate(-50%, -50%) scale(0.92); opacity: 0.85; }
-  42% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
-  70% { transform: translate(-50%, -50%) scale(0.88); opacity: 0.75; }
+/* ── Sign-in hero: epicenter ripples (seismic monitoring pings behind the logo) ──
+   Three faint concentric rings expand from the logo's geometric center and fade out. No glow blob, no blur,
+   no box-shadow: a 1px low-opacity stroke over a barely-there radial tint, so the off-white canvas stays calm.
+   Every ring is pinned with top/left 50% + translate(-50%,-50%), and the translate is repeated inside the
+   keyframes so scaling never moves the origin. Colours come from --ripple-line / --ripple-fill (light + dark). */
+.ripple{position:absolute;top:50%;left:50%;width:144px;height:144px;border-radius:50%;
+  transform:translate(-50%,-50%) scale(.85);transform-origin:center;pointer-events:none;z-index:0;opacity:0;
+  border:1px solid var(--ripple-line);
+  background:radial-gradient(circle,var(--ripple-fill) 0%,transparent 70%);
+  animation:epicenterRipple 3.6s cubic-bezier(.22,.61,.36,1) infinite;}
+.ripple-2{animation-delay:1.2s;}
+.ripple-3{animation-delay:2.4s;}
+@keyframes epicenterRipple{
+  0%  {transform:translate(-50%,-50%) scale(.85);opacity:0;}
+  12% {opacity:1;}
+  100%{transform:translate(-50%,-50%) scale(1.52);opacity:0;}
 }
-
-/* Radiating outward wave ripple */
-@keyframes heartbeatWave {
-  0% { transform: translate(-50%, -50%) scale(0.65); opacity: 0.85; }
-  35% { transform: translate(-50%, -50%) scale(0.98); opacity: 0.65; }
-  70% { transform: translate(-50%, -50%) scale(1.32); opacity: 0.25; }
-  100% { transform: translate(-50%, -50%) scale(1.52); opacity: 0; }
-}
-
-.heartbeat-pulse-core { animation: heartbeatBeat 2.4s ease-in-out infinite; }
-.heartbeat-wave-1 { animation: heartbeatWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
-.heartbeat-wave-2 { animation: heartbeatWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) 0.8s infinite; }
-.heartbeat-wave-3 { animation: heartbeatWave 2.4s cubic-bezier(0.16, 1, 0.3, 1) 1.6s infinite; }
-
-/* Reduce-motion users (global rule sets animation:none on *): calm, opacity-only beat + one still ring. */
-@keyframes heartbeatCalm{0%,100%{opacity:.55;}14%,42%{opacity:1;}28%{opacity:.75;}}
+/* Reduce-motion users (global rule sets animation:none on *): one still, faint ring. */
 @media (prefers-reduced-motion:reduce){
-  .heartbeat-pulse-core{animation:heartbeatCalm 2.4s ease-in-out infinite !important;transform:translate(-50%,-50%) scale(.95);}
-  .heartbeat-wave-1{opacity:.5;transform:translate(-50%,-50%) scale(1.05);}
+  .ripple-1{opacity:.7;transform:translate(-50%,-50%) scale(1.1);}
 }
 
 /* Status banners on the sign-in sheet (e.g. "You are logged out on this phone"): centered, full width */
@@ -820,11 +806,11 @@ body.auth-mode{box-sizing:border-box;height:100vh;height:100dvh;height:var(--app
   padding-top:max(12px, env(safe-area-inset-top, 0px));}
 body.auth-mode > .content{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;}
 body.auth-mode #auth-screen:not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column;}
-/* Hero: shrinks first; the heartbeat rings stay inside it (no page overflow) */
+/* Hero: shrinks first; the epicenter ripples stay inside it (no page overflow) */
 body.auth-mode .auth-hero{flex:1 1 auto;min-height:0;overflow:hidden;padding:44px 16px 12px;}
 body.auth-mode .auth-hero .hdr-actions{top:0;}
-body.auth-mode .hero-mark{margin:0 auto 8px;}
-body.auth-mode .hero-title{font-size:22px;}
+body.auth-mode .hero-mark{margin:0 auto 16px;}
+body.auth-mode .hero-title{font-size:24px;}
 body.auth-mode .hero-sub{margin-top:4px;}
 /* Sheet: tighter rhythm; the bottom safe-area padding lives here because the sheet is the bottom edge */
 body.auth-mode .auth-sheet{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
@@ -841,11 +827,10 @@ body.auth-mode .auth-sheet .or-divider{margin:12px 0;}
 body.auth-mode .sheet-grip{margin:12px auto 0;}
 /* Short phones (375x667 class): smaller logo + glow, no grip; buttons keep 50px */
 @media (max-height:720px){
-  body.auth-mode .hero-mark{width:72px;height:72px;margin-bottom:6px;}
+  body.auth-mode .hero-mark{width:72px;height:72px;margin-bottom:12px;}
   body.auth-mode .hero-mark img{width:72px;height:72px;border-radius:18px;}
-  body.auth-mode .hb-core{width:132px;height:132px;}
-  body.auth-mode .hb-wave{width:108px;height:108px;}
-  body.auth-mode .hero-title{font-size:20px;}
+  body.auth-mode .ripple{width:116px;height:116px;}
+  body.auth-mode .hero-title{font-size:21px;}
   body.auth-mode .sheet-grip{display:none;}
   body.auth-mode .auth-sheet{padding-top:16px;}
 }
