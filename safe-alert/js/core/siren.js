@@ -60,7 +60,10 @@ const Siren = {
     let run = null;
     try { run = JSON.parse(localStorage.getItem(this.RUN_KEY) || 'null'); } catch (e) {}
     if (!run || run.key !== key) { run = { key, at: Date.now() }; try { localStorage.setItem(this.RUN_KEY, JSON.stringify(run)); } catch (e) {} }
-    const left = this.MAX_MS - (Date.now() - run.at);
+    // The 5-minute ceiling (battery, stale alarms) does not apply once this phone has asked for help:
+    // the siren is then a distress signal and runs until All Clear or the occupant mutes it.
+    const beacon = typeof CheckIn !== 'undefined' && CheckIn.helpActive();
+    const left = beacon ? Infinity : this.MAX_MS - (Date.now() - run.at);
     if (left <= 0) return false;
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -91,7 +94,7 @@ const Siren = {
     };
     beep();
     this._startVibrate();
-    this._cap = setTimeout(() => this.stop(), left);
+    if (left !== Infinity) this._cap = setTimeout(() => this.stop(), left);
     // Mobile browsers start a fresh page's audio "suspended" until the person touches that page.
     // Try now (same-origin navigation from a tapped button is often enough); otherwise resume on the first tap.
     this._unlock();
@@ -223,7 +226,8 @@ const EmergencyStrip = {
     if (!this._stTried) { this._show(live ? (drill ? 'drill' : 'quake') : 'after'); return; }
     const r = CheckIn.resolve(ov, st);
     this._key = r.key;
-    const responded = ['safe', 'help', 'queued'].includes(r.phase);
+    // Only a SAFE response silences the siren; a help request keeps it as a distress signal.
+    const responded = CheckIn.silencesSiren(r.phase);
     if (live && !responded && !Siren.isMuted(r.key)) Siren.start(drill ? 'drill' : 'quake', r.key);
     else Siren.stop();
     this._show(live ? (drill ? 'drill' : 'quake') : 'after');
@@ -278,8 +282,9 @@ const EmergencyStrip = {
     const b = this._el.querySelector('#em-mute');
     const live = this._state === 'quake' || this._state === 'drill';
     const muted = Siren.isMuted(this._key);
-    // Responded (safe / help): the siren has done its job; no button, the strip stays until All Clear.
-    const responded = this._stTried && ['safe', 'help', 'queued'].includes(CheckIn.resolve(this._ov, this._st).phase);
+    // Responded SAFE: the siren has done its job; no button, the strip stays until All Clear.
+    // Help requested: the siren keeps sounding and the Mute button stays available.
+    const responded = this._stTried && CheckIn.silencesSiren(CheckIn.resolve(this._ov, this._st).phase);
     if (!live || !this._stTried || (responded && !Siren.isOn())) { b.hidden = true; return; }
     b.hidden = false;
     let icon, label;

@@ -141,8 +141,8 @@ async function submitNeedHelp() {
     }
   }
 
-  stopContinuousVibrate();
-  if (typeof Siren !== 'undefined') Siren.stop();   // responded (or queued): the siren has done its job
+  // NO Siren.stop() / stopContinuousVibrate() here: a help request keeps the siren (and its vibration) going as
+  // an acoustic distress signal until All Clear or the occupant mutes it on the emergency strip.
   if (res?.success) {
     clearPending('help');
     CheckIn.record('help');
@@ -164,6 +164,30 @@ async function submitNeedHelp() {
 // pull-to-refresh restores the locked card. It is cleared ONLY when the check-in window closes (All Clear).
 /** Client check-in state derived from /api/overview, /api/pwa/status and the persisted submission. */
 const CheckIn = {
+  /**
+   * True when this phone has asked for help in the current incident (sent, or queued while offline).
+   * The siren then keeps sounding as an acoustic distress signal for responders: only All Clear or the
+   * occupant's own Mute button on the emergency strip stops it. "I Am Safe" is the only response that silences it.
+   * @returns {boolean}
+   */
+  helpActive() {
+    try {
+      const sub = this.submission();
+      if (sub && sub.status === 'help') return true;
+      const p = JSON.parse(localStorage.getItem('safe_pending_status') || 'null');
+      return !!(p && p.kind === 'help');
+    } catch (e) { return false; }
+  },
+  /**
+   * True when a resolved phase means "this person is safe" (the siren may stop).
+   * @param {string} phase From CheckIn.resolve().
+   * @returns {boolean}
+   */
+  silencesSiren(phase) {
+    if (phase === 'safe') return true;
+    if (phase === 'queued') return !this.helpActive();   // queued SAFE silences; queued HELP keeps the siren
+    return false;
+  },
   SUBMISSION_KEY: 'safe_current_submission',   // { status: 'safe'|'help', incident: string|null, submittedAt: ms }
   WINDOW_KEY:     'safe_checkin_window',       // incident key of the window this phone last saw open
   LEGACY_KEYS:    ['safe_confirmed_event', 'safe_help_event'],

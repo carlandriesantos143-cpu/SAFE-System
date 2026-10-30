@@ -143,7 +143,8 @@ const Triage = {
   /** "I Need Help": never shows "sent" unless the server accepted it (a queued HELP says NOT SENT). @returns {Promise<void>} */
   async onHelp() {
     if (this.sending || !['active', 'offline', 'queued', 'safe'].includes(this.phase)) return;
-    this._respond();
+    // Deliberately NOT this._respond(): that silences the page's siren. A help request keeps it sounding as an
+    // acoustic distress signal (stopped only by All Clear or the Mute button on the emergency strip).
     this.sending = true;
     this.setBtn(this.helpBtn, { html: '<i data-lucide="loader"></i>Sending…', disabled: true });
     this.setBtn(this.safeBtn, { html: '<i data-lucide="check"></i>I Am Safe', disabled: true });

@@ -31,8 +31,8 @@ if (GUIDE) {
  * @returns {boolean}
  */
 function alreadyConfirmed(ov, st) {
-  const phase = CheckIn.resolve(ov, st).phase;
-  return phase === 'safe' || phase === 'help';
+  // Only SAFE silences the alarm on reopen; after a help request the siren keeps sounding (distress signal).
+  return CheckIn.silencesSiren(CheckIn.resolve(ov, st).phase);
 }
 // ── Alarm sound: shared Siren (js/core/siren.js), so Exit Map / Check-in resume it after navigation ──
 /**

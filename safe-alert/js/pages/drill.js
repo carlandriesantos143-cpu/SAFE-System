@@ -29,7 +29,8 @@ function activateAlarm() {
 
   // Already responded (tap on I Am Safe / I Need Help, or a check-in restored after a reload): stay silent.
   const sub = CheckIn.submission();
-  if (window._safeConfirmed || (sub && sub.incident && sub.incident === localStorage.getItem(CheckIn.WINDOW_KEY))) return;
+  // A help request does NOT silence the drill tone (same distress-signal rule as the real alarm).
+  if (window._safeConfirmed || (sub && sub.status === 'safe' && sub.incident && sub.incident === localStorage.getItem(CheckIn.WINDOW_KEY))) return;
 
   // Start sound + vibration loop (shared Siren)
   stopAlarm = startAlarm();
