@@ -152,6 +152,9 @@ body.sx-lock{overflow:hidden;}
 .sx-dlg[data-type="danger"] .sx-dlg-icon,.sx-dlg[data-type="error"] .sx-dlg-icon{background:var(--crit-bg);color:var(--crit-ink);}
 .sx-dlg[data-type="warning"] .sx-dlg-icon{background:var(--warn-bg);color:var(--warn-ink);}
 .sx-dlg[data-type="success"] .sx-dlg-icon{background:var(--good-bg);color:var(--good-ink);}
+/* Amber confirm (drill): --warn-ink keeps white 14px text at 5:1 contrast (#D97706 is 3.2:1, below WCAG AA) */
+.sx-btn-warn{background:var(--warn-ink);border-color:var(--warn-ink);color:#FFFFFF;}
+.sx-btn-warn:hover:not(:disabled){background:#92400E;border-color:#92400E;}
 .sx-dlg-msg{margin:0;font-size:14px;line-height:20px;color:var(--text-mid);white-space:pre-line;overflow-wrap:anywhere;}
 .sx-dlg .sx-foot{border-top:0;padding:8px 24px 24px;}
 .sx-dlg .sx-foot [hidden]{display:none;}

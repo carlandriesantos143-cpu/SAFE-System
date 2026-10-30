@@ -1,6 +1,6 @@
 /**
  * @file dashboard/js/pages/index/overview-actions.js
- * @description Overview add-ons: quick actions with confirmation (drill, All-Clear, recalibrate, restart), button states and the aggregate headcount card.
+ * @description Overview add-ons: quick actions confirmed through window.showCustomConfirm (drill, All-Clear, recalibrate, restart), button states and the aggregate headcount card.
  * Overview page (index.html). Classic script (not an ES module): top-level functions stay global because inline onclick handlers call them.
  * Load order: overview-core → overview-refresh → overview-actions (shell scripts are deferred and run after these).
  * Reuses API and refresh() from the earlier Overview scripts. Only counts are shown here (RA 10173); names stay in Manage.
@@ -46,17 +46,21 @@
           if(!r.ok && d.success === undefined) d = { success:false, message: d.error || ('HTTP ' + r.status) };
           return d;
         }
+        /** @returns {string} Node id shown in the header (from /api/diagnostics), or a generic label before it loads. */
+        function nodeLabel(){ const n = ($('h-node').textContent || '').trim(); return n && n !== '—' ? n : 'the sensor node'; }
+        /* Confirmation copy matches Manage → Incident (All-Clear) and Settings → Commands; dialogs come from
+           window.showCustomConfirm (js/shell/shell-core.js): Esc, Cancel and the backdrop abort with no request sent. */
         const ACTIONS = {
           drill: {
-            title:'Start a drill now?',
-            text:'The building siren and beacon turn on, and every registered phone receives a DRILL notification. Continue only for an announced drill.',
-            go:'Start drill', ok:'Drill started · SAFE Alert roll call open',
+            confirm: ()=> ({ type:'warning', title:'Start Earthquake Drill?', confirmText:'Start Drill',
+              message:'• Sound the building siren and strobe beacon\n• Broadcast drill push alerts to all registered occupants\n• Open the digital safety headcount\n\nEnsure building marshals are notified before starting.' }),
+            ok:'Drill started · SAFE Alert roll call open',
             run: ()=> post('/cmd/drill', { active:true })
           },
           allclear: {
-            title:'Announce the All-Clear?',
-            text:'Every registered phone receives the All-Clear notification and the current roll-call responses are cleared. An active drill is stopped first.',
-            go:'Announce All-Clear', ok:'All-Clear announced to Saint Benedict Hall',
+            confirm: ()=> ({ type:'standard', title:'Announce the All-Clear?', confirmText:'Announce All-Clear',
+              message:'• An active drill is stopped first\n• Every registered phone gets an "All Clear" notification\n• The current Safe / Needs help list is cleared\n\nOnly do this after the Safety Officer has confirmed the building is safe and every Needs help request is resolved.' }),
+            ok:'All-Clear announced to Saint Benedict Hall',
             // same sequence as Manage → Incident (js/shell/shell-status.js): stop an active drill first, then notify
             run: async ()=> {
               if(typeof window.safeAllClear === 'function') return window.safeAllClear(S.mode);
@@ -65,54 +69,47 @@
             }
           },
           calibrate: {
-            title:'Recalibrate the sensor baseline?',
-            text:'Keep the sensor enclosure still while the ADXL345 baseline is re-measured.',
-            go:'Recalibrate', ok:'Calibration command sent',
+            confirm: ()=> ({ type:'standard', title:'Recalibrate Sensor Baseline?', confirmText:'Recalibrate',
+              message:`The ADXL345 resting baseline on ${nodeLabel()} is re-measured (100 samples averaged). Keep the sensor enclosure completely still on a stable, flat surface until calibration finishes.` }),
+            ok:'Calibration command sent',
             run: ()=> post('/cmd/calibrate', {})
           },
           restart: {
-            title:'Restart SAFE node?',
-            text:'Monitoring pauses briefly (about 10 s) while the ESP32 reboots and reconnects to the MQTT broker.',
-            go:'Restart node', ok:'Restart command sent · node rebooting',
+            confirm: ()=> ({ type:'danger', title:'Restart Sensor Node?', confirmText:'Restart Node',
+              message:`A reboot command is sent to ${nodeLabel()}. Seismic monitoring pauses for about 10 seconds while the ESP32 restarts and reconnects to the MQTT broker.` }),
+            ok:'Restart command sent · node rebooting',
             run: ()=> post('/cmd/restart', {})
           }
         };
-        let pending = null, lastTrigger = null;
-        const confirmBox = $('qa-confirm');
+        let asking = false;   // a confirmation dialog is open: ignore further quick-action clicks
         /**
-         * Opens the confirmation box for a quick action.
+         * Confirms, then runs a quick action with busy feedback on its button.
          * @param {string} kind Key of ACTIONS.
-         * @param {HTMLElement} [trigger] Button to refocus on close.
+         * @param {HTMLButtonElement} btn The quick-action button.
+         * @returns {Promise<void>}
          */
-        function openConfirm(kind, trigger){
-          const a = ACTIONS[kind]; if(!a) return;
-          pending = kind; lastTrigger = trigger || null;
-          $('qa-confirm-title').textContent = a.title;
-          $('qa-confirm-text').textContent = a.text;
-          $('qa-go').textContent = a.go;
-          confirmBox.classList.add('open');
-          $('qa-cancel').focus();
-        }
-        /** Closes the confirmation box. */
-        function closeConfirm(){
-          confirmBox.classList.remove('open'); pending = null;
-          if(lastTrigger && !lastTrigger.disabled) lastTrigger.focus();
-        }
-        document.querySelectorAll('.qa-bar [data-action]').forEach(b =>
-          b.addEventListener('click', ()=> openConfirm(b.dataset.action, b)));
-        $('qa-cancel').addEventListener('click', closeConfirm);
-        $('qa-go').addEventListener('click', async ()=> {
-          const kind = pending, a = ACTIONS[kind]; if(!a) return;
-          closeConfirm(); S.busy = true; applyButtons();
+        async function runAction(kind, btn){
+          const a = ACTIONS[kind]; if(!a || asking || S.busy || btn.disabled) return;
+          asking = true;
+          let confirmed = false;
+          try { confirmed = await showCustomConfirm(a.confirm()); } finally { asking = false; }
+          if(!confirmed) return;
+          applyButtons();
+          if(btn.disabled){ toast('Not sent: the system state changed while the dialog was open', false); return; }
+          S.busy = true; applyButtons();
+          btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true');
           try {
             const d = await a.run();
             if(d && d.success) toast(a.ok); else toast('Failed: ' + ((d && d.message) || 'no response'), false);
           } catch(e){ toast('Could not send command: ' + e.message, false); }
           finally {
+            btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy');
             S.busy = false; applyButtons(); refresh(); refreshHeadcount();
             if(kind === 'allclear' && typeof window.safeIncidentRefresh === 'function') window.safeIncidentRefresh();
           }
-        });
+        }
+        document.querySelectorAll('.qa-bar [data-action]').forEach(b =>
+          b.addEventListener('click', ()=> runAction(b.dataset.action, b)));
 
         /**
          * Enables / disables a quick action (never re-enables a control removed for the viewer's role).

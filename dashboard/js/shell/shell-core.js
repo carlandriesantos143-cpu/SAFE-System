@@ -102,11 +102,11 @@
   window.safeModal = { open: openModal, close: closeModal };
 
   /* ── Promise-based dialogs (replace window.alert / window.confirm on every dashboard page) ──
-     showCustomConfirm({ title, message, confirmText?, cancelText?, type?: 'standard'|'danger' }) → Promise<boolean>
+     showCustomConfirm({ title, message, confirmText?, cancelText?, type?: 'standard'|'warning'|'danger' }) → Promise<boolean>
      showCustomAlert({ title, message, okText?, type?: 'info'|'warning'|'error'|'success', dismissible? }) → Promise<true>
      One shared #sx-dialog is built on first use and runs through openModal/closeModal (focus trap, Esc, focus return).
-     Esc, Cancel and (when allowed) a backdrop click answer false. Danger dialogs ignore backdrop clicks and focus Cancel,
-     the safe choice; all others focus the primary button. Calls made while a dialog is open wait their turn.
+     Esc, Cancel and a backdrop click answer false (an alert can opt out of backdrop dismissal). Danger and warning
+     dialogs focus Cancel, the safe choice; all others focus the primary button. Calls made while a dialog is open wait their turn.
      Text is set with textContent only (never HTML); newlines in message are kept. */
   var DLG_ICONS = {
     info:    '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
@@ -154,7 +154,7 @@
         $('sx-dlg-title').textContent = o.title;
         $('sx-dlg-msg').textContent = o.message;
         ok.textContent = o.okText;
-        ok.className = 'btn ' + (o.type === 'danger' ? 'btn-danger' : 'btn-primary');
+        ok.className = 'btn ' + (o.type === 'danger' ? 'btn-danger' : o.type === 'warning' ? 'sx-btn-warn' : 'btn-primary');
         cancel.hidden = o.kind !== 'confirm';
         cancel.textContent = o.cancelText || 'Cancel';
         if (o.dismissible) m.removeAttribute('data-sx-static'); else m.setAttribute('data-sx-static', '');
@@ -168,7 +168,7 @@
         function onClose() { m.removeEventListener('click', onClick); resolve(answer); }
         m.addEventListener('click', onClick);
         m.addEventListener('sx-close', onClose, { once: true });
-        openModal(m, o.kind === 'confirm' && o.type === 'danger' ? cancel : ok);
+        openModal(m, o.kind === 'confirm' && (o.type === 'danger' || o.type === 'warning') ? cancel : ok);
       });
     });
     dlgQueue = p.catch(function () {});
@@ -176,15 +176,15 @@
   }
   /**
    * Styled replacement for window.confirm.
-   * @param {{title?:string, message?:string, confirmText?:string, cancelText?:string, type?:'standard'|'danger'}} o
+   * @param {{title?:string, message?:string, confirmText?:string, cancelText?:string, type?:'standard'|'warning'|'danger'}} o
    * @returns {Promise<boolean>} true only when the confirm button was chosen.
    */
   window.showCustomConfirm = function (o) {
     o = o || {};
-    var danger = o.type === 'danger';
-    return runDialog({ kind: 'confirm', type: danger ? 'danger' : 'standard', title: o.title || 'Are you sure?',
-      message: o.message || '', okText: o.confirmText || (danger ? 'Delete' : 'Confirm'), cancelText: o.cancelText,
-      dismissible: !danger });
+    var type = o.type === 'danger' || o.type === 'warning' ? o.type : 'standard';
+    return runDialog({ kind: 'confirm', type: type, title: o.title || 'Are you sure?',
+      message: o.message || '', okText: o.confirmText || (type === 'danger' ? 'Delete' : 'Confirm'), cancelText: o.cancelText,
+      dismissible: true });
   };
   /**
    * Styled replacement for window.alert.
