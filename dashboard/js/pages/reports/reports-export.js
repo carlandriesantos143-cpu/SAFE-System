@@ -214,7 +214,7 @@
           if (noRow) noRow.parentElement.remove();
           const tr = document.createElement('tr');
           tr.innerHTML = `<td>${new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</td>
-            <td>${from.slice(5)} – ${to.slice(5)}</td><td>${filtered.length}</td>`;
+            <td class="mono">${from.slice(5)} – ${to.slice(5)}</td><td class="mono">${filtered.length}</td>`;
           tbody.prepend(tr);
           return;
         }

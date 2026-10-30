@@ -69,14 +69,14 @@
             const peak = absPeak(e);
             const [d, t] = splitTs(e.timestamp);
             return `<tr>
-            <td>#${escH(e.id || e.event_num)}</td>
-            <td class="ev-date">${escH(d)}</td>
-            <td class="ev-time">${escH(t)}</td>
-            <td>${(+peak || 0).toFixed(2)}</td>
-            <td class="px sa-col">${Math.abs(e.peak_x || 0).toFixed(2)}</td>
-            <td class="py sa-col">${Math.abs(e.peak_y || 0).toFixed(2)}</td>
-            <td class="pz sa-col">${Math.abs(e.peak_z || 0).toFixed(2)}</td>
-            <td>${e.duration_s != null ? (+e.duration_s).toFixed(1) + 's' : '—'}</td>
+            <td class="mono">#${escH(e.id || e.event_num)}</td>
+            <td class="ev-date mono">${escH(d)}</td>
+            <td class="ev-time mono">${escH(t)}</td>
+            <td class="mono">${(+peak || 0).toFixed(2)}</td>
+            <td class="px sa-col mono">${Math.abs(e.peak_x || 0).toFixed(2)}</td>
+            <td class="py sa-col mono">${Math.abs(e.peak_y || 0).toFixed(2)}</td>
+            <td class="pz sa-col mono">${Math.abs(e.peak_z || 0).toFixed(2)}</td>
+            <td class="mono">${e.duration_s != null ? (+e.duration_s).toFixed(1) + 's' : '—'}</td>
             <td>${levelBadge(peak)}</td>
           </tr>`;
           })

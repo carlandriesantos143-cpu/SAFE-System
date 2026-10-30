@@ -26,7 +26,7 @@
               if(y){
                 y.grid = y.grid || {}; y.grid.color='#E2E8F0';
                 y.ticks = y.ticks || {}; y.ticks.color='#64748B';
-                y.ticks.font = { family:"'IBM Plex Mono', ui-monospace, monospace", size:11 };
+                y.ticks.font = { family:"'JetBrains Mono', ui-monospace, monospace", size:11 };
               }
             } else if(t==='doughnut'){
               (d.datasets||[]).forEach(function(ds){ ds.borderColor='#FFFFFF'; ds.borderWidth=2; ds.hoverOffset=4; });

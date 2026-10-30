@@ -132,12 +132,12 @@ function renderOccupants(list) {
   tbody.innerHTML = slice.map((o, i) => `
     <tr style="border-bottom:0.5px solid #E2E8F0;transition:background .15s;" onmouseover="this.style.background='#E2E8F0'" onmouseout="this.style.background=''">
       <td style="padding:8px 10px;color:#64748B;">${start + i + 1}</td>
-      <td style="padding:8px 10px;font-family:monospace;font-weight:600;color:#0F172A;">${escAttr(o.student_id || o.id || '—')}</td>
+      <td style="padding:8px 10px;font-family:var(--mono);font-weight:600;color:#0F172A;">${escAttr(o.student_id || o.id || '—')}</td>
       <td style="padding:8px 10px;font-weight:500;">${escAttr(o.name || '—')}</td>
       <td style="padding:8px 10px;color:#64748B;">${escAttr(o.role || '—')}</td>
       <td style="padding:8px 10px;color:#64748B;">${escAttr(o.department || '—')}</td>
       <td style="padding:8px 10px;color:#64748B;">${o.floor ? escAttr(floorLabel(o.floor)) : '—'}</td>
-      <td style="padding:8px 10px;">${o.contact_number ? '<a href="tel:'+escAttr(telOf(o.contact_number))+'" style="color:#0F172A;text-decoration:none;font-family:monospace;">'+escAttr(o.contact_number)+'</a>' : '<span style="color:#64748B;">—</span>'}</td>
+      <td style="padding:8px 10px;">${o.contact_number ? '<a href="tel:'+escAttr(telOf(o.contact_number))+'" style="color:#0F172A;text-decoration:none;font-family:var(--mono);">'+escAttr(o.contact_number)+'</a>' : '<span style="color:#64748B;">—</span>'}</td>
       <td style="padding:8px 10px;"><div class="occ-acts">
         ${codeCell(o)}
         <button type="button" class="occ-remove" data-id="${escAttr(o._rawId)}" aria-label="Remove ${escAttr(o.name || o._rawId)}" style="border:none;background:#FEF2F2;color:#DC2626;border-radius:4px;padding:3px 8px;font-size:11px;cursor:pointer;font-family:inherit;">Remove</button>

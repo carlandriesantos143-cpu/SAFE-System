@@ -36,7 +36,7 @@
 .badge.amber,.chip.warn{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line);} .badge.amber .dot,.chip.warn .dot{background:var(--warn);}
 .badge.orange{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-line);} .badge.orange .dot{background:var(--warn);}
 .badge.info{background:var(--info-bg);color:var(--info-ink);border-color:var(--info-line);} .badge.info .dot{background:var(--info);}
-.mini-chip{display:inline-flex;align-items:center;gap:8px;padding:0 8px;line-height:24px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:12px;color:var(--text-mid);font-family:var(--mono);}
+.mini-chip{display:inline-flex;align-items:center;gap:8px;padding:0 8px;line-height:24px;border-radius:8px;background:var(--surface);border:1px solid var(--border);font-size:12px;color:var(--text-mid);font-family:var(--mono);font-variant-numeric:tabular-nums;}
 .mini-chip svg{width:12px;height:12px;opacity:.75;}
 
 /* ── Tables ──────────────────────────────────────────────── */
@@ -134,14 +134,14 @@ body.drill .hero .eyebrow{color:var(--warn-ink);}
 .legend-dot{width:16px;height:2px;border-radius:0;}
 .legend-dash{width:16px;height:0;border-top:1px dashed var(--crit);}
 .legend-swatch{width:8px;height:8px;border-radius:50%;}
-.legend-count{font-family:var(--mono);color:var(--text-hi);font-weight:600;margin-left:auto;}
+.legend-count{font-family:var(--mono);color:var(--text-hi);font-weight:600;margin-left:auto;font-variant-numeric:tabular-nums;}
 /* donut legend as rows */
 .donut-legend{display:flex;flex-direction:column;gap:0;margin-top:8px;}
 .donut-legend .row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;color:var(--text-mid);}
 .donut-legend .row:last-child{border-bottom:0;}
 .donut-legend .row .nm{color:var(--text-hi);flex-grow:1;}
 .donut-legend .row .ct{margin-left:auto;font-family:var(--mono);font-weight:600;color:var(--text-hi);font-variant-numeric:tabular-nums;}
-.donut-legend .row .pc{font-family:var(--mono);font-size:12px;color:var(--text-low);width:48px;text-align:right;}
+.donut-legend .row .pc{font-family:var(--mono);font-size:12px;color:var(--text-low);width:48px;text-align:right;font-variant-numeric:tabular-nums;}
 
 /* ── Latest-event card ───────────────────────────────────── */
 .evt-hero{
@@ -180,8 +180,8 @@ body.drill .hero .eyebrow{color:var(--warn-ink);}
 .sev-major{background:var(--purple-bg);color:var(--sev-major);border-color:var(--purple-line);}
 /* legacy intensity aliases */
 .i-lo{background:var(--good-bg);color:var(--good-ink);} .i-md{background:var(--warn-bg);color:var(--warn-ink);} .i-hi{background:var(--crit-bg);color:var(--crit-ink);}
-.evid{font-family:var(--mono);font-weight:600;color:var(--text-hi);}
-.ts{color:var(--text-hi);font-family:var(--mono);font-size:14px;}
+.evid{font-family:var(--mono);font-weight:600;color:var(--text-hi);font-variant-numeric:tabular-nums;}
+.ts{color:var(--text-hi);font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums;}
 
 /* ── States / placeholders ───────────────────────────────── */
 .waiting{color:var(--text-low);font-size:12px;font-style:italic;}

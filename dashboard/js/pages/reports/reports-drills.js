@@ -72,7 +72,7 @@ window.ReportDrills = (function () {
       <td>${sourceText(d)}</td>
       <td>${esc(byText(d))}</td>
       <td class="num mono">${clear != null ? fDur(clear) : (live ? 'Running' : '—')}</td>
-      <td class="num"${title}>${head}</td>
+      <td class="num mono"${title}>${head}</td>
       <td><span class="st st-${st.key}" title="${st.text}">${st.short}</span>${st.sub ? `<span class="drill-tag">${st.sub}</span>` : ''}</td>
     </tr>`;
   }
