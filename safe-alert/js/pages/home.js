@@ -12,7 +12,7 @@ if (profile) {
   document.getElementById('profile-name').textContent  = profile.name;
   document.getElementById('profile-meta').textContent  = `${profile.student_id} · ${profile.role} · ${profile.department}`;
   const pv = document.getElementById('profile-verified');
-  if (pv) { pv.textContent = AUTH_LABEL[profile.auth_method] || AUTH_LABEL.legacy; pv.classList.toggle('ok', profile.auth_method === 'google'); }
+  if (pv) pv.innerHTML = authBadge(profile.auth_method);   // OLFU institutional badge or neutral chip (js/core/account.js)
   document.getElementById('profile-floor').textContent = profile.floor;
 }
 

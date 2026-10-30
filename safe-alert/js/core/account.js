@@ -6,7 +6,19 @@
  * Classic scripts (not ES modules): top-level names are shared globals, as inline onclick handlers expect.
  */
 /** Sign-in method labels shown on Home, the avatar menu and Edit Profile. */
-const AUTH_LABEL = { google: 'Verified · OLFU Google', code: 'Visitor Access Code', legacy: 'Unverified (older registration)' };
+const AUTH_LABEL = { google: 'OLFU Verified Account', code: 'Visitor Access Code', legacy: 'Unverified (older registration)' };
+
+/**
+ * Sign-in method badge for Home and the avatar menu. An OLFU Google account gets the institutional badge
+ * (16px OLFU seal + label); access-code and older registrations keep the neutral chip.
+ * @param {string} [method] Profile auth_method (google, code, legacy).
+ * @returns {string} Badge HTML (fixed strings only, no user data).
+ */
+function authBadge(method) {
+  if (method === 'google')
+    return '<span class="inst-badge"><img src="assets/images/olfu-logo.png" alt="" width="16" height="16" decoding="async"/>' + AUTH_LABEL.google + '</span>';
+  return '<span class="am-chip">' + (AUTH_LABEL[method] || AUTH_LABEL.legacy) + '</span>';
+}
 
 // ── Avatar + account menu (header) ───────────────────────────
 /** Account avatar button + menu in the page header. */
@@ -40,7 +52,7 @@ const Avatar = {
         <div class="am-head">
           <div class="am-name">${esc(p.name)}</div>
           <div class="am-sub">${esc(p.student_id)}</div>
-          <div class="am-chip ${p.auth_method === 'google' ? 'ok' : ''}">${esc(AUTH_LABEL[p.auth_method] || AUTH_LABEL.legacy)}</div>
+          <div class="am-badge">${authBadge(p.auth_method)}</div>
         </div>
         <button type="button" class="am-item" role="menuitem" data-act="edit">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit Profile</button>

@@ -27,9 +27,13 @@
 .ca-sub{margin-top:8px;font-size:13px;color:var(--text-mid);line-height:1.5;}
 /* Zero-scroll: header + one check-in card that fills the space above the bottom nav (buttons in the thumb zone).
    Response headcounts are an Admin Dashboard concern (RA 10173); this screen reports only this occupant's status. */
-body.checkin-page{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;}
-body.checkin-page .content{flex:1 1 auto;display:flex;flex-direction:column;}
-body.checkin-page .checkin-card{flex:1 1 auto;min-height:0;margin-bottom:0;}
+body.checkin-page{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;}
+body.checkin-page .content{flex:1 1 auto;display:flex;flex-direction:column;justify-content:space-between;
+  padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));}
+body.checkin-page .checkin-card{margin-bottom:16px;}
+.checkin-actions{margin-top:auto;margin-bottom:12px;}
+/* Short phones: tighten the status card so both 64px buttons stay above the nav without scrolling */
+@media (max-height:700px){body.checkin-page .checkin-card{padding:16px;}body.checkin-page #checkin-icon{width:48px;height:48px;margin-bottom:8px !important;}}
 </style>
 </head>
 <body class="checkin-page">
@@ -52,12 +56,15 @@ body.checkin-page .checkin-card{flex:1 1 auto;min-height:0;margin-bottom:0;}
       <div class="ca-sub">Safety check-in will automatically activate when an earthquake or building drill is detected.</div>
     </div>
     <div id="confirm-sub" role="status" aria-live="polite">Checking system status…</div>
-    <!-- Locked until the first status reply decides the state (no free taps during page load) -->
+  </div>
+
+  <!-- Thumb zone: docked 12px above the bottom nav. Locked until the first status reply decides the state. -->
+  <div class="checkin-actions">
     <button class="btn btn-green is-locked" id="btn-safe" onclick="handleSafe()" disabled aria-disabled="true">
       <i data-lucide="check"></i>I Am Safe
     </button>
     <button class="btn btn-help btn-red-soft is-locked" id="btn-help" onclick="handleHelp()" disabled aria-disabled="true">
-      <i data-lucide="alert-circle"></i>I Need Help
+      <i data-lucide="alert-triangle"></i>I Need Help
     </button>
   </div>
 

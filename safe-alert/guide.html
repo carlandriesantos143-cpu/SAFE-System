@@ -20,6 +20,9 @@
 :root,:root[data-theme="light"]{--g-page:#FFFFFF;--g-step:#F8FAFC;--g-step-line:#E2E8F0;--g-num:#0284C7;}
 :root[data-theme="dark"]{--g-page:#0F172A;--g-step:#111827;--g-step-line:#1E293B;--g-num:#38BDF8;}
 html,body{background:var(--g-page);}
+/* Fill the screen: the action docks at the bottom of the thumb zone (margin-top:auto), 12px above the nav */
+body.guide-page{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;}
+.guide-page .content{flex:1 1 auto;display:flex;flex-direction:column;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));}
 .guide-page .page-header.navy{background:var(--g-page);}
 .g-head{display:flex;align-items:center;gap:8px;padding-right:56px;}
 .g-back{flex:none;width:40px;height:40px;margin-left:-8px;border:0;border-radius:50%;background:transparent;color:var(--text-hi);
@@ -29,8 +32,19 @@ html,body{background:var(--g-page);}
 .g-head h1{margin:0;}
 .g-intro{font-size:14px;line-height:1.5;color:var(--text-mid);margin:0 0 16px;}
 .g-steps{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:8px;}
-.g-step{display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;background:var(--g-step);border:1px solid var(--g-step-line);}
-.g-step img{flex:none;width:56px;height:56px;border-radius:12px;background:#fff;object-fit:contain;padding:4px;box-sizing:border-box;}
+.g-step{display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;background:var(--g-step);border:1px solid var(--g-step-line);
+  transition:transform .25s ease,box-shadow .25s ease;-webkit-tap-highlight-color:transparent;}
+@media (hover:hover){.g-step:hover{transform:translateY(-4px);box-shadow:0 10px 20px -5px rgba(0,0,0,.08),0 4px 6px -2px rgba(0,0,0,.04);}}
+.g-step:active{transform:translateY(-4px);box-shadow:0 10px 20px -5px rgba(0,0,0,.08),0 4px 6px -2px rgba(0,0,0,.04);}
+:root[data-theme="dark"] .g-step:active{box-shadow:0 10px 20px -5px rgba(0,0,0,.45),0 4px 6px -2px rgba(0,0,0,.3);}
+@media (hover:hover){:root[data-theme="dark"] .g-step:hover{box-shadow:0 10px 20px -5px rgba(0,0,0,.45),0 4px 6px -2px rgba(0,0,0,.3);}}
+.g-step img{flex:none;width:56px;height:56px;border-radius:12px;background:#fff;object-fit:contain;padding:4px;box-sizing:border-box;
+  animation:gentleFloat 3s ease-in-out infinite;will-change:transform;}
+/* Ambient float on the step icons only (transform: no layout shift), staggered 0 / 0.2 / 0.4 s */
+@keyframes gentleFloat{0%,100%{transform:translateY(0px);}50%{transform:translateY(-3px);}}
+.g-step:nth-child(2) img{animation-delay:.2s;}
+.g-step:nth-child(3) img{animation-delay:.4s;}
+@media (prefers-reduced-motion:reduce){.g-step,.g-step img{animation:none;transition:none;}.g-step:hover,.g-step:active{transform:none;}}
 .g-num{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g-num);}
 .g-label{font-size:18px;font-weight:800;line-height:1.3;color:var(--text-hi);letter-spacing:.01em;}
 .g-cap{font-size:14px;line-height:1.4;color:var(--text-mid);}
@@ -38,15 +52,15 @@ html,body{background:var(--g-page);}
   background:var(--amber-light);border:1px solid var(--amber-line);font-size:14px;line-height:1.5;color:var(--text-hi);}
 .g-advisory svg{flex:none;width:20px;height:20px;stroke:var(--amber-dark);margin-top:1px;}
 :root[data-theme="dark"] .g-advisory svg{stroke:#FCD34D;}
-.g-source{font-size:12px;line-height:1.5;color:var(--slate);margin:0 0 24px;}
-.g-cta{width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;
+.g-source{font-size:12px;line-height:1.5;color:var(--slate);margin:0 0 16px;}
+.g-cta{margin-top:auto;margin-bottom:12px;width:100%;min-height:56px;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;
   background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:700;text-decoration:none;}
 .g-cta svg{width:20px;height:20px;stroke:currentColor;}
 .g-cta:active{opacity:.9;}
 .g-cta:focus-visible,.g-back:focus-visible{outline:3px solid var(--info);outline-offset:2px;}
 </style>
 </head>
-<body class="guide-page">
+<body class="guide-page" ontouchstart="">
 
 <header class="page-header navy">
   <div class="g-head">

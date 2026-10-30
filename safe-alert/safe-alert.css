@@ -376,6 +376,13 @@ body.dark-mode select option:disabled{color:#94A3B8 !important;}
   background:var(--surface-2);color:var(--text-mid);border:1px solid var(--border);}
 .am-chip.ok{background:var(--green-light);color:var(--green-dark);border-color:var(--green-line);}
 :root[data-theme="dark"] .am-chip.ok{color:#6EE7B7;}
+/* Institutional badge (OLFU Google accounts): 16px seal + label. Replaces the generic green "Verified" pill. */
+.am-badge{margin-top:8px;line-height:0;}
+.am-badge .am-chip{margin-top:0;}
+.inst-badge{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:6px;
+  background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;font-size:11px;font-weight:600;line-height:16px;white-space:nowrap;}
+.inst-badge img{width:16px;height:16px;flex:none;object-fit:contain;display:block;}
+:root[data-theme="dark"] .inst-badge{background:rgba(6,95,70,.2);border-color:rgba(167,243,208,.2);color:#6EE7B7;}
 .am-item{width:100%;min-height:44px;display:flex;align-items:center;gap:12px;padding:0 8px;border:0;border-radius:var(--radius-sm);
   background:none;color:var(--text-hi);font-size:14px;font-weight:500;text-align:left;}
 .am-item:hover,.am-item:focus-visible{background:var(--surface-2);outline:none;}
@@ -412,8 +419,19 @@ body.dark-mode select option:disabled{color:#94A3B8 !important;}
 /* ── Edit Profile: account & data management (RA 10173 self-erasure), quiet by design ── */
 .btn-danger{background:var(--red);border-color:var(--red);color:#fff;}
 .btn-danger:active{background:var(--red-dark);border-color:var(--red-dark);}
-.danger-zone{margin-top:32px;padding-top:24px;border-top:1px solid var(--border);}
-.dz-title{font-size:12px;font-weight:600;color:var(--text-low);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+/* Data Privacy & Account (Edit Profile): neutral surface, muted danger outline button. Confirmation dialog follows. */
+.danger-zone{margin-top:32px;padding:16px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;}
+:root[data-theme="dark"] .danger-zone{background:var(--surface);border-color:var(--border-hi);}
+.dz-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--text-hi);line-height:1.4;margin:0 0 8px;}
+.dz-title svg{width:18px;height:18px;stroke:var(--text-mid);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;}
+.danger-zone .dz-caption{max-width:none;margin:0 0 16px;font-size:13px;line-height:1.5;color:var(--text-mid);}
+.dz-erase{width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;
+  border:1px solid #DC2626;border-radius:12px;background:transparent;color:#DC2626;font-size:14px;font-weight:600;cursor:pointer;}
+.dz-erase svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;}
+.dz-erase:active{background:#FEF2F2;}
+.dz-erase:focus-visible{outline:3px solid #FCA5A5;outline-offset:2px;}
+:root[data-theme="dark"] .dz-erase{border-color:#EF4444;color:#FCA5A5;}
+:root[data-theme="dark"] .dz-erase:active{background:rgba(239,68,68,.14);}
 .dz-btn{min-height:44px;display:inline-flex;align-items:center;gap:8px;margin-left:-8px;padding:0 8px;border:0;border-radius:var(--radius-sm);
   background:none;color:var(--red-dark);font-size:14px;font-weight:600;text-align:left;}
 .dz-btn:hover,.dz-btn:focus-visible{background:var(--red-light);}
@@ -601,25 +619,22 @@ body{height:auto;min-height:100%;}
 body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 
 /* Check-in buttons (iamsafe.html) */
-.checkin-card .btn{min-height:64px;padding:0 20px;font-size:18px;font-weight:700;border-radius:16px;}
-.checkin-card .btn svg{width:22px;height:22px;}
-.checkin-card .btn+.btn{margin-top:12px;}
+.checkin-actions .btn{min-height:64px;padding:0 20px;font-size:18px;font-weight:700;border-radius:16px;}
+.checkin-actions .btn svg{width:22px;height:22px;}
+.checkin-actions .btn+.btn{margin-top:12px;}
 /* I Am Safe: solid emerald · I Need Help: solid crimson (white text ≥ 6:1 on both) */
-.checkin-card .btn-green{background:#059669;border-color:#059669;color:#fff;}
-.checkin-card .btn-green:active{background:#047857;border-color:#047857;}
-.checkin-card .btn-help{background:#DC2626;border-color:#DC2626;color:#fff;}
-.checkin-card .btn-help:active{background:#B91C1C;border-color:#B91C1C;}
-.checkin-card .btn-help.is-sent,.checkin-card .btn-help.is-sent:disabled{background:#7F1D1D;border-color:#FCA5A5;color:#fff;opacity:1;}
-:root[data-theme="dark"] .checkin-card .btn-green{background:#059669;border-color:#059669;}
-:root[data-theme="dark"] .checkin-card .btn-help{background:#DC2626;border-color:#DC2626;}
+.checkin-actions .btn-green{background:#059669;border-color:#059669;color:#fff;}
+.checkin-actions .btn-green:active{background:#047857;border-color:#047857;}
+.checkin-actions .btn-help{background:#DC2626;border-color:#DC2626;color:#fff;}
+.checkin-actions .btn-help:active{background:#B91C1C;border-color:#B91C1C;}
+.checkin-actions .btn-help.is-sent,.checkin-actions .btn-help.is-sent:disabled{background:#7F1D1D;border-color:#FCA5A5;color:#fff;opacity:1;}
+:root[data-theme="dark"] .checkin-actions .btn-green{background:#059669;border-color:#059669;}
+:root[data-theme="dark"] .checkin-actions .btn-help{background:#DC2626;border-color:#DC2626;}
 /* Confirmed Safe keeps its calm, legible confirmed look */
-.checkin-card .btn.is-confirmed,.checkin-card .btn.is-confirmed:disabled{background:var(--green-light);border-color:var(--green);color:var(--green-dark);}
-/* Thumb zone: the check-in card fills the first screen and its buttons sit at its bottom, just above the nav */
-.checkin-card{display:flex;flex-direction:column;
-  min-height:clamp(360px, calc(100vh - var(--nav-h) - 150px - var(--em-strip-h,0px)), 620px);
-  min-height:clamp(360px, calc(100svh - var(--nav-h) - 150px - var(--em-strip-h,0px) - env(safe-area-inset-bottom,0px)), 620px);}
-.checkin-card #confirm-sub{margin-bottom:24px;}
-.checkin-card #btn-safe{margin-top:auto;}
+.checkin-actions .btn.is-confirmed,.checkin-actions .btn.is-confirmed:disabled{background:var(--green-light);border-color:var(--green);color:var(--green-dark);}
+/* Thumb zone (iamsafe.html page styles): status card at the top, .checkin-actions docked 12px above the bottom nav */
+.checkin-card{display:flex;flex-direction:column;}
+.checkin-card #confirm-sub{margin-bottom:0;}
 
 /* ══ v37: emergency screen layout (alert.html / drill.html) ═══════════════════
    One shared, zero-scroll layout. Height comes from the measured visible screen (--app-h, js/core/screen-fit.js),

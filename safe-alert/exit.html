@@ -14,9 +14,35 @@
 <script>(function(){try{document.documentElement.setAttribute("data-theme",localStorage.getItem("safe_theme")||"light")}catch(e){document.documentElement.setAttribute("data-theme","light")}})();</script>
 <script src="vendor/lucide.min.js"></script>
 <style>
-.floor-btn{padding:7px 14px;border-radius:8px;background:var(--surface-2);border:1.5px solid var(--border);font-size:12px;font-weight:500;color:var(--slate);cursor:pointer;font-family:var(--font-body);transition:all .15s;}
-.floor-btn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
-.floor-image{width:100%;border-radius:12px;object-fit:contain;max-height:300px;display:block;}
+/* Floor tabs: 5 equal, 44px targets; selected = solid ink, others = white with a visible border (AA contrast) */
+.floor-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-bottom:16px;}
+.floor-btn{min-height:44px;padding:0 4px;border-radius:10px;background:var(--surface);border:1px solid var(--border-hi);
+  font-family:var(--font-body);font-size:14px;font-weight:600;color:var(--text-hi);cursor:pointer;transition:background-color .12s,border-color .12s,color .12s;}
+.floor-btn:active{background:var(--surface-2);}
+.floor-btn.on,.floor-btn.on:active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);}
+.floor-btn:focus-visible,.map-card:focus-visible{outline:3px solid var(--info);outline-offset:2px;}
+/* Map card: clean white surface; the whole card opens the full-screen zoomable view */
+.map-card{background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:16px;margin-bottom:12px;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+:root[data-theme="dark"] .map-card{background:var(--surface);border-color:var(--border);}
+.map-card:active{border-color:var(--border-hi);}
+.map-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;}
+.map-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text-hi);}
+.map-title svg{width:16px;height:16px;stroke:var(--info);}
+.map-hint{font-size:12px;color:var(--slate);display:flex;align-items:center;gap:4px;white-space:nowrap;}
+.map-hint svg{width:14px;height:14px;stroke:var(--slate);}
+.floor-image{width:100%;border-radius:8px;object-fit:contain;max-height:300px;display:block;background:#fff;}
+.map-meta{font-size:12px;color:var(--slate);margin-top:8px;}
+/* Guideline cards: same neutral surface, compact type */
+.gl-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:12px;}
+.gl-head{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text-hi);margin-bottom:8px;}
+.gl-head svg{width:16px;height:16px;flex:none;}
+.gl-list{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none;}
+.gl-item{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;color:var(--text-mid);}
+.gl-item b{color:var(--text-hi);font-weight:600;}
+.gl-dot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:6px;}
+.gl-item.warn{color:var(--red-dark);}
+.gl-item.warn b{color:var(--red-dark);}
+:root[data-theme="dark"] .gl-item.warn,:root[data-theme="dark"] .gl-item.warn b{color:#FCA5A5;}
 .floor-placeholder{width:100%;height:200px;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;}
 .floor-placeholder svg{width:36px;height:36px;stroke:var(--text-low);}
 .floor-placeholder p{font-size:12px;color:var(--slate);text-align:center;line-height:1.5;}
@@ -35,19 +61,19 @@
 
   <!-- Floor selector -->
   <div class="section-label">Select Floor</div>
-  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;">
-    <button class="floor-btn on" onclick="showFloor('ground',this)">Ground</button>
-    <button class="floor-btn" onclick="showFloor('2nd',this)">2nd</button>
-    <button class="floor-btn" onclick="showFloor('3rd',this)">3rd</button>
-    <button class="floor-btn" onclick="showFloor('4th',this)">4th</button>
-    <button class="floor-btn" onclick="showFloor('5th',this)">5th</button>
+  <div class="floor-tabs" role="group" aria-label="Floor">
+    <button type="button" class="floor-btn on" onclick="showFloor('ground',this)">Ground</button>
+    <button type="button" class="floor-btn" onclick="showFloor('2nd',this)">2nd</button>
+    <button type="button" class="floor-btn" onclick="showFloor('3rd',this)">3rd</button>
+    <button type="button" class="floor-btn" onclick="showFloor('4th',this)">4th</button>
+    <button type="button" class="floor-btn" onclick="showFloor('5th',this)">5th</button>
   </div>
 
-  <!-- Floor plan display -->
-  <div class="card" style="margin-bottom:10px;">
-    <div style="font-size:13px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
-      <i data-lucide="map" style="width:15px;height:15px;stroke:var(--navy-mid);"></i>
-      <span id="map-title">Ground Floor Plan</span>
+  <!-- Floor plan: the whole card opens the full-screen zoomable view (openFullscreen in js/pages/exit.js) -->
+  <div class="map-card" id="map-card" role="button" tabindex="0" aria-label="Open the floor plan full screen">
+    <div class="map-head">
+      <div class="map-title"><i data-lucide="map"></i><span id="map-title">Ground Floor Plan</span></div>
+      <div class="map-hint"><i data-lucide="maximize-2"></i>Tap to enlarge</div>
     </div>
     <div id="floor-map-wrap">
       <div class="floor-placeholder">
@@ -57,41 +83,24 @@
     </div>
   </div>
 
-  <!-- Building info -->
-  <div class="card" style="margin-bottom:10px;">
-    <div style="font-size:13px;font-weight:600;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
-      <i data-lucide="navigation" style="width:15px;height:15px;stroke:var(--navy-mid);"></i>
-      Evacuation Routes
-    </div>
-    <div style="display:flex;flex-direction:column;gap:8px;">
-      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;">
-        <div style="width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0;margin-top:6px;"></div>
-        <span><strong>Primary Route:</strong> Follow corridor directional arrows to the nearest emergency staircase (West Stairs or East Stairs).</span>
-      </div>
-      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;">
-        <div style="width:8px;height:8px;border-radius:50%;background:var(--amber);flex-shrink:0;margin-top:6px;"></div>
-        <span><strong>Ground Exits:</strong> Disperse to the outside via the Main Entrance Lobby (West Exit) or the East Ground Exit Doors.</span>
-      </div>
-      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5;color:var(--red);">
-        <div style="width:8px;height:8px;border-radius:50%;background:var(--red);flex-shrink:0;margin-top:6px;"></div>
-        <span><strong>Elevator Warning:</strong> Strictly do <strong>NOT</strong> use the elevator during or immediately after an earthquake. Always use the stairs.</span>
-      </div>
-    </div>
-  </div>
+  <!-- Evacuation routes -->
+  <section class="gl-card" aria-labelledby="gl-routes">
+    <div class="gl-head" id="gl-routes"><i data-lucide="navigation" style="stroke:var(--info);"></i>Evacuation Routes</div>
+    <ul class="gl-list">
+      <li class="gl-item"><span class="gl-dot" style="background:var(--green);"></span><span><b>Primary Route:</b> Follow the corridor arrows to the nearest emergency staircase (West Stairs or East Stairs).</span></li>
+      <li class="gl-item"><span class="gl-dot" style="background:var(--amber);"></span><span><b>Ground Exits:</b> Leave through the Main Entrance Lobby (West Exit) or the East Ground Exit Doors.</span></li>
+      <li class="gl-item warn"><span class="gl-dot" style="background:var(--red);"></span><span><b>Do not use the elevator</b> during or right after an earthquake. Always use the stairs.</span></li>
+    </ul>
+  </section>
 
-  <!-- Assembly area -->
-  <div style="background:var(--red-light);border-radius:12px;padding:12px 14px;display:flex;align-items:flex-start;gap:10px;">
-    <i data-lucide="map-pin" style="width:16px;height:16px;stroke:var(--red);flex-shrink:0;margin-top:1px;"></i>
-    <div>
-      <div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px;">Assembly Area</div>
-      <div class="fs-12" style="line-height:1.6;color:var(--text-hi);">
-        <strong>Assembly Point:</strong> <span id="assembly-area" data-bind="assembly">Open Grounds &amp; Parking Area of Tamaraw Building (Tamaraw Hills)</span>
-      </div>
-      <div class="fs-12 text-slate" style="line-height:1.6;margin-top:4px;">
-        <strong>Advisory Protocol:</strong> Proceed directly to the open grounds. Keep clear of building perimeters, glass windows, and overhead utility lines until the All-Clear is declared.
-      </div>
-    </div>
-  </div>
+  <!-- Assembly area (neutral card; the pink container is gone) -->
+  <section class="gl-card" aria-labelledby="gl-assembly">
+    <div class="gl-head" id="gl-assembly"><i data-lucide="map-pin" style="stroke:var(--green);"></i>Assembly Area</div>
+    <ul class="gl-list">
+      <li class="gl-item"><span><b>Assembly Point:</b> <span id="assembly-area" data-bind="assembly">Open Grounds &amp; Parking Area of Tamaraw Building (Tamaraw Hills)</span></span></li>
+      <li class="gl-item"><span>Go directly to the open grounds. Keep clear of building walls, glass windows, and overhead utility lines until the All Clear is announced.</span></li>
+    </ul>
+  </section>
 
 </div>
 

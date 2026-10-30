@@ -51,7 +51,7 @@ function renderPhase(phase, force) {
   const ic      = document.getElementById('checkin-icon');
 
   const SAFE_DEFAULT = '<i data-lucide="check"></i>I Am Safe';
-  const HELP_DEFAULT = '<i data-lucide="alert-circle"></i>I Need Help';
+  const HELP_DEFAULT = '<i data-lucide="alert-triangle"></i>I Need Help';
   adv.hidden = phase !== 'idle';
   sub.className = '';
 
@@ -113,7 +113,7 @@ async function handleSafe() {
   sending = true;
   const btn = document.getElementById('btn-safe');
   setBtn(btn, { html: '<i data-lucide="loader"></i>Sending…', disabled: true });
-  setBtn(document.getElementById('btn-help'), { html: '<i data-lucide="alert-circle"></i>I Need Help', disabled: true });
+  setBtn(document.getElementById('btn-help'), { html: '<i data-lucide="alert-triangle"></i>I Need Help', disabled: true });
   document.getElementById('confirm-sub').textContent = 'Sending your check-in…';
   document.getElementById('confirm-sub').className = '';
   lucide.createIcons();

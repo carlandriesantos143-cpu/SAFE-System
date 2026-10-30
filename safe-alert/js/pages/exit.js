@@ -90,13 +90,13 @@ function renderFloor(floor, plan) {
   const image = plan?.src;
   if (image) {
     wrap.innerHTML = `
-      <div style="position:relative;cursor:pointer;" onclick="openFullscreen('${floor}')">
+      <div style="position:relative;">
         <img class="floor-image" id="floor-img" alt="${FLOOR_LABELS[floor]} floor plan"/>
         <div style="position:absolute;bottom:8px;right:8px;background:rgba(26,29,59,0.75);color:#fff;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:600;display:flex;align-items:center;gap:5px;">
           <i data-lucide="maximize-2" style="width:12px;height:12px;stroke:#fff;"></i>View full
         </div>
       </div>
-      <div style="font-size:11px;color:var(--slate);margin-top:6px;">
+      <div class="map-meta">
         ${plan.custom ? 'Floor plan uploaded by building admin' : 'Official evacuation plan · works offline'}
       </div>`;
     // src set via property (not template) so an uploaded data-URL can't break out of the attribute.
@@ -207,6 +207,16 @@ function closeFullscreen() {
   const overlay = document.getElementById('fs-overlay');
   if (overlay) overlay.remove();
 }
+
+// The whole map card opens the full-screen view (tap, Enter or Space). Nothing opens while a plan is still loading.
+(function bindMapCard() {
+  const card = document.getElementById('map-card');
+  if (!card) return;
+  card.addEventListener('click', () => openFullscreen(currentFloor));
+  card.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFullscreen(currentFloor); }
+  });
+})();
 
 // Init
 loadBuilding();
