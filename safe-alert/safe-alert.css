@@ -797,3 +797,59 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 .action-card .qa-body{flex:1 1 auto;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-width:0;width:100%;}
 .action-card .qa-t,.action-card .qa-s{overflow-wrap:anywhere;}
 .action-card .qa-body .badge{margin-top:auto;max-width:100%;white-space:normal;line-height:1.3;padding:3px 8px;text-align:left;}
+
+
+/* ══ v49: sign-in step single-viewport lock (register.html, body.auth-mode ONLY) ══════════════════
+   The profile / Edit Profile form on the same page is taller than a phone and keeps normal scrolling
+   (setAuthLayout() removes .auth-mode there). On the sign-in step the page never scrolls or rubber-bands:
+   one flex column at the measured visible height (--app-h, js/core/screen-fit.js; 100dvh can resolve taller on
+   Android). The hero is the part that gives way (min-height:0, its pulse is clipped inside it); the sheet keeps
+   its content, and only if it still cannot fit (e.g. browser install guidance on a very short phone) it scrolls
+   inside itself, never the page. */
+html:has(body.auth-mode){height:100%;overflow:hidden;overscroll-behavior:none;}
+body.auth-mode{box-sizing:border-box;height:100vh;height:100dvh;height:var(--app-h,100dvh);max-height:100dvh;min-height:0;
+  overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column;justify-content:space-between;
+  padding-top:max(12px, env(safe-area-inset-top, 0px));}
+body.auth-mode > .content{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;}
+body.auth-mode #auth-screen:not([hidden]){flex:0 1 auto;min-height:0;display:flex;flex-direction:column;}
+/* Hero: shrinks first; the heartbeat rings stay inside it (no page overflow) */
+body.auth-mode .auth-hero{flex:1 1 auto;min-height:0;overflow:hidden;padding:44px 16px 12px;}
+body.auth-mode .auth-hero .hdr-actions{top:0;}
+body.auth-mode .hero-mark{margin:0 auto 8px;}
+body.auth-mode .hero-title{font-size:22px;}
+body.auth-mode .hero-sub{margin-top:4px;}
+/* Sheet: tighter rhythm; the bottom safe-area padding lives here because the sheet is the bottom edge */
+body.auth-mode .auth-sheet{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  padding:20px 16px max(16px, env(safe-area-inset-bottom, 0px));border-radius:28px 28px 0 0;}
+body.auth-mode .auth-sheet h2{margin-bottom:4px;}
+body.auth-mode .auth-sheet .sheet-lead{font-size:13px;line-height:1.45;margin-bottom:16px;}
+body.auth-mode .auth-sheet .notice{padding:8px 12px;margin-bottom:12px;}
+body.auth-mode .auth-sheet .auth-note{margin:0 0 12px;}
+body.auth-mode .auth-option{min-height:50px;}
+body.auth-mode .g-wrap .gsi-slot{height:50px;}
+body.auth-mode .g-wrap .gsi-slot > div{transform:scaleY(1.25);}
+body.auth-mode .auth-caption{margin-top:4px;}
+body.auth-mode .auth-sheet .or-divider{margin:12px 0;}
+body.auth-mode .sheet-grip{margin:12px auto 0;}
+/* Short phones (375x667 class): smaller logo + glow, no grip; buttons keep 50px */
+@media (max-height:720px){
+  body.auth-mode .hero-mark{width:72px;height:72px;margin-bottom:6px;}
+  body.auth-mode .hero-mark img{width:72px;height:72px;border-radius:18px;}
+  body.auth-mode .hb-core{width:132px;height:132px;}
+  body.auth-mode .hb-wave{width:108px;height:108px;}
+  body.auth-mode .hero-title{font-size:20px;}
+  body.auth-mode .sheet-grip{display:none;}
+  body.auth-mode .auth-sheet{padding-top:16px;}
+}
+
+/* Install guidance card (only in a normal browser tab, never in the installed app): compact on the sign-in step
+   of shorter screens so both sign-in buttons stay on screen. Keeps the title, Install button and dismiss (x). */
+@media (max-height:800px){
+  body.auth-mode #install-guide .ig-card{padding:12px;gap:8px;margin-bottom:12px;}
+  body.auth-mode #install-guide .ig-ico{display:none;}
+  body.auth-mode #install-guide .ig-body{font-size:0;}            /* hides the description text node only */
+  body.auth-mode #install-guide .ig-title{font-size:14px;margin:0;}
+  body.auth-mode #install-guide .ig-note{display:none;}
+  body.auth-mode #install-guide .ig-btn{font-size:14px;margin-top:8px;min-height:40px;}
+  body.auth-mode #install-guide .ig-x{margin:-4px -4px 0 0;}
+}
