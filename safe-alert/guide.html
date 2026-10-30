@@ -20,33 +20,6 @@
 :root,:root[data-theme="light"]{--g-page:#FFFFFF;--g-step:#F8FAFC;--g-step-line:#E2E8F0;--g-num:#0284C7;}
 :root[data-theme="dark"]{--g-page:#0F172A;--g-step:#111827;--g-step-line:#1E293B;--g-num:#38BDF8;}
 html,body{background:var(--g-page);}
-/* Fill the screen: the action docks at the bottom of the thumb zone (margin-top:auto), 12px above the nav */
-/* Strict viewport lock: one screen, no page scroll. The steps list is the only part that may give way. */
-html:has(body.guide-page){height:100%;overflow:hidden;}
-body.guide-page{display:flex;flex-direction:column;height:100vh;height:100dvh;max-height:100dvh;overflow:hidden;overscroll-behavior:none;}
-.guide-page .content{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px));}
-.guide-page .g-steps{flex:0 1 auto;min-height:0;padding:8px 0 6px;margin-top:-8px;}
-.guide-page .g-cta{flex:none;}
-/* Short phones (e.g. 375x667): tighter steps, no source line, so everything stays on one screen */
-@media (max-height:760px){
-  .g-intro{font-size:13px;margin-bottom:12px;}
-  .g-step{padding:12px;gap:12px;}
-  .g-step img{width:44px;height:44px;}
-  .g-label{font-size:16px;}
-  .g-advisory{padding:12px;}
-  .g-source{display:none;}
-}
-/* Very short phones (375x667 class): shorter intro and tighter rhythm so the CTA still docks 12px above the nav */
-@media (max-height:700px){
-  .g-intro-more{display:none;}
-  .g-intro{margin-bottom:8px;}
-  .g-steps{gap:6px;margin-bottom:12px;}
-  .g-step{padding:8px 12px;}
-  .g-cap{font-size:13px;line-height:1.3;}
-  .g-advisory{padding:10px 12px;font-size:13px;margin-bottom:12px;}
-  .g-cta{min-height:52px;}
-  .g-num{display:none;}   /* the ordered cards still read Duck → Cover → Hold On */
-}
 .guide-page .page-header.navy{background:var(--g-page);}
 .g-head{display:flex;align-items:center;gap:8px;padding-right:56px;}
 .g-back{flex:none;width:40px;height:40px;margin-left:-8px;border:0;border-radius:50%;background:transparent;color:var(--text-hi);
@@ -77,6 +50,40 @@ body.guide-page{display:flex;flex-direction:column;height:100vh;height:100dvh;ma
 .g-cta svg{width:20px;height:20px;stroke:currentColor;}
 .g-cta:active{opacity:.9;}
 .g-cta:focus-visible,.g-back:focus-visible{outline:3px solid var(--info);outline-offset:2px;}
+
+/* ── v48 viewport lock (kept LAST so it overrides the base rules above) ─────────────────────────
+   Same cause as iamsafe.html on real Android phones (Infinix Hot 50 Pro+): 100dvh can resolve taller than the
+   visible area, so a button placed by page height lands under the fixed nav. Fix: the 52px action is docked with
+   position:fixed to the nav's own bottom edge (76px = 60px nav + 16px air, + gesture-bar inset), so it can never
+   be covered, and the page height is the measured visible height (--app-h, js/core/screen-fit.js).
+   The content reserves that space (nav clearance + 52px button + 12px) so the steps never sit behind it. */
+html:has(body.guide-page){height:100%;overflow:hidden;}
+body.guide-page{display:flex;flex-direction:column;justify-content:space-between;
+  height:100vh;height:100dvh;height:var(--app-h,100dvh);max-height:100dvh;overflow:hidden;overscroll-behavior:none;}
+.guide-page .content{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding-top:12px;
+  padding-bottom:calc(76px + env(safe-area-inset-bottom,0px) + 52px + 12px);}
+.guide-page .g-intro{margin:0 0 10px;}
+/* 6px above / 4px below inside the list for the ring + drop shadow; 16px side room comes from .content */
+.guide-page .g-steps{flex:0 1 auto;min-height:0;gap:6px;margin:-6px 0 12px;padding:6px 0 4px;}
+.guide-page .g-step{padding:12px 16px;}
+.guide-page .g-advisory{padding:10px 14px;margin-bottom:8px;}
+.guide-page .g-source{margin:0;}
+.guide-page .g-cta{position:fixed;z-index:30;left:16px;right:16px;width:auto;margin:0;
+  min-height:52px;height:52px;font-weight:700;bottom:calc(76px + env(safe-area-inset-bottom,0px));}
+/* Short phones (≈375x667 – 760px tall) */
+@media (max-height:760px){
+  .guide-page .g-intro{font-size:13px;}
+  .guide-page .g-step{padding:10px 12px;gap:12px;}
+  .guide-page .g-step img{width:44px;height:44px;}
+  .guide-page .g-label{font-size:16px;}
+  .guide-page .g-source{display:none;}
+}
+@media (max-height:700px){
+  .guide-page .g-intro-more{display:none;}
+  .guide-page .g-cap{font-size:13px;line-height:1.3;}
+  .guide-page .g-num{display:none;}   /* the ordered cards still read Duck → Cover → Hold On */
+  .guide-page .g-advisory{padding:8px 12px;font-size:13px;}
+}
 </style>
 </head>
 <body class="guide-page" ontouchstart="">
@@ -129,6 +136,7 @@ body.guide-page{display:flex;flex-direction:column;height:100vh;height:100dvh;ma
 <script src="js/core/account.js"></script>
 <script src="js/core/push.js"></script>
 <script src="js/core/status.js"></script>
+<script src="js/core/screen-fit.js"></script>   <!-- measured visible height → --app-h (measure only: no .em-screen here) -->
 <script src="js/pages/guide.js"></script>
 </body>
 </html>
