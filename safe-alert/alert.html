@@ -19,7 +19,9 @@
 /* Zero-scroll emergency screen. Layout, triage panel and compaction levels are shared with drill.html
    (safe-alert.css "v37: emergency screen layout" + js/core/screen-fit.js). Colours are fixed in both themes:
    white on #DC2626 / #991B1B. */
-html,body{background:#DC2626;height:100%;overflow:hidden;overscroll-behavior:none;}
+/* Red top, white bottom: any sub-pixel gap under the white action sheet shows white, never a red line */
+html,body{background:linear-gradient(#DC2626 0 50%,#FFFFFF 50% 100%);height:100%;overflow:hidden;overscroll-behavior:none;}
+.alert-wrap{background:#DC2626;--em-accent:#B91C1C;}
 @keyframes alertpulse{0%,100%{transform:scale(1);}50%{transform:scale(1.06);}}
 .pulse-icon{animation:alertpulse 1s infinite;}
 @keyframes shakebg{0%,100%{transform:translateX(0);}25%{transform:translateX(-4px);}75%{transform:translateX(4px);}}
@@ -75,28 +77,22 @@ body.guide-mode .eq-loc{display:block;max-width:32ch;margin:0 auto;}
   <!-- Duck Cover Hold: the only region that gives way on short screens -->
   <div class="fit-mid dch-container">
     <div class="dch-wrap eq-dch eq-card">
-      <div class="eq-directive"><i data-lucide="shield-alert"></i>DUCK, COVER, AND HOLD ON</div>
-      <div class="dch-steps">
-        <div class="dch-step active" id="dch-1">
-          <div class="dch-step-icon"><img alt="" src="assets/images/duck.png"/></div>
-          <div class="dch-step-num">Step 1</div>
-          <div class="dch-step-label">DUCK</div>
-          <div class="dch-cap">Drop to hands &amp; knees</div>
-        </div>
-        <div class="dch-step dim" id="dch-2">
-          <div class="dch-step-icon"><img alt="" src="assets/images/cover.png"/></div>
-          <div class="dch-step-num">Step 2</div>
-          <div class="dch-step-label">COVER</div>
-          <div class="dch-cap">Cover head &amp; neck under a desk</div>
-        </div>
-        <div class="dch-step dim" id="dch-3">
-          <div class="dch-step-icon"><img alt="" src="assets/images/hold.png"/></div>
-          <div class="dch-step-num">Step 3</div>
-          <div class="dch-step-label">HOLD ON</div>
-          <div class="dch-cap">Hold on until shaking stops</div>
-        </div>
-      </div>
-      <p class="eq-warn em-optional">Avoid windows, shelves, and hanging lights.</p>
+      <div class="em-dch-title"><i data-lucide="shield-alert"></i>Duck, Cover, and Hold On</div>
+      <ol class="em-steps" aria-label="Duck, Cover, and Hold On">
+        <li class="dch-step active" id="dch-1">
+          <img class="dch-step-icon" alt="" src="assets/images/duck.png"/>
+          <div class="em-step-text"><div class="dch-step-num">Step 1</div><div class="dch-step-label">DUCK</div><div class="dch-cap">Drop to your hands and knees.</div></div>
+        </li>
+        <li class="dch-step dim" id="dch-2">
+          <img class="dch-step-icon" alt="" src="assets/images/cover.png"/>
+          <div class="em-step-text"><div class="dch-step-num">Step 2</div><div class="dch-step-label">COVER</div><div class="dch-cap">Cover your head and neck under a sturdy desk.</div></div>
+        </li>
+        <li class="dch-step dim" id="dch-3">
+          <img class="dch-step-icon" alt="" src="assets/images/hold.png"/>
+          <div class="em-step-text"><div class="dch-step-num">Step 3</div><div class="dch-step-label">HOLD ON</div><div class="dch-cap">Hold on until the shaking stops.</div></div>
+        </li>
+      </ol>
+      <p class="em-warn em-optional">Avoid glass windows, shelves, and heavy hanging objects.</p>
     </div>
   </div>
 

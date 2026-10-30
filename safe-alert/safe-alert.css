@@ -452,7 +452,12 @@ body.dark-mode select option:disabled{color:#94A3B8 !important;}
 /* Confirmation dialog (native <dialog>: focus trap, Escape to close) */
 .safe-dialog{width:min(400px,calc(100vw - 32px));margin:auto;padding:24px;border:1px solid var(--border-hi);border-radius:var(--radius-lg);
   background:var(--surface);color:var(--text-hi);box-shadow:0 24px 48px rgba(15,23,42,.24);}
-.safe-dialog::backdrop{background:rgba(15,23,42,.55);}
+.safe-dialog::backdrop{background:rgba(15,23,42,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);}
+/* Shared in-app confirmation (#customConfirmModal, confirmDialog() in js/core/ui.js): replaces window.confirm() */
+#customConfirmModal .sd-icon.neutral{background:var(--surface-2);}
+#customConfirmModal .sd-icon.neutral svg{stroke:var(--text-mid);}
+#customConfirmModal .cm-note{margin:-12px 0 24px;padding:12px;border-radius:var(--radius-sm);background:var(--amber-light);border:1px solid var(--amber-line);font-size:13px;line-height:1.5;color:var(--text-hi);}
+#customConfirmModal .cm-note[hidden]{display:none;}
 :root[data-theme="dark"] .safe-dialog::backdrop{background:rgba(2,6,23,.75);}
 .sd-icon{width:48px;height:48px;margin-bottom:16px;border-radius:12px;background:var(--red-light);display:grid;place-items:center;}
 .sd-icon svg{width:24px;height:24px;stroke:var(--red);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
@@ -657,10 +662,11 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
   --em-h:var(--app-h, 100dvh);
   --em-pad-top:max(16px, env(safe-area-inset-top, 0px), var(--sys-top, 0px));
   --em-pad-bottom:max(14px, env(safe-area-inset-bottom, 0px), var(--sys-bottom, 0px));
-  height:100vh;height:100dvh;height:var(--em-h);max-height:100vh;overflow:hidden;
+  height:100vh;height:100dvh;height:var(--em-h);max-height:100dvh;overflow:hidden;
   display:flex;flex-direction:column;justify-content:space-between;box-sizing:border-box;
   gap:clamp(8px, calc(var(--em-h) * .014), 14px);
-  padding:var(--em-pad-top) 20px var(--em-pad-bottom);color:#fff;
+  /* no bottom padding: the white action sheet is the last child and carries the safe-area padding itself */
+  padding:var(--em-pad-top) 20px 0;color:#fff;
 }
 .em-screen > *{min-width:0;}
 .em-head{flex:0 0 auto;}
@@ -670,25 +676,41 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 
 /* Middle (DCH container): the only region allowed to shrink. The card is centred with auto margins (never clipped at the top). */
 .fit-mid,.dch-container{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;}
-.fit-mid > .dch-wrap{flex:none;margin:auto 0;padding:10px 12px;}
-.em-screen .dch-steps{gap:8px;}
-.em-screen .dch-step{padding:8px 6px;border-radius:12px;display:flex;flex-direction:column;align-items:center;}
-.em-screen .dch-step-icon{width:42px;height:42px;
-  border-radius:12px;background:rgba(255,255,255,.9);margin:0 auto 6px;}
-.em-screen .dch-step-icon img{width:78%;height:78%;object-fit:contain;}
-.em-screen .dch-step-num{font-size:11px;letter-spacing:.04em;opacity:.95;}
-.em-screen .dch-step-label{font-size:15px;font-weight:800;line-height:1.15;margin-top:2px;}
-.em-screen .dch-cap{font-size:12px;font-weight:500;line-height:1.2;margin-top:3px;}
+.fit-mid > .dch-wrap{flex:none;margin:auto 0;padding:4px 0 0;background:transparent;border-radius:0;}
+
+/* v45: Duck / Cover / Hold On on alert.html + drill.html use the Safety Guide structure (guide.html):
+   one full-width row per step, icon left, then step number, step name and one instruction. Crisp near-white cards
+   on the red / amber screen (dark ink, AA contrast). The current step (js/pages/alert.js, drill.js: 2 s each)
+   lifts with a white ring; the others stay fully readable. transform + box-shadow only: no layout shift. */
+.em-dch-title{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#fff;}
+.em-dch-title svg{width:18px;height:18px;stroke:#fff;flex:none;}
+.em-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.em-steps .dch-step{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;text-align:left;
+  background:#FFFFFF;border:1px solid rgba(255,255,255,.7);color:#0F172A;
+  transition:transform .35s ease,box-shadow .35s ease;}
+/* Resting cards stay solid white (no tint from the red / amber screen); the current step lifts and gets a ring */
+.em-steps .dch-step.active{transform:translateY(-3px);box-shadow:0 10px 20px -8px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.55);}
+.em-steps .dch-step-icon{flex:none;width:48px;height:48px;margin:0;padding:4px;box-sizing:border-box;border-radius:12px;
+  background:#F8FAFC;border:1px solid #E2E8F0;object-fit:contain;}
+.em-step-text{min-width:0;}
+.em-steps .dch-step-num{font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--em-accent,#B91C1C);opacity:1;}
+.em-steps .dch-step-label{font-size:17px;font-weight:800;line-height:1.2;margin:0;color:#0F172A;}
+.em-steps .dch-cap{font-size:13px;font-weight:500;line-height:1.35;margin:1px 0 0;color:#334155;}
+.em-warn{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:12px;font-weight:600;line-height:1.35;color:#fff;}
+.em-warn::before{content:'!';flex:none;width:18px;height:18px;border-radius:50%;background:#fff;color:#0F172A;display:grid;place-items:center;font-size:12px;font-weight:800;}
+@media (prefers-reduced-motion:reduce){.em-steps .dch-step{transition:none;}.em-steps .dch-step.active{transform:none;}}
 
 /* Triage panel: white sheet in the thumb zone, bleeds to the edges, never shrinks. Emerald / crimson keep full
    contrast on the red and amber backgrounds. Contrast: white on #DC2626 = 4.8:1; on #059669 = 3.8:1. */
 /* Full-bleed: "width:100%" of the padded screen would leave a 40px gap on the right with the bleed margins,
    so the panel stretches edge to edge instead (same visual result, nothing cut off). */
 .triage-sheet,.triage-panel,[data-triage-container]{flex-shrink:0 !important;flex-grow:0;margin-top:auto !important;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;
-  align-self:stretch;width:auto;margin-left:-20px;margin-right:-20px;margin-bottom:calc(-1 * var(--em-pad-bottom, 14px));
-  padding:12px 16px var(--em-pad-bottom, 14px) 16px !important;
+  align-self:stretch;width:auto;margin-left:-20px;margin-right:-20px;margin-bottom:0;
+  /* last child of .em-screen: 12px + the gesture / navigation bar (reported inset, or the installed-app fallback) */
+  padding:12px 16px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--sys-bottom, 0px))) 16px !important;
   background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);color:#0F172A;}
-.triage-sheet .btn{min-height:50px;font-size:18px;font-weight:800;line-height:1.2;text-align:center;border-radius:14px;padding:6px 16px;}
+/* Uniform 52px / 16px bold actions: I Am Safe, I Need Help, View Exit Map */
+.triage-sheet .btn{min-height:52px;font-size:16px;font-weight:700;line-height:1.2;text-align:center;border-radius:14px;padding:6px 16px;}
 .triage-sheet .btn+.btn{margin-top:0;}
 .triage-sheet .btn svg{width:22px;height:22px;stroke:currentColor;}
 .btn-triage-safe{background:#059669;border-color:#059669;color:#fff;}
@@ -700,8 +722,8 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 .btn-triage-safe.is-pending{background:#FFFBEB;border-color:#B45309;color:#92400E;}
 .btn-triage-help.is-pending{background:#FEF2F2;border-color:#DC2626;color:#B91C1C;}
 .triage-sheet .btn:disabled:not(.is-confirmed):not(.is-sent){opacity:.55;}
-.btn-triage-exit{min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 12px;border-radius:14px;
-  background:#fff;border:2px solid #CBD5E1;color:#0F172A;font-size:clamp(14px, 4.1vw, 16px);font-weight:700;line-height:1.2;text-align:center;text-decoration:none;}
+.btn-triage-exit{min-height:52px;display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 12px;border-radius:14px;box-sizing:border-box;
+  background:#fff;border:2px solid #CBD5E1;color:#0F172A;font-size:16px;font-weight:700;line-height:1.2;text-align:center;text-decoration:none;}
 .btn-triage-exit svg{width:20px;height:20px;stroke:#0F172A;flex:none;}
 .btn-triage-exit:active{background:#F1F5F9;}
 .btn-triage-exit:focus-visible,.triage-sheet .btn:focus-visible{outline:3px solid #0F172A;outline-offset:2px;}
@@ -714,12 +736,13 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 
 /* Compaction levels (screen-fit.js), cumulative: least important details go first; the three actions never shrink below 44px */
 .em-screen.fit-1 .dch-step-num{display:none;}
-.em-screen.fit-1 .dch-cap{font-size:12px;margin-top:2px;}
-.em-screen.fit-1 .fit-mid > .dch-wrap{padding:10px;}
+.em-screen.fit-1 .em-steps .dch-step{padding:8px 12px;}
+.em-screen.fit-1 .em-steps .dch-step-icon{width:40px;height:40px;}
 .em-screen.fit-2 .em-hero-icon{display:none;}
 .em-screen.fit-3 .em-optional{display:none;}
 .em-screen.fit-4 .dch-cap{display:none;}
 .em-screen.fit-5 .dch-step-icon{display:none;}
+.em-screen.fit-4 .em-steps{gap:6px;}
 .em-screen.fit-5 .triage-sheet{gap:6px;padding-top:10px;}
 .em-screen.fit-5 .triage-sheet .btn{min-height:46px;}
 .em-screen.fit-5 .btn-triage-exit{min-height:44px;}

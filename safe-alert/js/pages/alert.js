@@ -65,7 +65,7 @@ const dchInterval = setInterval(() => {
     if (el) el.className = `dch-step ${i === dchStep ? 'active' : 'dim'}`;
   }
   dchStep = dchStep >= 3 ? 1 : dchStep + 1;
-}, 2500);
+}, 2000);   // 2 s per step, same rhythm as the Safety Guide (guide.html)
 
 // Load initial event data once
 /** Silences the alarm when this phone already confirmed safe for the current event. @returns {Promise<void>} */

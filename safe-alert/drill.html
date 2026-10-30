@@ -16,7 +16,9 @@
 <style>
 /* Zero-scroll drill screen. Layout, triage panel and compaction levels are shared with alert.html
    (safe-alert.css "v37: emergency screen layout" + js/core/screen-fit.js). */
-html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavior:none;}
+/* Amber top, white bottom: any sub-pixel gap under the white action sheet shows white, never an amber line */
+html,body{background:linear-gradient(var(--amber) 0 50%,#FFFFFF 50% 100%);height:100%;overflow:hidden;overscroll-behavior:none;}
+.drill-wrap{background:var(--amber);--em-accent:#B45309;}
 .dr-top{position:relative;text-align:center;}
 .drill-wrap .em-contacts{top:-4px;right:-8px;}
 .dr-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:999px;background:rgba(0,0,0,.24);font-size:12px;font-weight:800;letter-spacing:.04em;margin-bottom:6px;}
@@ -26,7 +28,6 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
 .dr-title{font-family:var(--font-mono);font-weight:700;}
 .dr-sub{font-size:13px;font-weight:500;line-height:1.3;}
 .dr-hint{display:inline-block;margin-top:6px;padding:5px 14px;border-radius:999px;background:rgba(255,255,255,.22);font-size:13px;font-weight:700;}
-.dr-dch .dch-label{font-size:13px;margin-bottom:8px;}
 </style>
 </head>
 <body>
@@ -44,27 +45,22 @@ html,body{background:var(--amber);height:100%;overflow:hidden;overscroll-behavio
   <!-- Practice steps: the only region that gives way on short screens -->
   <div class="fit-mid dch-container">
     <div class="dch-wrap dr-dch">
-      <div class="dch-label"><i data-lucide="zap"></i>Practice These Steps</div>
-      <div class="dch-steps">
-        <div class="dch-step active" id="dch-1">
-          <div class="dch-step-icon"><img alt="" src="assets/images/duck.png"/></div>
-          <div class="dch-step-num">Step 1</div>
-          <div class="dch-step-label">DUCK</div>
-          <div class="dch-cap">Drop to hands &amp; knees</div>
-        </div>
-        <div class="dch-step dim" id="dch-2">
-          <div class="dch-step-icon"><img alt="" src="assets/images/cover.png"/></div>
-          <div class="dch-step-num">Step 2</div>
-          <div class="dch-step-label">COVER</div>
-          <div class="dch-cap">Cover head &amp; neck under a desk</div>
-        </div>
-        <div class="dch-step dim" id="dch-3">
-          <div class="dch-step-icon"><img alt="" src="assets/images/hold.png"/></div>
-          <div class="dch-step-num">Step 3</div>
-          <div class="dch-step-label">HOLD ON</div>
-          <div class="dch-cap">Hold on until shaking stops</div>
-        </div>
-      </div>
+      <div class="em-dch-title"><i data-lucide="shield-alert"></i>Practice: Duck, Cover, and Hold On</div>
+      <ol class="em-steps" aria-label="Duck, Cover, and Hold On">
+        <li class="dch-step active" id="dch-1">
+          <img class="dch-step-icon" alt="" src="assets/images/duck.png"/>
+          <div class="em-step-text"><div class="dch-step-num">Step 1</div><div class="dch-step-label">DUCK</div><div class="dch-cap">Drop to your hands and knees.</div></div>
+        </li>
+        <li class="dch-step dim" id="dch-2">
+          <img class="dch-step-icon" alt="" src="assets/images/cover.png"/>
+          <div class="em-step-text"><div class="dch-step-num">Step 2</div><div class="dch-step-label">COVER</div><div class="dch-cap">Cover your head and neck under a sturdy desk.</div></div>
+        </li>
+        <li class="dch-step dim" id="dch-3">
+          <img class="dch-step-icon" alt="" src="assets/images/hold.png"/>
+          <div class="em-step-text"><div class="dch-step-num">Step 3</div><div class="dch-step-label">HOLD ON</div><div class="dch-cap">Hold on until the shaking stops.</div></div>
+        </li>
+      </ol>
+      <p class="em-warn em-optional">Avoid glass windows, shelves, and heavy hanging objects.</p>
     </div>
   </div>
 

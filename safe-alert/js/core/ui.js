@@ -110,3 +110,60 @@ function showToast(msg, duration = 2500) {
 function vibrate(pattern = [200, 100, 200]) {
   if ('vibrate' in navigator) navigator.vibrate(pattern);
 }
+
+// ── In-app confirmation dialog (replaces window.confirm) ─────
+/**
+ * Shows the shared confirmation modal (#customConfirmModal, a native <dialog> in the top layer: focus is kept
+ * inside, Escape and a backdrop tap cancel). The safe choice (Cancel) has the initial focus.
+ * @param {{title: string, body: string, note?: string, confirmText?: string, cancelText?: string, danger?: boolean}} o
+ *   Plain text only (set with textContent, never as HTML).
+ * @returns {Promise<boolean>} true when the action button was chosen.
+ */
+function confirmDialog(o) {
+  return new Promise(resolve => {
+    let dlg = document.getElementById('customConfirmModal');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'customConfirmModal';
+      dlg.className = 'safe-dialog';
+      dlg.setAttribute('aria-labelledby', 'cm-title');
+      dlg.setAttribute('aria-describedby', 'cm-body');
+      dlg.innerHTML = `
+        <div class="sd-icon" id="cm-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></div>
+        <h2 id="cm-title"></h2>
+        <p id="cm-body"></p>
+        <div class="cm-note" id="cm-note" hidden></div>
+        <div class="sd-actions">
+          <button type="button" class="btn btn-outline" id="cm-cancel"></button>
+          <button type="button" class="btn" id="cm-ok"></button>
+        </div>`;
+      document.body.appendChild(dlg);
+    }
+    const $c = id => document.getElementById(id);
+    $c('cm-title').textContent = o.title || 'Are you sure?';
+    $c('cm-body').textContent  = o.body || '';
+    $c('cm-note').textContent  = o.note || '';
+    $c('cm-note').hidden = !o.note;
+    $c('cm-cancel').textContent = o.cancelText || 'Cancel';
+    $c('cm-ok').textContent = o.confirmText || 'Continue';
+    $c('cm-ok').className = 'btn ' + (o.danger ? 'btn-danger' : 'btn-navy');
+    $c('cm-icon').className = 'sd-icon' + (o.danger ? '' : ' neutral');
+    const opener = document.activeElement;
+    const done = val => {
+      dlg.removeEventListener('cancel', onCancel);
+      dlg.removeEventListener('click', onBackdrop);
+      $c('cm-ok').onclick = $c('cm-cancel').onclick = null;
+      if (dlg.open) { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); }
+      if (opener && opener.focus) try { opener.focus(); } catch (e) {}
+      resolve(val);
+    };
+    const onCancel = e => { e.preventDefault(); done(false); };           // Escape key
+    const onBackdrop = e => { if (e.target === dlg) done(false); };       // tap outside the card
+    dlg.addEventListener('cancel', onCancel);
+    dlg.addEventListener('click', onBackdrop);
+    $c('cm-ok').onclick = () => done(true);
+    $c('cm-cancel').onclick = () => done(false);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    $c('cm-cancel').focus();
+  });
+}

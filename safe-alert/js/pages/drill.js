@@ -62,7 +62,7 @@ setInterval(() => {
     if (el) el.className = `dch-step ${i === dchStep ? 'active' : 'dim'}`;
   }
   dchStep = dchStep >= 3 ? 1 : dchStep + 1;
-}, 2500);
+}, 2000);   // 2 s per step, same rhythm as the Safety Guide (guide.html)
 
 // StatusPoller — handles mode change to home safely matching any drill variant
 StatusPoller.start(data => {
