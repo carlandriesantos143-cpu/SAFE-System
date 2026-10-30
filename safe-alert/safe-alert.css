@@ -516,7 +516,6 @@ body.auth-mode > .content{padding:0;width:100%;}
 .auth-caption{margin-top:8px;font-size:12px;line-height:1.5;color:var(--text-low);text-align:center;}
 .auth-caption b{font-weight:600;color:var(--text-mid);}
 .auth-sheet .or-divider{margin:24px 0;font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;}
-.sheet-grip{width:112px;height:4px;margin:24px auto 0;border-radius:2px;background:var(--border-hi);}
 
 /* Google: our own visual button; the official GIS button sits on top, transparent, and takes the tap.
    Keeps the ID-token callback intact and removes the iframe's white edge/clipping. */
@@ -814,7 +813,7 @@ body.auth-mode .hero-title{font-size:24px;}
 body.auth-mode .hero-sub{margin-top:4px;}
 /* Sheet: tighter rhythm; the bottom safe-area padding lives here because the sheet is the bottom edge */
 body.auth-mode .auth-sheet{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
-  padding:20px 16px max(16px, env(safe-area-inset-bottom, 0px));border-radius:28px 28px 0 0;}
+  padding:20px 16px max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px));border-radius:28px 28px 0 0;}
 body.auth-mode .auth-sheet h2{margin-bottom:4px;}
 body.auth-mode .auth-sheet .sheet-lead{font-size:13px;line-height:1.45;margin-bottom:16px;}
 body.auth-mode .auth-sheet .notice{padding:8px 12px;margin-bottom:12px;}
@@ -824,14 +823,12 @@ body.auth-mode .g-wrap .gsi-slot{height:50px;}
 body.auth-mode .g-wrap .gsi-slot > div{transform:scaleY(1.25);}
 body.auth-mode .auth-caption{margin-top:4px;}
 body.auth-mode .auth-sheet .or-divider{margin:12px 0;}
-body.auth-mode .sheet-grip{margin:12px auto 0;}
-/* Short phones (375x667 class): smaller logo + glow, no grip; buttons keep 50px */
+/* Short phones (375x667 class): smaller logo + ripples; buttons keep 50px */
 @media (max-height:720px){
   body.auth-mode .hero-mark{width:72px;height:72px;margin-bottom:12px;}
   body.auth-mode .hero-mark img{width:72px;height:72px;border-radius:18px;}
   body.auth-mode .ripple{width:116px;height:116px;}
   body.auth-mode .hero-title{font-size:21px;}
-  body.auth-mode .sheet-grip{display:none;}
   body.auth-mode .auth-sheet{padding-top:16px;}
 }
 
