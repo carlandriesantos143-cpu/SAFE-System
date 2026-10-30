@@ -675,8 +675,12 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 .em-title{margin:4px 0 2px 0;line-height:1.1;font-size:clamp(1.25rem, 4.5vw, 1.5rem);}
 
 /* Middle (DCH container): the only region allowed to shrink. The card is centred with auto margins (never clipped at the top). */
-.fit-mid,.dch-container{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;}
-.fit-mid > .dch-wrap{flex:none;margin:auto 0;padding:4px 0 0;background:transparent;border-radius:0;}
+/* overflow:hidden stays (screen-fit.js shrinks this region on short phones), but the clip box is widened 14px into
+   the screen's 20px side padding, so the lifted card's shadow and ring are never cut flat at the sides. */
+.fit-mid,.dch-container{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;
+  margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px;}
+/* 8px above (lift + ring) and 16px below (drop shadow) inside the clip box */
+.fit-mid > .dch-wrap{flex:none;margin:auto 0;padding:8px 0 16px;background:transparent;border-radius:0;overflow:visible;}
 
 /* v45: Duck / Cover / Hold On on alert.html + drill.html use the Safety Guide structure (guide.html):
    one full-width row per step, icon left, then step number, step name and one instruction. Crisp near-white cards
@@ -684,12 +688,14 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
    lifts with a white ring; the others stay fully readable. transform + box-shadow only: no layout shift. */
 .em-dch-title{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#fff;}
 .em-dch-title svg{width:18px;height:18px;stroke:#fff;flex:none;}
-.em-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
-.em-steps .dch-step{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;text-align:left;
+.em-steps{list-style:none;margin:0;padding:6px 0;overflow:visible;display:flex;flex-direction:column;gap:8px;}
+.em-steps .dch-step{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;text-align:left;
   background:#FFFFFF;border:1px solid rgba(255,255,255,.7);color:#0F172A;
   transition:transform .35s ease,box-shadow .35s ease;}
 /* Resting cards stay solid white (no tint from the red / amber screen); the current step lifts and gets a ring */
-.em-steps .dch-step.active{transform:translateY(-3px);box-shadow:0 10px 20px -8px rgba(0,0,0,.45),0 0 0 3px rgba(255,255,255,.55);}
+/* Lift only (no scale): contained drop shadow + hairline, plus a soft white ring so the current step reads on red / amber */
+.em-steps .dch-step.active{transform:translateY(-5px);
+  box-shadow:0 8px 16px -4px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.05),0 0 0 3px rgba(255,255,255,.55);}
 .em-steps .dch-step-icon{flex:none;width:48px;height:48px;margin:0;padding:4px;box-sizing:border-box;border-radius:12px;
   background:#F8FAFC;border:1px solid #E2E8F0;object-fit:contain;}
 .em-step-text{min-width:0;}
