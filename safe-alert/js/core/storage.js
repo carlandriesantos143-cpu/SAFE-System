@@ -75,6 +75,7 @@ function clearLocalIdentity() {
     localStorage.removeItem('safe_pending_status');
     localStorage.removeItem('safe_fcm_token');   // re-sent by initFCM after the next sign-in
     localStorage.removeItem('safe_fcm_linked');
+    localStorage.removeItem('safe_google_picture');   // Google profile photo URL (Avatar.PHOTO_KEY)
     sessionStorage.clear();
   } catch (e) {}
 }

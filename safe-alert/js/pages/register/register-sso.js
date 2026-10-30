@@ -51,13 +51,32 @@ async function onGoogleCredential(resp) {
 }
 
 /**
+ * Reads the `picture` URL from a Google ID token payload, for display only (the server verifies the token itself).
+ * @param {string} credential Google ID token (JWT).
+ * @returns {string|null}
+ */
+function googlePictureFrom(credential) {
+  try {
+    let b64 = String(credential).split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const json = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0))));
+    return typeof json.picture === 'string' ? json.picture : null;
+  } catch (e) { return null; }
+}
+
+/**
  * Saves the device token and profile from the server and opens Home.
+ * After a Google sign-in, the profile photo URL is kept on this phone only (Avatar.PHOTO_KEY), never in safe_data.db.
  * @param {{device_token: string, profile: object}} data
  * @param {string} label Button text prefix ("Enrolled", "Signed in").
  */
 function finishEnrollment(data, label) {
   DeviceToken.set(data.device_token);
   Profile.set(data.profile);
+  try {
+    const pic = googleCredential ? googlePictureFrom(googleCredential) : null;
+    if (pic) localStorage.setItem(Avatar.PHOTO_KEY, pic); else localStorage.removeItem(Avatar.PHOTO_KEY);
+  } catch (e) {}
   localStorage.removeItem('safe_pending_register');
   sessionStorage.removeItem('safe_edit');
   $('btn-save').disabled = true;

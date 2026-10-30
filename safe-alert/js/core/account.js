@@ -23,6 +23,41 @@ function authBadge(method) {
 // ── Avatar + account menu (header) ───────────────────────────
 /** Account avatar button + menu in the page header. */
 const Avatar = {
+  /** localStorage key for the Google profile photo URL (set at Google sign-in; never sent to the server). */
+  PHOTO_KEY: 'safe_google_picture',
+  /**
+   * Google profile photo URL for this phone, or null (visitors, older registrations, or nothing saved).
+   * Only https URLs on googleusercontent.com are accepted.
+   * @param {object} p Saved profile.
+   * @returns {string|null}
+   */
+  photoUrl(p) {
+    if (!p || p.auth_method !== 'google') return null;
+    try {
+      const u = new URL(localStorage.getItem(this.PHOTO_KEY) || '');
+      return u.protocol === 'https:' && /(^|\.)googleusercontent\.com$/.test(u.hostname) ? u.href : null;
+    } catch (e) { return null; }
+  },
+  /**
+   * Photo + initials markup for one avatar circle. The initials are the fallback: shown when there is no photo
+   * and switched back on by wirePhoto() if the photo fails to load.
+   * @param {string} imgId @param {string} fbId @param {string} initials Escaped initials. @param {boolean} hasPhoto
+   * @returns {string}
+   */
+  face(imgId, fbId, initials, hasPhoto) {
+    return (hasPhoto ? `<img class="avatar-img" id="${imgId}" alt="" referrerpolicy="no-referrer" decoding="async"/>` : '')
+      + `<span class="avatar-initials" id="${fbId}"${hasPhoto ? ' hidden' : ''}>${initials}</span>`;
+  },
+  /**
+   * Sets the photo src (as a property, never in HTML) and falls back to the initials on error.
+   * @param {string} imgId @param {string} fbId @param {string} url
+   */
+  wirePhoto(imgId, fbId, url) {
+    const img = document.getElementById(imgId), fb = document.getElementById(fbId);
+    if (!img || !fb) return;
+    img.addEventListener('error', () => { img.hidden = true; fb.hidden = false; }, { once: true });
+    img.src = url;
+  },
   SKIP: /register\.html$|alert\.html|drill\.html|allclear\.html|index\.html$|safe-alert\/$/,
   /**
    * Up to two initials; a numeric last word (e.g. "Visitor 12") shows its last two digits.
@@ -43,15 +78,21 @@ const Avatar = {
     const p = Profile.get();
     if (!p || this.SKIP.test(location.pathname) || document.getElementById('avatar-btn')) return;
     const esc = v => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const photo = this.photoUrl(p), ini = esc(this.initials(p.name));
     const box = document.createElement('div');
     box.className = 'avatar-wrap';
     box.innerHTML = `
       <button type="button" class="avatar-btn" id="avatar-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="avatar-menu"
-        aria-label="Account menu for ${esc(p.name)}">${esc(this.initials(p.name))}</button>
+        aria-label="Account menu for ${esc(p.name)}">${this.face('headerUserAvatar', 'headerInitialsFallback', ini, !!photo)}</button>
       <div class="avatar-menu" id="avatar-menu" role="menu" hidden>
         <div class="am-head">
-          <div class="am-name">${esc(p.name)}</div>
-          <div class="am-sub">${esc(p.student_id)}</div>
+          <div class="am-head-row">
+            <div class="am-avatar" aria-hidden="true">${this.face('menuUserAvatar', 'menuInitialsFallback', ini, !!photo)}</div>
+            <div class="am-who">
+              <div class="am-name">${esc(p.name)}</div>
+              <div class="am-sub">${esc(p.student_id)}</div>
+            </div>
+          </div>
           <div class="am-badge">${authBadge(p.auth_method)}</div>
         </div>
         <button type="button" class="am-item" role="menuitem" data-act="edit">
@@ -60,6 +101,10 @@ const Avatar = {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Log out</button>
       </div>`;
     wrap.appendChild(box);
+    if (photo) {
+      this.wirePhoto('headerUserAvatar', 'headerInitialsFallback', photo);
+      this.wirePhoto('menuUserAvatar', 'menuInitialsFallback', photo);
+    }
     const btn = box.querySelector('#avatar-btn'), menu = box.querySelector('#avatar-menu');
     const items = () => [...menu.querySelectorAll('.am-item')];
     const open = v => {
