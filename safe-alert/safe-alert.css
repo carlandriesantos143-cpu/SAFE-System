@@ -678,7 +678,7 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 /* overflow:hidden stays (screen-fit.js shrinks this region on short phones), but the clip box is widened 14px into
    the screen's 20px side padding, so the lifted card's shadow and ring are never cut flat at the sides. */
 .fit-mid,.dch-container{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;
-  margin-left:-14px;margin-right:-14px;padding-left:14px;padding-right:14px;}
+  margin-left:-18px;margin-right:-18px;padding-left:18px;padding-right:18px;}
 /* 8px above (lift + ring) and 16px below (drop shadow) inside the clip box */
 .fit-mid > .dch-wrap{flex:none;margin:auto 0;padding:8px 0 16px;background:transparent;border-radius:0;overflow:visible;}
 
@@ -690,21 +690,43 @@ body.has-em-strip .page-header.navy{top:var(--em-strip-h,0px);}
 .em-dch-title svg{width:18px;height:18px;stroke:#fff;flex:none;}
 .em-steps{list-style:none;margin:0;padding:6px 0;overflow:visible;display:flex;flex-direction:column;gap:8px;}
 .em-steps .dch-step{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;text-align:left;
-  background:#FFFFFF;border:1px solid rgba(255,255,255,.7);color:#0F172A;
-  transition:transform .35s ease,box-shadow .35s ease;}
-/* Resting cards stay solid white (no tint from the red / amber screen); the current step lifts and gets a ring */
-/* Lift only (no scale): contained drop shadow + hairline, plus a soft white ring so the current step reads on red / amber */
-.em-steps .dch-step.active{transform:translateY(-5px);
-  box-shadow:0 8px 16px -4px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.05),0 0 0 3px rgba(255,255,255,.55);}
+  background:#FFFFFF;border:1px solid var(--step-rest);color:#0F172A;}
+/* Alert (red): white accent border + white halo + deeper shadow */
+.alert-wrap .em-steps{--step-rest:rgba(226,232,240,.8);--step-accent:#FFFFFF;
+  --step-glow:inset 0 0 0 0 rgba(0,0,0,0),0 0 0 2px rgba(255,255,255,.45),0 4px 16px rgba(0,0,0,.25);}
+/* Drill (amber): the screen itself is #D97706, so the amber accent is also drawn as a 2px ring INSIDE the white
+   card; the outer amber halo alone would disappear into the background. */
+.drill-wrap .em-steps{--step-rest:rgba(226,232,240,.8);--step-accent:#D97706;
+  --step-glow:inset 0 0 0 2px #D97706,0 0 0 2px rgba(217,119,6,.35),0 4px 12px rgba(0,0,0,.12);}
 .em-steps .dch-step-icon{flex:none;width:48px;height:48px;margin:0;padding:4px;box-sizing:border-box;border-radius:12px;
   background:#F8FAFC;border:1px solid #E2E8F0;object-fit:contain;}
+
+/* ══ v46: Duck-Cover-Hold "accent ring + icon pulse" cycle (guide.html, alert.html, drill.html) ══
+   Cards never move (transform:none, no margin / padding / border-width change): the active card only changes its
+   border colour and box-shadow, and its icon scales to 1.08. One 6 s CSS cycle, 2 s per step:
+   Step 1 = 0–2 s, Step 2 = 2–4 s, Step 3 = 4–6 s (0.4 s ease in / out). Each page sets --step-rest,
+   --step-accent and --step-glow (three shadows: inset, ring, drop, so every frame interpolates smoothly). */
+@keyframes stepRing{
+  0%,33.34%,100%{border-color:var(--step-rest);box-shadow:inset 0 0 0 0 rgba(0,0,0,0),0 0 0 0 rgba(0,0,0,0),0 0 0 0 rgba(0,0,0,0);}
+  6.67%,26.67%{border-color:var(--step-accent);box-shadow:var(--step-glow);}
+}
+@keyframes stepIcon{
+  0%,33.34%,100%{transform:scale(1);}
+  6.67%,26.67%{transform:scale(1.08);}
+}
+.step-cycle > li{transform:none;animation:stepRing 6s ease-in-out infinite;}
+.step-cycle .step-icon{transform-origin:center;animation:stepIcon 6s ease-in-out infinite;}
+.step-cycle > li:nth-child(2),.step-cycle > li:nth-child(2) .step-icon{animation-delay:2s;}
+.step-cycle > li:nth-child(3),.step-cycle > li:nth-child(3) .step-icon{animation-delay:4s;}
+/* Reduced motion: keep the colour turn-taking, drop the icon scale */
+@media (prefers-reduced-motion:reduce){.step-cycle .step-icon{animation:none;}}
 .em-step-text{min-width:0;}
 .em-steps .dch-step-num{font-family:var(--font-mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--em-accent,#B91C1C);opacity:1;}
 .em-steps .dch-step-label{font-size:17px;font-weight:800;line-height:1.2;margin:0;color:#0F172A;}
 .em-steps .dch-cap{font-size:13px;font-weight:500;line-height:1.35;margin:1px 0 0;color:#334155;}
 .em-warn{display:flex;align-items:center;gap:8px;margin:10px 0 0;font-size:12px;font-weight:600;line-height:1.35;color:#fff;}
 .em-warn::before{content:'!';flex:none;width:18px;height:18px;border-radius:50%;background:#fff;color:#0F172A;display:grid;place-items:center;font-size:12px;font-weight:800;}
-@media (prefers-reduced-motion:reduce){.em-steps .dch-step{transition:none;}.em-steps .dch-step.active{transform:none;}}
+
 
 /* Triage panel: white sheet in the thumb zone, bleeds to the edges, never shrinks. Emerald / crimson keep full
    contrast on the red and amber backgrounds. Contrast: white on #DC2626 = 4.8:1; on #059669 = 3.8:1. */

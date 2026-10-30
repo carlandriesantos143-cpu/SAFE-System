@@ -57,15 +57,9 @@ setTimeout(() => tryStartAlarm(), 300);
 document.addEventListener('touchstart', tryStartAlarm, { once: true });
 document.addEventListener('click', tryStartAlarm, { once: true });
 
-// DCH step animation
-let dchStep = 1;
-const dchInterval = setInterval(() => {
-  for (let i = 1; i <= 3; i++) {
-    const el = document.getElementById(`dch-${i}`);
-    if (el) el.className = `dch-step ${i === dchStep ? 'active' : 'dim'}`;
-  }
-  dchStep = dchStep >= 3 ? 1 : dchStep + 1;
-}, 2000);   // 2 s per step, same rhythm as the Safety Guide (guide.html)
+// DCH step animation: pure CSS now (.step-cycle in safe-alert.css, 2 s per step, same as guide.html).
+// Kept as null so the existing clearInterval(dchInterval) calls stay harmless.
+const dchInterval = null;
 
 // Load initial event data once
 /** Silences the alarm when this phone already confirmed safe for the current event. @returns {Promise<void>} */

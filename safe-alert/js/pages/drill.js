@@ -54,15 +54,7 @@ setTimeout(() => checkAndActivate(), 500);
 document.addEventListener('touchstart', () => activateAlarm(), { once: true });
 document.addEventListener('click',      () => activateAlarm(), { once: true });
 
-// DCH step animation
-let dchStep = 1;
-setInterval(() => {
-  for (let i = 1; i <= 3; i++) {
-    const el = document.getElementById(`dch-${i}`);
-    if (el) el.className = `dch-step ${i === dchStep ? 'active' : 'dim'}`;
-  }
-  dchStep = dchStep >= 3 ? 1 : dchStep + 1;
-}, 2000);   // 2 s per step, same rhythm as the Safety Guide (guide.html)
+// DCH step animation: pure CSS (.step-cycle in safe-alert.css, 2 s per step, same as guide.html).
 
 // StatusPoller — handles mode change to home safely matching any drill variant
 StatusPoller.start(data => {

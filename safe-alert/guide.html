@@ -56,27 +56,14 @@ body.guide-page{display:flex;flex-direction:column;height:100vh;height:100dvh;ma
 .g-head h1{margin:0;}
 .g-intro{font-size:14px;line-height:1.5;color:var(--text-mid);margin:0 0 16px;}
 .g-steps{list-style:none;margin:0 0 16px;padding:0;overflow:visible;display:flex;flex-direction:column;gap:8px;}
-.g-step{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;background:var(--g-step);border:1px solid var(--g-step-line);
-  --g-glow:rgba(2,132,199,.22);--g-ring:rgba(2,132,199,.45);
-  animation:stepCycle 6s ease-in-out infinite;transition:scale .12s ease;-webkit-tap-highlight-color:transparent;}
-:root[data-theme="dark"] .g-step{--g-glow:rgba(56,189,248,.18);--g-ring:rgba(56,189,248,.5);}
+.g-step{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:16px;padding:16px;border-radius:16px;background:var(--g-step);border:1px solid var(--step-rest);
+  -webkit-tap-highlight-color:transparent;}
 .g-step img{flex:none;width:56px;height:56px;border-radius:12px;background:#fff;object-fit:contain;padding:4px;box-sizing:border-box;}
-/* Autonomous drill walkthrough (no touch needed): one 6 s cycle, each card owns a 2 s slot.
-   Step 1 = 0–2 s, Step 2 = 2–4 s, Step 3 = 4–6 s, then repeat. transform + box-shadow only: zero layout shift. */
-.g-step:nth-child(2){animation-delay:2s;}
-.g-step:nth-child(3){animation-delay:4s;}
-@keyframes stepCycle{
-  0%,33.34%,100%{transform:translateY(0);box-shadow:0 0 0 0 rgba(0,0,0,0),0 0 0 0 rgba(0,0,0,0);}   /* same shadow count as the lifted frame: smooth interpolation */
-  8%,25%{transform:translateY(-5px);box-shadow:0 8px 16px -4px rgba(0,0,0,.12),0 0 0 1px var(--g-ring);}
-}
-/* Tap feedback: the independent `scale` property composes with the animated transform (no conflict) */
-.g-step:active{scale:.98;}
-/* Reduced motion: same 2 s turns, shown as a gentle accent ring only (no vertical movement, no scale) */
-@keyframes stepPulse{
-  0%,33.34%,100%{box-shadow:0 0 0 0 rgba(0,0,0,0);}
-  8%,25%{box-shadow:0 0 0 2px var(--g-ring);}
-}
-@media (prefers-reduced-motion:reduce){.g-step{animation-name:stepPulse;transition:none;}.g-step:active{scale:1;}}
+/* Turn-taking accent ring + icon pulse: shared .step-cycle keyframes in safe-alert.css (no movement) */
+.g-steps{--step-rest:rgba(226,232,240,.8);--step-accent:#0284C7;
+  --step-glow:inset 0 0 0 0 rgba(0,0,0,0),0 0 0 2px rgba(2,132,199,.25),0 4px 12px rgba(0,0,0,.06);}
+:root[data-theme="dark"] .g-steps{--step-rest:rgba(30,41,59,.8);--step-accent:#38BDF8;
+  --step-glow:inset 0 0 0 0 rgba(0,0,0,0),0 0 0 2px rgba(56,189,248,.3),0 4px 12px rgba(0,0,0,.35);}
 .g-num{font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--g-num);}
 .g-label{font-size:18px;font-weight:800;line-height:1.3;color:var(--text-hi);letter-spacing:.01em;}
 .g-cap{font-size:14px;line-height:1.4;color:var(--text-mid);}
@@ -104,17 +91,17 @@ body.guide-page{display:flex;flex-direction:column;height:100vh;height:100dvh;ma
 <main class="content">
   <p class="g-intro">There is no alarm right now. Review these steps so you know what to do when shaking starts<span class="g-intro-more"> in <span data-bind="building-name">Saint Benedict Hall</span></span>.</p>
 
-  <ol class="g-steps" aria-label="Duck, Cover, and Hold On">
+  <ol class="g-steps step-cycle" aria-label="Duck, Cover, and Hold On">
     <li class="g-step">
-      <img src="assets/images/duck.png" alt=""/>
+      <img class="step-icon" src="assets/images/duck.png" alt=""/>
       <div><div class="g-num">Step 1</div><div class="g-label">DUCK</div><div class="g-cap">Drop to your hands and knees.</div></div>
     </li>
     <li class="g-step">
-      <img src="assets/images/cover.png" alt=""/>
+      <img class="step-icon" src="assets/images/cover.png" alt=""/>
       <div><div class="g-num">Step 2</div><div class="g-label">COVER</div><div class="g-cap">Cover your head and neck under a sturdy desk.</div></div>
     </li>
     <li class="g-step">
-      <img src="assets/images/hold.png" alt=""/>
+      <img class="step-icon" src="assets/images/hold.png" alt=""/>
       <div><div class="g-num">Step 3</div><div class="g-label">HOLD ON</div><div class="g-cap">Hold on until the shaking stops.</div></div>
     </li>
   </ol>
