@@ -30,7 +30,7 @@
           const fs = document.getElementById("feed-status");
           if (!Array.isArray(hist) || hist.length === 0) {
             fs.textContent = "No readings in this window. The sensor unit is offline or not sending data.";
-            fs.style.color = "#DC2626";
+            fs.style.color = "var(--crit)";   // theme token, not a raw hex
           }
           if (Array.isArray(hist) && hist.length > 0) {
             const lastTs = new Date(hist[hist.length - 1].timestamp.replace(" ", "T")).getTime();
@@ -39,7 +39,7 @@
             fs.textContent = live
               ? `Live · ${hist.length} points · last reading ${Math.max(0, Math.round(age / 1000))}s ago`
               : `STALE — last reading ${fmtTime(hist[hist.length - 1].timestamp)} (${Math.round(age / 1000)}s ago). Sensor offline.`;
-            fs.style.color = live ? "#059669" : "#DC2626";
+            fs.style.color = live ? "var(--good)" : "var(--crit)";
             initChart();
             // re-show the canvas if it was hidden while the sensor was offline
             document.getElementById("chart-placeholder").style.display = "none";
@@ -78,7 +78,7 @@
           console.warn("API:", e.message);
           const fs = document.getElementById("feed-status");
           fs.textContent = "Cannot reach SAFE server — graph is not updating.";
-          fs.style.color = "#DC2626";
+          fs.style.color = "var(--crit)";   // theme token, not a raw hex
         }
       }
       loadThreshold();

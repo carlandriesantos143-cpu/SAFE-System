@@ -125,7 +125,7 @@
       /** Downloads every event as CSV with the sensor-relative shake level. */
       function exportCSV() {
         if (!allEvents.length) {
-          alert("No events to export.");
+          window.safeToast("No events to export.", false);
           return;
         }
         const rows = [

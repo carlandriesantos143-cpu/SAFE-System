@@ -34,7 +34,14 @@ async function sendCalibrate() {
  * @returns {Promise<void>}
  */
 async function sendDrill(active) {
-  if (active && !confirm('Start a DRILL now?\n\n• The building siren and beacon will turn ON\n• Every registered phone gets a DRILL notification\n\nOnly continue for an announced drill.')) return;
+  if (active) {
+    const confirmed = await showCustomConfirm({
+      title: 'Start a drill now?',
+      message: '• The building siren and beacon will turn ON\n• Every registered phone gets a DRILL notification\n\nOnly continue for an announced drill.',
+      confirmText: 'Start drill', type: 'standard',
+    });
+    if (!confirmed) return;
+  }
   if (!espOnline) {
     showToast('⚠ Sensor unit is offline — command not sent', false);
     return;
@@ -63,20 +70,30 @@ async function sendDrill(active) {
   }
 }
 
-/** Confirms, then restarts the node. */
-function confirmRestart() {
+/** Confirms, then restarts the node. @returns {Promise<void>} */
+async function confirmRestart() {
   if (!espOnline) {
     showToast('⚠ Sensor unit is offline — command not sent', false);
     return;
   }
-  if (!confirm('Restart ESP32? This will cause a brief monitoring gap (~10 seconds).')) return;
+  const confirmed = await showCustomConfirm({
+    title: 'Restart the sensor unit?',
+    message: 'The ESP32 restarts and monitoring pauses for about 10 seconds.',
+    confirmText: 'Restart', type: 'standard',
+  });
+  if (!confirmed) return;
   sendRestart();
 }
 
-/** Confirms, then clears the node's Wi-Fi credentials. */
-function confirmWifiReset() {
+/** Confirms, then clears the node's Wi-Fi credentials. @returns {Promise<void>} */
+async function confirmWifiReset() {
   if (!espOnline) { showToast('⚠ Sensor unit is offline — command not sent', false); return; }
-  if (!confirm('This will clear WiFi credentials and restart ESP32. The SAFE-Setup hotspot will appear — connect to it to set new WiFi. Continue?')) return;
+  const confirmed = await showCustomConfirm({
+    title: 'Reset the sensor unit Wi-Fi?',
+    message: 'The saved Wi-Fi credentials are cleared and the ESP32 restarts. Monitoring stops until a new network is set through the "SAFE-Setup" hotspot.',
+    confirmText: 'Reset Wi-Fi', type: 'danger',
+  });
+  if (!confirmed) return;
   sendWifiReset();
 }
 
@@ -89,7 +106,11 @@ async function sendWifiReset() {
       const res = await fetch(`${API}/cmd/wifi_reset`, { method: 'POST' }).then(r => r.json());
       if (res.success) {
         showToast('✓ WiFi reset sent — ESP32 restarting...');
-        alert('ESP32 WiFi has been reset.\n\n1. Connect your phone/laptop to WiFi: "SAFE-Setup"\n2. Open browser and go to: 192.168.4.1\n3. Enter new WiFi credentials and click Save.');
+        showCustomAlert({
+          title: 'Sensor unit Wi-Fi reset',
+          message: '1. Connect your phone or laptop to the Wi-Fi network "SAFE-Setup"\n2. Open a browser and go to 192.168.4.1\n3. Enter the new Wi-Fi credentials and click Save.',
+          okText: 'Done', type: 'success', dismissible: false,
+        });
       }
       else showToast('✗ Failed: ' + res.message, false);
     } catch(e) {

@@ -141,7 +141,12 @@ function occChangePage(dir) {
  */
 async function deleteOccupant(id, btn) {
   if (!id) return;
-  if (!confirm(`Remove occupant ${id}?\n\nTheir phone is signed out and any access code issued to them stops working. They will need to sign in again (or receive a new code).`)) return;
+  const confirmed = await showCustomConfirm({
+    title: `Remove occupant ${id}?`,
+    message: 'Their phone is signed out and any access code issued to them stops working. They will need to sign in again (or receive a new code).',
+    confirmText: 'Remove occupant', type: 'danger',
+  });
+  if (!confirmed) return;
   return withBusy(btn, async () => {
     const res = await fetch(`${API}/pwa/occupant/${encodeURIComponent(id)}`, {
       method: 'DELETE',

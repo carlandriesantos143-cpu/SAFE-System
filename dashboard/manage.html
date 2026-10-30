@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="css/base.css?v=20261026b"/>
 <link rel="stylesheet" href="css/components.css?v=20261025a"/>
 <link rel="stylesheet" href="css/app-shell.css?v=20261025a"/>
-<link rel="stylesheet" href="css/shell-shared.css?v=20261025a"/>
+<link rel="stylesheet" href="css/shell-shared.css?v=20261031a"/>
 <link rel="stylesheet" href="css/mobile.css?v=20261025a"/>
 <link rel="stylesheet" href="css/roles-tabs.css?v=20261025a"/>
-<link rel="stylesheet" href="css/building-tab.css?v=20261026b"/>
+<link rel="stylesheet" href="css/building-tab.css?v=20261031a"/>
 <script src="vendor/lucide.min.js"></script>
 <script src="vendor/qrcode-generator.js"></script>
 <style>
@@ -27,7 +27,7 @@
 .toast.show{opacity:1;transform:translateY(0);}
 </style>
     <script src="safe-guard.js?v=20261021b"></script>
-    <script src="js/shell/shell-core.js?v=20261028a" defer></script>
+    <script src="js/shell/shell-core.js?v=20261031a" defer></script>
     <script src="js/shell/shell-profile.js?v=20261028a" defer></script>
     <script src="js/shell/shell-status.js?v=20261028a" defer></script>
     <script src="js/shell/shell-help-alerts.js?v=20261028a" defer></script>
@@ -474,20 +474,6 @@
   </div>
 </div>
 
-<!-- Generic confirmation (delete hotline, discard changes, reset floor plan) -->
-<div class="sx-modal" id="bt-confirm" aria-hidden="true">
-  <div class="sx-dialog bt-dialog" role="alertdialog" aria-modal="true" aria-labelledby="bt-confirm-title" aria-describedby="bt-confirm-body">
-    <div class="sx-head">
-      <div><h2 class="sx-title" id="bt-confirm-title">Are you sure?</h2></div>
-      <button type="button" class="sx-x" aria-label="Close" data-confirm="no">&times;</button>
-    </div>
-    <div class="sx-body"><p class="bt-confirm-body" id="bt-confirm-body">—</p></div>
-    <div class="sx-foot">
-      <button type="button" class="btn btn-secondary" data-confirm="no" id="bt-confirm-no">Cancel</button>
-      <button type="button" class="btn btn-danger" data-confirm="yes" id="bt-confirm-yes">Confirm</button>
-    </div>
-  </div>
-</div>
 
 
 <!-- Add Occupant Modal -->
@@ -611,13 +597,13 @@
 
 <script src="vendor/lucide.min.js"></script>
 <script src="js/shared/page-auth.js?v=20261028a"></script>
-<script src="js/pages/manage/manage-common.js?v=20261026b"></script>
+<script src="js/pages/manage/manage-common.js?v=20261031a"></script>
 <script src="js/pages/manage/manage-building.js?v=20261026b"></script>
 <script src="js/pages/manage/manage-floorplans.js?v=20261026b"></script>
 <script src="js/pages/manage/manage-occupants.js?v=20261026a"></script>
-<script src="js/pages/manage/manage-passcodes.js?v=20261028a"></script>
+<script src="js/pages/manage/manage-passcodes.js?v=20261031a"></script>
 <script src="js/pages/manage/manage-unaccounted.js?v=20261028a"></script>
-<script src="js/pages/manage/manage-headcount.js?v=20261028a"></script>
+<script src="js/pages/manage/manage-headcount.js?v=20261031a"></script>
 <script src="js/pages/manage/manage-export.js?v=20261028a"></script>
 <script src="js/pages/manage/manage-add-occupant.js?v=20261026a"></script>
 <script src="js/pages/manage/manage-tabs.js?v=20261028a"></script>

@@ -151,7 +151,12 @@ async function addUser(ev){
  * @returns {Promise<void>}
  */
 async function deleteUser(username){
-  if (!confirm(`Delete account "${username}"? They will lose dashboard access immediately.`)) return;
+  const confirmed = await showCustomConfirm({
+    title: `Delete account "${username}"?`,
+    message: 'They will lose dashboard access immediately. This cannot be undone.',
+    confirmText: 'Delete account', type: 'danger',
+  });
+  if (!confirmed) return;
   const res = await fetch(`${API}/auth/users/${encodeURIComponent(username)}`, { method: 'DELETE' })
     .then(r => r.json()).catch(() => null);
   if (res && res.success){ showToast(`\u2713 Account '${username}' deleted`); loadUsers(); }

@@ -140,3 +140,22 @@ body.sx-lock{overflow:hidden;}
 
 /* ── Sidebar account menu: shell toast for My Profile results ── */
 .toast.shell-toast{z-index:300;}
+
+/* ── Promise dialogs: showCustomConfirm / showCustomAlert (js/shell/shell-core.js, #sx-dialog) ── */
+.sx-modal.sx-dlg-modal{z-index:260;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);}
+.sx-dlg{max-width:440px;border-radius:16px;}
+.sx-dlg-main{display:flex;align-items:flex-start;gap:16px;padding:24px 24px 16px;}
+.sx-dlg-text{min-width:0;}
+.sx-dlg-icon{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--info-bg);color:var(--info-ink);}
+.sx-dlg-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.sx-dlg[data-type="standard"] .sx-dlg-icon{background:var(--surface-2);color:var(--text-hi);}
+.sx-dlg[data-type="danger"] .sx-dlg-icon,.sx-dlg[data-type="error"] .sx-dlg-icon{background:var(--crit-bg);color:var(--crit-ink);}
+.sx-dlg[data-type="warning"] .sx-dlg-icon{background:var(--warn-bg);color:var(--warn-ink);}
+.sx-dlg[data-type="success"] .sx-dlg-icon{background:var(--good-bg);color:var(--good-ink);}
+.sx-dlg-msg{margin:0;font-size:14px;line-height:20px;color:var(--text-mid);white-space:pre-line;overflow-wrap:anywhere;}
+.sx-dlg .sx-foot{border-top:0;padding:8px 24px 24px;}
+.sx-dlg .sx-foot [hidden]{display:none;}
+@media (prefers-reduced-motion:no-preference){
+  .sx-dlg-modal.show .sx-dlg{animation:sx-dlg-in .16s ease-out;}
+  @keyframes sx-dlg-in{from{opacity:0;transform:translateY(8px) scale(.98);}to{opacity:1;transform:none;}}
+}

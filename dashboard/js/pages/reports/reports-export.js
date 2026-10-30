@@ -12,7 +12,7 @@
 
         // ── CSV ───────────────────────────────────────────────────────────
         if (fmt === 'csv') {
-          if (!filtered.length) { alert('No events in selected range.'); return; }
+          if (!filtered.length) { window.safeToast('No events in the selected date range.', false); return; }
 
           // Sort by timestamp ascending
           const sorted = [...filtered].sort((a, b) => a.timestamp.localeCompare(b.timestamp));

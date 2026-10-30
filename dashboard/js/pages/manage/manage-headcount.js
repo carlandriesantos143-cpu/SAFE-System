@@ -116,7 +116,13 @@ function renderHeadcount() {
  * @returns {Promise<boolean|void>}
  */
 async function deleteHeadcountRecord(id, btn){
-  if(!id || !confirm(`Remove headcount record for ${id}?`)) return;
+  if (!id) return;
+  const confirmed = await showCustomConfirm({
+    title: 'Remove this response?',
+    message: `The Safe / Needs help record for ${id} is deleted from the headcount list.`,
+    confirmText: 'Remove record', type: 'danger',
+  });
+  if (!confirmed) return;
   return withBusy(btn, async () => {
     const res = await fetch(`${API}/pwa/headcount/${encodeURIComponent(id)}`,{method:'DELETE'}).then(r=>r.json()).catch(()=>null);
     if(res?.success){ showToast('\u2713 Record removed'); await loadHeadcount(); return true; }
@@ -134,7 +140,14 @@ document.getElementById('hc-list').addEventListener('click', e => {
 async function sendAllClear(btn){
   if (btn && btn.dataset.busy === '1') return;
   if (!allClearAllowed()) { applyAllClearGate(); showToast('✗ All-Clear is available only during an active earthquake or drill incident', false); return false; }
-  if(!confirm('Announce the All-Clear?\n\n• An active drill is stopped first\n• Every registered phone gets an "All Clear" notification\n• The current Safe / Needs help list is cleared\n\nOnly do this after the Safety Officer has confirmed the building is safe and every Needs help request is resolved.')) return;
+  if (btn) btn.dataset.busy = '1';   // block a second click while the dialog is open
+  const confirmed = await showCustomConfirm({
+    title: 'Announce the All-Clear?',
+    message: '• An active drill is stopped first\n• Every registered phone gets an "All Clear" notification\n• The current Safe / Needs help list is cleared\n\nOnly do this after the Safety Officer has confirmed the building is safe and every Needs help request is resolved.',
+    confirmText: 'Announce All-Clear', type: 'standard',
+  });
+  if (btn) delete btn.dataset.busy;
+  if (!confirmed) return;
   const ok = await withBusy(btn, async () => {
     // Same sequence as the Overview (js/shell/shell-status.js → safeAllClear): stop an active drill, then notify.
     let res = null;
@@ -171,8 +184,7 @@ document.addEventListener('safe:incident', applyAllClearGate);
 function clearHeadcount(){
   const m = document.getElementById('clear-modal'), inp = document.getElementById('clear-type');
   inp.value = ''; document.getElementById('clear-go').disabled = true;
-  if (window.safeModal) window.safeModal.open(m, inp);
-  else if (confirm('Clear ALL responses? No notification is sent to occupants.')) clearHeadcountNow(null);
+  window.safeModal.open(m, inp);   // shell-core.js is loaded on every dashboard page
 }
 (function(){
   const m = document.getElementById('clear-modal'), inp = document.getElementById('clear-type'), go = document.getElementById('clear-go');

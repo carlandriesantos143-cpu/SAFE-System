@@ -95,5 +95,4 @@
 .fp-file{margin-top:var(--s-3);font-size:12px;line-height:16px;color:var(--text-low);overflow-wrap:anywhere;}
 .fp-zoom-img{display:block;width:100%;max-height:70vh;object-fit:contain;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--sunken);}
 .bt-dialog .sx-body{padding-bottom:var(--s-3);}
-.bt-confirm-body{margin:0;font-size:14px;line-height:20px;color:var(--text-mid);}
 .bt-label-text{display:block;margin-bottom:var(--s-2);color:var(--text-low);font-size:12px;letter-spacing:.04em;text-transform:uppercase;font-weight:600;}

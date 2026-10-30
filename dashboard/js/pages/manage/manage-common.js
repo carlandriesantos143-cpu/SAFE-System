@@ -114,33 +114,16 @@ const FLOOR_LABELS = { ground:'Ground Floor','2nd':'2nd Floor','3rd':'3rd Floor'
 /** @returns {boolean} True when the signed-in admin is a Super Admin (sessionStorage safe_role). */
 function isSuperAdmin() { try { return sessionStorage.getItem('safe_role') === 'superadmin'; } catch (e) { return false; } }
 
-// ── Confirmation dialog (#bt-confirm, opened through window.safeModal) ─────
+// ── Confirmation dialog (Building tab call sites) ──────────────────────────
 /**
- * Asks the admin to confirm an action in a styled dialog (replaces window.confirm on the Building tab).
- * Esc, the backdrop and Cancel all answer false. Focus starts on Cancel and returns to the opener.
+ * Building-tab wrapper over the shared shell dialog (window.showCustomConfirm, js/shell/shell-core.js).
+ * Esc, Cancel and (for non-danger dialogs) the backdrop answer false.
  * @param {{title: string, body: string, confirm?: string, danger?: boolean}} o
  * @returns {Promise<boolean>}
  */
 function confirmDialog(o) {
-  const m = document.getElementById('bt-confirm');
-  if (!m || !window.safeModal) return Promise.resolve(window.confirm(o.body));   // shell not loaded: plain fallback
-  document.getElementById('bt-confirm-title').textContent = o.title;
-  document.getElementById('bt-confirm-body').textContent  = o.body;
-  const yes = document.getElementById('bt-confirm-yes');
-  yes.textContent = o.confirm || 'Confirm';
-  yes.className = 'btn ' + (o.danger === false ? 'btn-primary' : 'btn-danger');
-  return new Promise(resolve => {
-    let answer = false;
-    const onClick = e => {
-      const b = e.target.closest('[data-confirm]'); if (!b) return;
-      answer = b.dataset.confirm === 'yes';
-      safeModal.close(m);
-    };
-    const onClose = () => { m.removeEventListener('click', onClick); resolve(answer); };
-    m.addEventListener('click', onClick);
-    m.addEventListener('sx-close', onClose, { once: true });
-    safeModal.open(m, 'bt-confirm-no');
-  });
+  return showCustomConfirm({ title: o.title, message: o.body, confirmText: o.confirm || 'Confirm',
+    type: o.danger === false ? 'standard' : 'danger' });
 }
 
 // ── Unsaved changes on the Building tab (building form, staged hotlines) ───

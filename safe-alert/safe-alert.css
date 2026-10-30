@@ -458,6 +458,14 @@ body.dark-mode select option:disabled{color:#94A3B8 !important;}
 #customConfirmModal .sd-icon.neutral svg{stroke:var(--text-mid);}
 #customConfirmModal .cm-note{margin:-12px 0 24px;padding:12px;border-radius:var(--radius-sm);background:var(--amber-light);border:1px solid var(--amber-line);font-size:13px;line-height:1.5;color:var(--text-hi);}
 #customConfirmModal .cm-note[hidden]{display:none;}
+#customConfirmModal .sd-actions [hidden]{display:none;}
+#customConfirmModal #cm-body{white-space:pre-line;}
+#customConfirmModal .sd-icon.is-info{background:var(--surface-2);}
+#customConfirmModal .sd-icon.is-info svg{stroke:var(--text-mid);}
+#customConfirmModal .sd-icon.is-warning{background:var(--amber-light);}
+#customConfirmModal .sd-icon.is-warning svg{stroke:var(--amber);}
+#customConfirmModal .sd-icon.is-error{background:var(--red-light);}
+#customConfirmModal .sd-icon.is-error svg{stroke:var(--red);}
 :root[data-theme="dark"] .safe-dialog::backdrop{background:rgba(2,6,23,.75);}
 .sd-icon{width:48px;height:48px;margin-bottom:16px;border-radius:12px;background:var(--red-light);display:grid;place-items:center;}
 .sd-icon svg{width:24px;height:24px;stroke:var(--red);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}

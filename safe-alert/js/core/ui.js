@@ -115,9 +115,10 @@ function vibrate(pattern = [200, 100, 200]) {
 /**
  * Shows the shared confirmation modal (#customConfirmModal, a native <dialog> in the top layer: focus is kept
  * inside, Escape and a backdrop tap cancel). The safe choice (Cancel) has the initial focus.
- * @param {{title: string, body: string, note?: string, confirmText?: string, cancelText?: string, danger?: boolean}} o
- *   Plain text only (set with textContent, never as HTML).
- * @returns {Promise<boolean>} true when the action button was chosen.
+ * @param {{title: string, body: string, note?: string, confirmText?: string, cancelText?: string, danger?: boolean,
+ *   alertOnly?: boolean, icon?: 'info'|'warning'|'error'}} o
+ *   Plain text only (set with textContent, never as HTML). alertOnly hides Cancel (a one-button notice).
+ * @returns {Promise<boolean>} true when the action button was chosen (always true for alertOnly).
  */
 function confirmDialog(o) {
   return new Promise(resolve => {
@@ -129,7 +130,7 @@ function confirmDialog(o) {
       dlg.setAttribute('aria-labelledby', 'cm-title');
       dlg.setAttribute('aria-describedby', 'cm-body');
       dlg.innerHTML = `
-        <div class="sd-icon" id="cm-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></div>
+        <div class="sd-icon" id="cm-icon" aria-hidden="true"></div>
         <h2 id="cm-title"></h2>
         <p id="cm-body"></p>
         <div class="cm-note" id="cm-note" hidden></div>
@@ -145,9 +146,11 @@ function confirmDialog(o) {
     $c('cm-note').textContent  = o.note || '';
     $c('cm-note').hidden = !o.note;
     $c('cm-cancel').textContent = o.cancelText || 'Cancel';
+    $c('cm-cancel').hidden = !!o.alertOnly;
     $c('cm-ok').textContent = o.confirmText || 'Continue';
     $c('cm-ok').className = 'btn ' + (o.danger ? 'btn-danger' : 'btn-navy');
-    $c('cm-icon').className = 'sd-icon' + (o.danger ? '' : ' neutral');
+    $c('cm-icon').className = 'sd-icon' + (o.danger ? '' : ' neutral') + (o.icon ? ' is-' + o.icon : '');
+    $c('cm-icon').innerHTML = '<svg viewBox="0 0 24 24">' + (CM_ICONS[o.icon] || CM_ICONS.logout) + '</svg>';
     const opener = document.activeElement;
     const done = val => {
       dlg.removeEventListener('cancel', onCancel);
@@ -157,13 +160,40 @@ function confirmDialog(o) {
       if (opener && opener.focus) try { opener.focus(); } catch (e) {}
       resolve(val);
     };
-    const onCancel = e => { e.preventDefault(); done(false); };           // Escape key
-    const onBackdrop = e => { if (e.target === dlg) done(false); };       // tap outside the card
+    const dismissVal = !!o.alertOnly;                                    // a notice resolves true however it closes
+    const onCancel = e => { e.preventDefault(); done(dismissVal); };      // Escape key
+    const onBackdrop = e => { if (e.target === dlg) done(dismissVal); };  // tap outside the card
     dlg.addEventListener('cancel', onCancel);
     dlg.addEventListener('click', onBackdrop);
     $c('cm-ok').onclick = () => done(true);
     $c('cm-cancel').onclick = () => done(false);
     if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
-    $c('cm-cancel').focus();
+    (o.alertOnly || !o.danger ? $c('cm-ok') : $c('cm-cancel')).focus();   // danger: the safe choice (Cancel) first
   });
+}
+const CM_ICONS = {
+  logout:  '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
+  info:    '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+  warning: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  error:   '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+};
+
+/**
+ * Promise confirm with the same signature as the Admin dashboard (window.showCustomConfirm in shell-core.js).
+ * @param {{title?: string, message?: string, note?: string, confirmText?: string, cancelText?: string, type?: 'standard'|'danger'}} o
+ * @returns {Promise<boolean>}
+ */
+function showCustomConfirm(o = {}) {
+  return confirmDialog({ title: o.title, body: o.message, note: o.note, confirmText: o.confirmText,
+    cancelText: o.cancelText, danger: o.type === 'danger' });
+}
+/**
+ * Promise one-button notice (replaces window.alert).
+ * @param {{title?: string, message?: string, okText?: string, type?: 'info'|'warning'|'error'}} o
+ * @returns {Promise<boolean>} Always true, once dismissed.
+ */
+function showCustomAlert(o = {}) {
+  const type = ['info', 'warning', 'error'].includes(o.type) ? o.type : 'info';
+  return confirmDialog({ title: o.title || 'Notice', body: o.message, confirmText: o.okText || 'OK',
+    alertOnly: true, icon: type, danger: false });
 }

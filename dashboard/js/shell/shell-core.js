@@ -1,6 +1,7 @@
 /**
  * @file dashboard/js/shell/shell-core.js
- * @description Shell helpers: element lookup, API base URL, session read, logout, shared modal behaviour (window.safeModal) and the shell toast.
+ * @description Shell helpers: element lookup, API base URL, session read, logout, shared modal behaviour (window.safeModal), the Promise dialogs
+ * (window.showCustomConfirm / window.showCustomAlert) and the shell toast (window.safeToast).
  * Part of the dashboard shell (formerly safe-shell.js), loaded with `defer` on every dashboard page in this order:
  * shell-core → shell-profile → shell-status → shell-help-alerts → shell-init.
  * Shared private helpers travel in window.__safeShell (internal; pages use window.safeModal, safeOpenProfile,
@@ -95,9 +96,107 @@
     }
   }, true);
   document.addEventListener('mousedown', function (e) {
-    if (e.target && e.target.classList && e.target.classList.contains('sx-modal') && e.target.classList.contains('show')) closeModal(e.target);
+    var t = e.target;
+    if (t && t.classList && t.classList.contains('sx-modal') && t.classList.contains('show') && !t.hasAttribute('data-sx-static')) closeModal(t);
   });
   window.safeModal = { open: openModal, close: closeModal };
+
+  /* ── Promise-based dialogs (replace window.alert / window.confirm on every dashboard page) ──
+     showCustomConfirm({ title, message, confirmText?, cancelText?, type?: 'standard'|'danger' }) → Promise<boolean>
+     showCustomAlert({ title, message, okText?, type?: 'info'|'warning'|'error'|'success', dismissible? }) → Promise<true>
+     One shared #sx-dialog is built on first use and runs through openModal/closeModal (focus trap, Esc, focus return).
+     Esc, Cancel and (when allowed) a backdrop click answer false. Danger dialogs ignore backdrop clicks and focus Cancel,
+     the safe choice; all others focus the primary button. Calls made while a dialog is open wait their turn.
+     Text is set with textContent only (never HTML); newlines in message are kept. */
+  var DLG_ICONS = {
+    info:    '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/>',
+    success: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    warning: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    error:   '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/>',
+    danger:  '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+    standard:'<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>'
+  };
+  var dlgQueue = Promise.resolve();
+  /** @returns {HTMLElement} The shared dialog, created on first use. */
+  function dialogEl() {
+    var m = $('sx-dialog');
+    if (m) return m;
+    m = document.createElement('div');
+    m.className = 'sx-modal sx-dlg-modal';
+    m.id = 'sx-dialog';
+    m.setAttribute('aria-hidden', 'true');
+    m.innerHTML =
+      '<div class="sx-dialog sx-dlg" role="alertdialog" aria-modal="true" aria-labelledby="sx-dlg-title" aria-describedby="sx-dlg-msg">' +
+        '<div class="sx-dlg-main">' +
+          '<div class="sx-dlg-icon" aria-hidden="true"><svg viewBox="0 0 24 24" id="sx-dlg-svg"></svg></div>' +
+          '<div class="sx-dlg-text"><h2 class="sx-title" id="sx-dlg-title"></h2><p class="sx-dlg-msg" id="sx-dlg-msg"></p></div>' +
+        '</div>' +
+        '<div class="sx-foot">' +
+          '<button type="button" class="btn btn-secondary" id="sx-dlg-cancel" data-answer="no"></button>' +
+          '<button type="button" class="btn btn-primary" id="sx-dlg-ok" data-answer="yes"></button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(m);
+    return m;
+  }
+  /**
+   * Shows the shared dialog once the previous one has closed.
+   * @param {{kind:'confirm'|'alert', type:string, title:string, message:string, okText:string, cancelText?:string, dismissible:boolean}} o
+   * @returns {Promise<boolean>}
+   */
+  function runDialog(o) {
+    var p = dlgQueue.then(function () {
+      return new Promise(function (resolve) {
+        var m = dialogEl();
+        var ok = $('sx-dlg-ok'), cancel = $('sx-dlg-cancel');
+        m.querySelector('.sx-dlg').setAttribute('data-type', o.type);
+        $('sx-dlg-svg').innerHTML = DLG_ICONS[o.type] || DLG_ICONS.info;
+        $('sx-dlg-title').textContent = o.title;
+        $('sx-dlg-msg').textContent = o.message;
+        ok.textContent = o.okText;
+        ok.className = 'btn ' + (o.type === 'danger' ? 'btn-danger' : 'btn-primary');
+        cancel.hidden = o.kind !== 'confirm';
+        cancel.textContent = o.cancelText || 'Cancel';
+        if (o.dismissible) m.removeAttribute('data-sx-static'); else m.setAttribute('data-sx-static', '');
+        var answer = o.kind === 'alert';   // an alert resolves true however it is closed
+        function onClick(e) {
+          var b = e.target.closest && e.target.closest('[data-answer]');
+          if (!b) return;
+          answer = o.kind === 'alert' ? true : b.getAttribute('data-answer') === 'yes';
+          closeModal(m);
+        }
+        function onClose() { m.removeEventListener('click', onClick); resolve(answer); }
+        m.addEventListener('click', onClick);
+        m.addEventListener('sx-close', onClose, { once: true });
+        openModal(m, o.kind === 'confirm' && o.type === 'danger' ? cancel : ok);
+      });
+    });
+    dlgQueue = p.catch(function () {});
+    return p;
+  }
+  /**
+   * Styled replacement for window.confirm.
+   * @param {{title?:string, message?:string, confirmText?:string, cancelText?:string, type?:'standard'|'danger'}} o
+   * @returns {Promise<boolean>} true only when the confirm button was chosen.
+   */
+  window.showCustomConfirm = function (o) {
+    o = o || {};
+    var danger = o.type === 'danger';
+    return runDialog({ kind: 'confirm', type: danger ? 'danger' : 'standard', title: o.title || 'Are you sure?',
+      message: o.message || '', okText: o.confirmText || (danger ? 'Delete' : 'Confirm'), cancelText: o.cancelText,
+      dismissible: !danger });
+  };
+  /**
+   * Styled replacement for window.alert.
+   * @param {{title?:string, message?:string, okText?:string, type?:'info'|'warning'|'error'|'success', dismissible?:boolean}} o
+   * @returns {Promise<boolean>} Always true, once the dialog closes.
+   */
+  window.showCustomAlert = function (o) {
+    o = o || {};
+    var type = DLG_ICONS[o.type] && o.type !== 'danger' && o.type !== 'standard' ? o.type : 'info';
+    return runDialog({ kind: 'alert', type: type, title: o.title || 'Notice', message: o.message || '',
+      okText: o.okText || 'OK', dismissible: o.dismissible !== false });
+  };
 
   /* Small toast for shell actions (the page's own #toast/showToast differ per page). */
   var shellToastTimer = null;
@@ -115,11 +214,11 @@
       document.body.appendChild(t);
     }
     t.textContent = msg;
-    t.classList.toggle('err', ok === false);
-    t.style.background = ok === false ? '#B91C1C' : '#0F172A';
+    t.classList.toggle('err', ok === false);   // colours come from .toast / .toast.err (theme tokens)
     t.classList.add('show');
     clearTimeout(shellToastTimer);
     shellToastTimer = setTimeout(function () { t.classList.remove('show'); }, 4000);
   }
+  window.safeToast = shellToast;   // pages without their own showToast (Events, Reports)
   window.__safeShell = { $: $, API: API, ss: ss, logout: logout, openModal: openModal, closeModal: closeModal, shellToast: shellToast };
 })();
