@@ -8,7 +8,7 @@
  * Exports a route table (see lib/router.js). Handler bodies are unchanged from the original server/api.js.
  */
 const { dbAll, dbRun } = require('../config/db');
-const { sendFCMNotification } = require('../config/fcm');
+const { sendAlert } = require('../config/fcm');
 const { json } = require('../lib/http');
 const { isAuthorized } = require('../middleware/auth');
 const { recordAllClear } = require('../services/drill.service');
@@ -84,11 +84,7 @@ async function sendAllClear(req, res, route) {
     } catch (e) { console.warn('[DRILL] All-Clear snapshot skipped:', e.message); }
     for (const r of rows) await dbRun(`DELETE FROM settings WHERE key = ?`, [r.key]);
     try {
-      await sendFCMNotification(
-        '✅ All Clear — Saint Benedict Hall',
-        'The building has been declared safe. You may return to your area.',
-        { mode: 'ALLCLEAR' }
-      );
+      await sendAlert('ALLCLEAR');
     } catch(e) { console.warn('[FCM] All Clear notify error:', e.message); }
     console.log('[PWA] All Clear sent');
     return json(res, { success: true });

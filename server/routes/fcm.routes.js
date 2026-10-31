@@ -9,7 +9,7 @@
  */
 const { dbRun } = require('../config/db');
 const { isRegisteredDevice, bindPushToken, deletePushToken } = require('../services/device.service');
-const { sendFCMNotification } = require('../config/fcm');
+const { sendAlert } = require('../config/fcm');
 const { json, readBody } = require('../lib/http');
 
 /**
@@ -45,7 +45,7 @@ async function registerPushToken(req, res, route) {
 
 /**
  * POST /api/fcm/notify
- * called by Node-RED on earthquake event or drill
+ * called by mqtt-client.js on an earthquake event or drill
  *
  * Access: Building Safety Officer or Super Admin (buildingadmin+).
  * Responds: 200, 500 (JSON unless noted above).
@@ -58,16 +58,10 @@ async function registerPushToken(req, res, route) {
  */
 async function sendQuakePush(req, res, route) {
     const body    = JSON.parse(await readBody(req));
-    const peak    = body.peak || '—';
     const isDrill = body.mode === 'DRILL';
+    // body.peak (sent by mqtt-client.js) is logged there and stored in earthquake_events; it is NOT shown to occupants.
     try {
-      await sendFCMNotification(
-        isDrill ? '🔔 EARTHQUAKE DRILL' : '🚨 EARTHQUAKE DETECTED',
-        isDrill
-          ? 'This is a drill. Please follow evacuation procedures · Saint Benedict Hall'
-          : `Peak: ${peak} m/s² · Saint Benedict Hall · Take cover immediately!`,
-        { mode: isDrill ? 'DRILL' : 'EARTHQUAKE', peak: String(peak) }
-      );
+      await sendAlert(isDrill ? 'DRILL' : 'EARTHQUAKE');
       return json(res, { success: true });
     } catch(e) {
       return json(res, { success: false, message: e.message }, 500);

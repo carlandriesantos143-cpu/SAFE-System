@@ -16,6 +16,37 @@ const { dbAll, dbRun, dbChanges } = require('./db');
 // Send-once guard shared through SQLite: if two server processes (or a repeated trigger) ask for the same
 // broadcast within DEDUPE_WINDOW_MS, only the first is sent. Prevents duplicate banners from the server side.
 const DEDUPE_WINDOW_MS = 30000;
+
+// Occupant-facing push copy, one entry per broadcast kind. Plain language only: no sensor units, peak values
+// or node IDs reach the phone (those stay in the admin dashboard). Titles are kept short so Android does not
+// truncate them next to the site name. `actions` are rendered by firebase-messaging-sw.js; no Unsubscribe action.
+const ALERT_COPY = Object.freeze({
+  EARTHQUAKE: {
+    title: '🚨 EARTHQUAKE DETECTED!',
+    body:  'Saint Benedict Hall · Take cover immediately! Duck, Cover, and Hold On.',
+    actions: [ { action: 'view_alert', title: 'Open Alert' }, { action: 'i_am_safe', title: 'I Am Safe' } ],
+  },
+  DRILL: {
+    title: '🔔 EARTHQUAKE DRILL',
+    body:  'Saint Benedict Hall · Scheduled drill. Practice Duck, Cover, and Hold On.',
+    actions: [ { action: 'view_drill', title: 'View Drill' }, { action: 'i_am_safe', title: 'I Am Safe' } ],
+  },
+  ALLCLEAR: {
+    title: '✅ ALL CLEAR',
+    body:  'Saint Benedict Hall is declared safe. You may return to your area.',
+    actions: [ { action: 'view_allclear', title: 'Dismiss' } ],
+  },
+});
+
+/**
+ * Sends the standard occupant push for one broadcast kind.
+ * @param {'EARTHQUAKE'|'DRILL'|'ALLCLEAR'} kind
+ * @returns {Promise<void>}
+ */
+function sendAlert(kind) {
+  const c = ALERT_COPY[kind] || ALERT_COPY.EARTHQUAKE;
+  return sendFCMNotification(c.title, c.body, { mode: ALERT_COPY[kind] ? kind : 'EARTHQUAKE', actions: c.actions });
+}
 /**
  * Claims the right to send one broadcast kind in the current window (atomic INSERT OR IGNORE).
  * @param {string} kind e.g. EARTHQUAKE | DRILL | ALLCLEAR
@@ -84,7 +115,8 @@ async function getFCMAccessToken() {
  * Phones are notified one after another; a failure for one phone is logged and does not stop the rest.
  * @param {string} title  Notification title (also copied into the data payload).
  * @param {string} body   Notification text.
- * @param {object} [data] Extra data fields, e.g. { mode: 'DRILL' | 'EARTHQUAKE' | 'ALLCLEAR', peak }.
+ * @param {object} [data] { mode: 'DRILL' | 'EARTHQUAKE' | 'ALLCLEAR', actions?: Array<{action,title}> }.
+ *                        Only these keys are forwarded; FCM data values must be strings, so actions travel as JSON.
  * @returns {Promise<void>} Resolves even when no phone is registered or the token request fails (logged).
  */
 async function sendFCMNotification(title, body, data = {}) {
@@ -105,7 +137,11 @@ async function sendFCMNotification(title, body, data = {}) {
         token,
         // DATA-ONLY by design (no top-level `notification`): the browser never paints its own banner,
         // so firebase-messaging-sw.js draws exactly one, under one tag that later pushes replace.
-        data: { ...data, title, body, tag: 'safe-alert-emergency' },
+        // Allow-list (no ...data spread): telemetry such as `peak` is never forwarded to occupant phones.
+        data: {
+          mode: kind, title, body, tag: 'safe-alert-emergency',
+          actions: JSON.stringify(Array.isArray(data.actions) ? data.actions : []),
+        },
         android: { priority: 'high' },
         webpush: {
           headers: { Urgency: 'high' },
@@ -148,4 +184,4 @@ async function sendFCMNotification(title, body, data = {}) {
   }
 }
 
-module.exports = { getFCMAccessToken, sendFCMNotification };
+module.exports = { getFCMAccessToken, sendFCMNotification, sendAlert, ALERT_COPY };

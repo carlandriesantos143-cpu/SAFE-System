@@ -55,8 +55,27 @@ const DeviceToken = {
     return t;
   },
   /** @param {string} tok Token issued by the server (ignored when empty). */
-  set(tok) { if (tok) localStorage.setItem(this.KEY, tok); },
+  set(tok) { if (tok) { localStorage.setItem(this.KEY, tok); this.mirror(); } },
+
+  // The push service worker cannot read localStorage, so the token is mirrored into Cache Storage
+  // (cache "safe-alert-identity", survives SW cache bumps) for the notification's "I Am Safe" action.
+  MIRROR_CACHE: 'safe-alert-identity',
+  MIRROR_URL:   '/safe-alert/__device-token',
+  /** Copies the saved token into the SW-readable mirror (no-op without Cache Storage). */
+  mirror() {
+    try {
+      const t = localStorage.getItem(this.KEY);
+      if (!t || !self.caches) return;
+      caches.open(this.MIRROR_CACHE)
+        .then(c => c.put(this.MIRROR_URL, new Response(t, { headers: { 'Content-Type': 'text/plain' } })))
+        .catch(() => {});
+    } catch (e) {}
+  },
+  /** Removes the SW-readable mirror (logout, admin removal). */
+  unmirror() { try { if (self.caches) caches.delete(this.MIRROR_CACHE).catch(() => {}); } catch (e) {} },
 };
+// Keep the mirror current on every page load (covers phones enrolled before the mirror existed).
+DeviceToken.mirror();
 
 // ── Local identity (this phone) ──────────────────────────────
 // One place that forgets who this phone belongs to (logout, self-erasure, admin removal).
@@ -68,6 +87,7 @@ function clearLocalIdentity() {
   try {
     Profile.clear();
     localStorage.removeItem(DeviceToken.KEY);
+    DeviceToken.unmirror();
     localStorage.removeItem('safe_confirmed_event');
     localStorage.removeItem('safe_current_submission');
     localStorage.removeItem('safe_checkin_window');

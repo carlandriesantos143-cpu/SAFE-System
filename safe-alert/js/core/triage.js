@@ -6,6 +6,7 @@
  *   - submitIAmSafe() / submitNeedHelp() → POST /api/pwa/safe, /api/pwa/help, with the offline store-and-forward queue
  *   - CheckIn (safe_current_submission bound to the incident) → a reload keeps "Confirmed Safe" / "Help Requested"
  * Load order: … → responses → install-banner → siren → status → triage → page script.
+ * Also listens for { type: 'safe-checkin' } from firebase-messaging-sw.js (I Am Safe tapped on the notification).
  * Classic script: Triage is a shared global.
  */
 const Triage = {
@@ -36,6 +37,26 @@ const Triage = {
     this.refresh();
     setInterval(() => this.refresh(), 5000);
     window.addEventListener('safe-conn', e => { if (e.detail && !e.detail.ok) { this.ov = null; this.st = null; this.evaluate(); } });
+    // "I Am Safe" tapped on the push notification: firebase-messaging-sw.js already sent POST /api/pwa/safe and
+    // posts { type: 'safe-checkin' } to every open SAFE window. Reflect it here without a reload or second tap.
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', e => {
+        const m = e.data || {};
+        if (m.type === 'safe-checkin' && m.status === 'safe') this.onNotificationSafe();
+      });
+      try { navigator.serviceWorker.startMessages(); } catch (e) {}   // deliver messages queued before this listener
+    }
+  },
+
+  /** Same end state as a successful onSafe(), for a check-in the service worker already delivered. */
+  onNotificationSafe() {
+    if (this.sending) return;
+    this._respond();                                                       // silences this page's alarm
+    try { if (typeof Siren !== 'undefined') Siren.stop(); } catch (e) {}
+    try { clearPending('safe'); CheckIn.record('safe'); } catch (e) {}     // a reload keeps "Confirmed Safe"
+    this.render('safe', true);
+    try { showToast('✓ Safety confirmed from the notification'); } catch (e) {}
+    this.refresh();                                                        // server state wins on the next read
   },
 
   /** @param {object|null} ov Latest GET /api/overview reply (from StatusPoller). */
