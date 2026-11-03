@@ -3,13 +3,27 @@
 <head>
 <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
 <title>SAFE System — Settings</title>
-<link rel="icon" type="image/x-icon" href="favicon_io/favicon.ico">
-<link rel="stylesheet" href="css/base.css?v=20261031c"/>
-<link rel="stylesheet" href="css/components.css?v=20261031c"/>
-<link rel="stylesheet" href="css/app-shell.css?v=20261031c"/>
-<link rel="stylesheet" href="css/shell-shared.css?v=20261031b"/>
-<link rel="stylesheet" href="css/mobile.css?v=20261025a"/>
-<link rel="stylesheet" href="css/roles-tabs.css?v=20261031c"/>
+<link rel="icon" type="image/x-icon" href="/dashboard/favicon_io/favicon.ico">
+
+<!-- Synchronous Security Guard: Agad sipain ang non-superadmin bago pa mag-render ang HTML -->
+<script>
+(function() {
+  const token = sessionStorage.getItem('safe_token');
+  const role = sessionStorage.getItem('safe_role');
+  if (!token || role !== 'superadmin') {
+    window.location.replace('/dashboard/index.html');
+  }
+})();
+</script>
+
+<!-- Absolute Paths: Laging sa /dashboard/css/ kukunin kahit may slash sa dulo ang URL -->
+<link rel="stylesheet" href="/dashboard/css/base.css?v=20261031c"/>
+<link rel="stylesheet" href="/dashboard/css/components.css?v=20261031c"/>
+<link rel="stylesheet" href="/dashboard/css/app-shell.css?v=20261031c"/>
+<link rel="stylesheet" href="/dashboard/css/shell-shared.css?v=20261031b"/>
+<link rel="stylesheet" href="/dashboard/css/mobile.css?v=20261025a"/>
+<link rel="stylesheet" href="/dashboard/css/roles-tabs.css?v=20261031c"/>
+
 <style>
 .two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
 .section-title{font-size:11px;color:#64748B;margin-bottom:14px;}
@@ -27,7 +41,6 @@
 .status-offline{background:#64748B;}
 </style>
 <style>
-/* Read-only network info (8-pt grid, tokens from css/base.css) */
 .net-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 .net-item{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:8px 16px;}
 .net-item .k{display:block;font-size:11px;color:var(--text-mid);margin-bottom:4px;}
@@ -35,15 +48,16 @@
 .net-note{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:11px;color:var(--text-mid);}
 .net-lock{display:inline-flex;align-items:center;gap:4px;padding:0 8px;height:24px;border-radius:999px;font-size:11px;font-weight:600;background:var(--info-bg);color:var(--info);}
 </style>
-  <script src="safe-guard.js?v=20261021b"></script>
-    <script src="js/shell/shell-core.js?v=20261031b" defer></script>
-    <script src="js/shell/shell-profile.js?v=20261028a" defer></script>
-    <script src="js/shell/shell-status.js?v=20261028a" defer></script>
-    <script src="js/shell/shell-help-alerts.js?v=20261028a" defer></script>
-    <script src="js/shell/shell-init.js?v=20261028a" defer></script>
-  <style>html[data-viewer-role="buildingadmin"] .two-col{grid-template-columns:1fr;max-width:640px;}</style>
-  <style>
-/* Enterprise Light page overrides */
+
+<script src="/dashboard/safe-guard.js?v=20261021b"></script>
+<script src="/dashboard/js/shell/shell-core.js?v=20261031b" defer></script>
+<script src="/dashboard/js/shell/shell-profile.js?v=20261028a" defer></script>
+<script src="/dashboard/js/shell/shell-status.js?v=20261028a" defer></script>
+<script src="/dashboard/js/shell/shell-help-alerts.js?v=20261028a" defer></script>
+<script src="/dashboard/js/shell/shell-init.js?v=20261028a" defer></script>
+
+<style>html[data-viewer-role="buildingadmin"] .two-col{grid-template-columns:1fr;max-width:640px;}</style>
+<style>
 .config-snapshot{background:#F1F5F9;border:1px solid #E2E8F0;color:#0F172A;font-family:var(--mono);}
 .config-row{border-bottom:1px solid #E2E8F0;}
 .config-key{color:#64748B;} .config-val{color:#0F172A;font-weight:600;}
@@ -339,11 +353,11 @@
   </form>
 </div>
 
-<script src="js/shared/page-auth.js?v=20261028a"></script>
-<script src="js/pages/settings/settings-config.js?v=20261028a"></script>
-<script src="js/pages/settings/settings-commands.js?v=20261031a"></script>
-<script src="js/pages/settings/settings-users.js?v=20261031a"></script>
-<script src="js/pages/settings/settings-user-edit.js?v=20261028a"></script>
-<script src="js/pages/settings/settings-init.js?v=20261028a"></script>
+<script src="/dashboard/js/shared/page-auth.js?v=20261028a"></script>
+<script src="/dashboard/js/pages/settings/settings-config.js?v=20261028a"></script>
+<script src="/dashboard/js/pages/settings/settings-commands.js?v=20261031a"></script>
+<script src="/dashboard/js/pages/settings/settings-users.js?v=20261031a"></script>
+<script src="/dashboard/js/pages/settings/settings-user-edit.js?v=20261028a"></script>
+<script src="/dashboard/js/pages/settings/settings-init.js?v=20261028a"></script>
 </body>
 </html>
