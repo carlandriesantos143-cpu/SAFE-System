@@ -70,6 +70,13 @@ http.createServer(async (req, res) => {
     return api(req, res, route).catch(e => serverError(res, e));
   }
 
+  // ── Trailing slash & broken relative asset normalizer para sa .html files ──
+  if (route.includes('.html/')) {
+    const clean = route.replace(/\.html\/.*$/, (m) => m === '.html/' ? '.html' : m.replace('.html/', '/'));
+    const qs = req.url.includes('?') ? '?' + req.url.split('?').slice(1).join('?') : '';
+    return redirect(res, clean + qs);
+  }
+
   // ── Entry routes: occupants land on the PWA; staff use /admin ──
   if (route === '/') return redirect(res, '/safe-alert/');
   if (route === '/admin' || route === '/admin/' || route === '/dashboard') return redirect(res, '/dashboard/');
