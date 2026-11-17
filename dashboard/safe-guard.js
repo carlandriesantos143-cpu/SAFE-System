@@ -54,7 +54,7 @@
     try {
       var pr = document.body && document.body.getAttribute('data-page-role');
       if (pr && mine < need(pr)) {
-        window.location.replace('/dashboard/index');
+        window.location.replace('/dashboard/overview');
         return; // stay hidden while navigating away
       }
       var nodes = document.querySelectorAll('[data-role]');

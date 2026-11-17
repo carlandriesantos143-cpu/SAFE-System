@@ -10,8 +10,8 @@
  * Everything else is served from dashboard/ or safe-alert/ by lib/http.js (path-traversal guarded).
  *
  * Entry routes (PWA-first):
- *   /                          302 → /safe-alert/   (occupants: the earthquake app is the front door)
- *   /admin, /admin/, /dashboard  302 → /dashboard/    (security guards, Safety Officers, IT)
+ *   /                          302 → /safe-alert/          (occupants: the earthquake app is the front door)
+ *   /admin, /admin/, /dashboard  302 → /dashboard/overview   (security guards, Safety Officers, IT)
  *   /dashboard/*               the admin dashboard (dashboard/ folder, extensionless clean URLs)
  *   /index.html, /login.html, /manage.html, /css/*, /js/* …  still served from dashboard/ (older bookmarks)
  *
@@ -74,25 +74,40 @@ http.createServer(async (req, res) => {
   // ── Trailing slash & broken relative asset normalizer para sa .html files ──
   if (route.includes('.html/')) {
     const clean = route.replace(/\.html\/.*$/, (m) => m === '.html/' ? '.html' : m.replace('.html/', '/'));
+    if (clean === '/dashboard/index.html' || clean === '/dashboard/overview.html') {
+      return redirect(res, '/dashboard/overview' + qs);
+    }
     const cleanUrl = (clean.startsWith('/dashboard/') && clean.endsWith('.html'))
       ? clean.slice(0, -5)
       : clean;
     return redirect(res, cleanUrl + qs);
   }
 
-  // ── Clean URL redirect: itago ang .html sa lahat ng /dashboard/*.html pages ──
+  // ── Trailing slash normalizer para sa extensionless /dashboard/<page>/ ──
+  if (route.startsWith('/dashboard/') && route !== '/dashboard/' && route.endsWith('/')) {
+    const trimmed = route.replace(/\/+$/, '');
+    if (trimmed === '/dashboard/index') return redirect(res, '/dashboard/overview' + qs);
+    return redirect(res, trimmed + qs);
+  }
+
+  // ── Entry routes & Overview Clean URL (/dashboard/overview) ──
+  if (route === '/') return redirect(res, '/safe-alert/');
+  if (
+    route === '/admin' ||
+    route === '/admin/' ||
+    route === '/dashboard' ||
+    route === '/dashboard/' ||
+    route === '/dashboard/index' ||
+    route === '/dashboard/index.html' ||
+    route === '/dashboard/overview.html'
+  ) {
+    return redirect(res, '/dashboard/overview' + qs);
+  }
+
+  // ── Clean URL redirect: itago ang .html sa lahat ng iba pang /dashboard/*.html pages ──
   if (route.startsWith('/dashboard/') && route.endsWith('.html')) {
     return redirect(res, route.slice(0, -5) + qs);
   }
-
-  // ── Trailing slash normalizer para sa extensionless /dashboard/<page>/ ──
-  if (route.startsWith('/dashboard/') && route !== '/dashboard/' && route.endsWith('/')) {
-    return redirect(res, route.replace(/\/+$/, '') + qs);
-  }
-
-  // ── Entry routes: occupants land on the PWA; staff use /admin ──
-  if (route === '/') return redirect(res, '/safe-alert/');
-  if (route === '/admin' || route === '/admin/' || route === '/dashboard') return redirect(res, '/dashboard/');
 
   if (route === '/firebase-messaging-sw.js') {
     serveFile(res, path.join(PWA_DIR, 'firebase-messaging-sw.js'));
@@ -106,7 +121,8 @@ http.createServer(async (req, res) => {
     const sub = route.replace('/safe-alert/', '') || 'index.html';
     serveStatic(res, PWA_DIR, sub);
   } else if (route.startsWith('/dashboard/')) {
-    const sub = route.replace('/dashboard/', '') || 'index.html';
+    const rawSub = route.replace('/dashboard/', '');
+    const sub = (!rawSub || rawSub === 'overview') ? 'index.html' : rawSub;
     serveStatic(res, DASH_DIR, sub);
   } else {
     serveStatic(res, DASH_DIR, (route === '/' || route === '/index.html') ? 'index.html' : route.slice(1));
