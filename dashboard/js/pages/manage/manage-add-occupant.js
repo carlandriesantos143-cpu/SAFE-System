@@ -102,15 +102,37 @@ document.getElementById('add-role').addEventListener('change', () => { addFieldE
 document.getElementById('add-dept').addEventListener('change', () => { addFieldErr('add-dept', ''); syncAddOther(true); });
 document.getElementById('add-dept-other').addEventListener('input', () => addFieldErr('add-dept-other', ''));
 
-// ── Strict numeric input sanitizers for Student/Employee ID and Contact Number ──
-document.getElementById('add-id').addEventListener('input', function () {
-  const cleaned = this.value.replace(/\D/g, '').slice(0, 15);
-  if (this.value !== cleaned) this.value = cleaned;
-});
-document.getElementById('add-contact').addEventListener('input', function () {
-  const cleaned = this.value.replace(/^\+639/, '09').replace(/\D/g, '').slice(0, 11);
-  if (this.value !== cleaned) this.value = cleaned;
-});
+// ── Strict integer-only input lock for Student/Employee ID and Contact Number ──
+function bindDigitsOnly(id, maxLen, normalizePhone) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key.length === 1 && !/[0-9]/.test(e.key)) e.preventDefault();
+  });
+  el.addEventListener('beforeinput', e => {
+    if (e.data && /[^0-9]/.test(e.data) && !(normalizePhone && /^\+?639\d*$/.test(e.data.replace(/\s+/g, '')))) {
+      e.preventDefault();
+    }
+  });
+  el.addEventListener('input', function () {
+    let v = this.value;
+    if (normalizePhone) v = v.replace(/^\+?639/, '09');
+    const cleaned = v.replace(/\D/g, '').slice(0, maxLen);
+    if (this.value !== cleaned) this.value = cleaned;
+  });
+  el.addEventListener('paste', function (e) {
+    e.preventDefault();
+    let text = (e.clipboardData || window.clipboardData).getData('text') || '';
+    if (normalizePhone) text = text.trim().replace(/^\+?639/, '09');
+    const digits = text.replace(/\D/g, '');
+    const start = this.selectionStart || 0;
+    const end = this.selectionEnd || 0;
+    this.value = (this.value.slice(0, start) + digits + this.value.slice(end)).replace(/\D/g, '').slice(0, maxLen);
+  });
+}
+bindDigitsOnly('add-id', 15, false);
+bindDigitsOnly('add-contact', 11, true);
 
 // ── Occupant type toggle (Regular / Visitor) ──
 let addKind = 'regular';

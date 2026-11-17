@@ -26,8 +26,8 @@
 .toast{position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;font-size:13px;opacity:0;transform:translateY(10px);transition:all .3s;z-index:9999;max-width:300px;color:#FFFFFF;}
 .toast.show{opacity:1;transform:translateY(0);}
 </style>
-    <script src="safe-guard.js?v=20261021b"></script>
-    <script src="js/shell/shell-core.js?v=20261031b" defer></script>
+    <script src="safe-guard.js?v=20261118b"></script>
+    <script src="js/shell/shell-core.js?v=20261118b" defer></script>
     <script src="js/shell/shell-profile.js?v=20261028a" defer></script>
     <script src="js/shell/shell-status.js?v=20261028a" defer></script>
     <script src="js/shell/shell-help-alerts.js?v=20261028a" defer></script>
@@ -403,7 +403,10 @@
       </div>
       <div class="field">
         <label for="modal-number">Phone Number</label>
-        <input type="tel" id="modal-number" maxlength="20" autocomplete="off" inputmode="tel" placeholder="e.g. 911, (02) 8123-4567 or 09XXXXXXXXX" aria-describedby="modal-number-hint modal-number-err"/>
+        <input type="tel" id="modal-number" maxlength="20" autocomplete="off" inputmode="numeric" placeholder="e.g. 911, (02) 8123-4567 or 09XXXXXXXXX" aria-describedby="modal-number-hint modal-number-err"
+          onkeydown="if(event.key.length===1&&!/[0-9+\-() ]/.test(event.key)&&!event.ctrlKey&&!event.metaKey)event.preventDefault()"
+          onbeforeinput="if(event.data&&/[^0-9+\-() ]/.test(event.data))event.preventDefault()"
+          oninput="this.value=this.value.replace(/[^0-9+\-() ]/g,'')"/>
         <div class="field-hint" id="modal-number-hint">PH mobile, landline with area code, or a hotline such as 911.</div>
         <div class="field-error" id="modal-number-err" role="alert"></div>
       </div>
@@ -492,11 +495,17 @@
     </div>
     <div class="field" id="add-id-field" data-kind-only="regular">
       <label for="add-id">Student / Employee ID *</label>
-      <input type="text" id="add-id" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" placeholder="e.g. 01260000001"/>
+      <input type="text" id="add-id" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" placeholder="e.g. 01260000001"
+        onkeydown="if(event.key.length===1&&!/[0-9]/.test(event.key)&&!event.ctrlKey&&!event.metaKey)event.preventDefault()"
+        onbeforeinput="if(event.data&&/[^0-9]/.test(event.data))event.preventDefault()"
+        oninput="this.value=this.value.replace(/\D/g,'').slice(0,15)"/>
     </div>
     <div class="field">
       <label for="add-contact">Contact Number <span class="opt-tag">(optional)</span></label>
-      <input type="tel" id="add-contact" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" placeholder="e.g. 09XXXXXXXXX"/>
+      <input type="tel" id="add-contact" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" placeholder="e.g. 09XXXXXXXXX"
+        onkeydown="if(event.key.length===1&&!/[0-9]/.test(event.key)&&!event.ctrlKey&&!event.metaKey)event.preventDefault()"
+        onbeforeinput="if(event.data&&/[^0-9]/.test(event.data))event.preventDefault()"
+        oninput="this.value=this.value.replace(/^\+639/,'09').replace(/\D/g,'').slice(0,11)"/>
     </div>
     <div class="field" id="add-role-field" data-kind-only="regular">
       <label for="add-role">Role / Position *</label>
@@ -596,16 +605,16 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/lucide.min.js"></script>
-<script src="js/shared/page-auth.js?v=20261028a"></script>
+<script src="js/shared/page-auth.js?v=20261118b"></script>
 <script src="js/pages/manage/manage-common.js?v=20261031a"></script>
-<script src="js/pages/manage/manage-building.js?v=20261026b"></script>
+<script src="js/pages/manage/manage-building.js?v=20261118b"></script>
 <script src="js/pages/manage/manage-floorplans.js?v=20261026b"></script>
 <script src="js/pages/manage/manage-occupants.js?v=20261031c"></script>
 <script src="js/pages/manage/manage-passcodes.js?v=20261031a"></script>
 <script src="js/pages/manage/manage-unaccounted.js?v=20261028a"></script>
 <script src="js/pages/manage/manage-headcount.js?v=20261031a"></script>
 <script src="js/pages/manage/manage-export.js?v=20261028a"></script>
-<script src="js/pages/manage/manage-add-occupant.js?v=20261026a"></script>
+<script src="js/pages/manage/manage-add-occupant.js?v=20261118b"></script>
 <script src="js/pages/manage/manage-tabs.js?v=20261028a"></script>
 <script src="js/pages/manage/manage-init.js?v=20261028a"></script>
 <script src="js/pages/manage/manage-role-guard.js?v=20261026b"></script>

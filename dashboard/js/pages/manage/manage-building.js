@@ -238,7 +238,7 @@ function setFieldError(key, msg) {
   inp.classList.toggle('is-invalid', !!msg);
   inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
 }
-/** Live phone check while typing: strips letters immediately and validates against CONTACT_NUMBER_RX. */
+/** Live phone check while typing: blocks letters on keydown/beforeinput and validates against CONTACT_NUMBER_RX. */
 function checkNumberField() {
   const inp = document.getElementById('modal-number');
   const cleaned = inp.value.replace(/[^0-9+\-() ]/g, '');
@@ -246,7 +246,15 @@ function checkNumberField() {
   const v = inp.value.trim();
   setFieldError('number', v && !contactNumberOk(v) ? CONTACT_NUMBER_MSG : '');
 }
-document.getElementById('modal-number').addEventListener('input', checkNumberField);
+const modalNumberInput = document.getElementById('modal-number');
+modalNumberInput.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key.length === 1 && !/[0-9+\-() ]/.test(e.key)) e.preventDefault();
+});
+modalNumberInput.addEventListener('beforeinput', e => {
+  if (e.data && /[^0-9+\-() ]/.test(e.data)) e.preventDefault();
+});
+modalNumberInput.addEventListener('input', checkNumberField);
 document.getElementById('modal-name').addEventListener('input', () => setFieldError('name', ''));
 
 /**
