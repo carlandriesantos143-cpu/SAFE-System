@@ -492,11 +492,11 @@
     </div>
     <div class="field" id="add-id-field" data-kind-only="regular">
       <label for="add-id">Student / Employee ID *</label>
-      <input type="text" id="add-id" placeholder="e.g. 2021-00123"/>
+      <input type="text" id="add-id" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="off" placeholder="e.g. 01260000001"/>
     </div>
     <div class="field">
       <label for="add-contact">Contact Number <span class="opt-tag">(optional)</span></label>
-      <input type="tel" id="add-contact" placeholder="e.g. 09XX-XXX-XXXX"/>
+      <input type="tel" id="add-contact" inputmode="numeric" pattern="[0-9]*" maxlength="11" autocomplete="off" placeholder="e.g. 09XXXXXXXXX"/>
     </div>
     <div class="field" id="add-role-field" data-kind-only="regular">
       <label for="add-role">Role / Position *</label>

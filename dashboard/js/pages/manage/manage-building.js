@@ -238,9 +238,12 @@ function setFieldError(key, msg) {
   inp.classList.toggle('is-invalid', !!msg);
   inp.setAttribute('aria-invalid', msg ? 'true' : 'false');
 }
-/** Live phone check while typing (same rule as the server, CONTACT_NUMBER_RX in manage-common.js). */
+/** Live phone check while typing: strips letters immediately and validates against CONTACT_NUMBER_RX. */
 function checkNumberField() {
-  const v = document.getElementById('modal-number').value.trim();
+  const inp = document.getElementById('modal-number');
+  const cleaned = inp.value.replace(/[^0-9+\-() ]/g, '');
+  if (inp.value !== cleaned) inp.value = cleaned;
+  const v = inp.value.trim();
   setFieldError('number', v && !contactNumberOk(v) ? CONTACT_NUMBER_MSG : '');
 }
 document.getElementById('modal-number').addEventListener('input', checkNumberField);

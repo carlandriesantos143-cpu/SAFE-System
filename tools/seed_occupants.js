@@ -6,8 +6,8 @@
 
    Generated accounts (n = 1 … 100):
      Alias       Tester 01 … Tester 100            (display name, read-only on the phone)
-     ID          SAFE-2026-001 … SAFE-2026-100      → key occupant_SAFE-2026-XXX
-     Contact     0900-000-0001 … (dummy; the code path never asks for a phone number)
+     ID          01260000001 … 01260000100          → key occupant_01260000XXX (11-digit OLFU numeric format)
+     Contact     09000000001 … 09000000100          (11-digit numeric format)
      Role/Dept   placeholder (Student / CCS); the respondent picks role, department and floor when enrolling
      Access code XXXX-XXXX, cryptographically random, no look-alike characters (0/O, 1/I/L, U)
 
@@ -51,17 +51,19 @@ const REGISTER_URL = process.env.SAFE_REGISTER_URL || 'https://safe-system.site/
 const args = process.argv.slice(2);
 const has = f => args.includes(f);
 
-const TOTAL      = 100;
-const ID_PREFIX  = 'SAFE-2026-';
-const KEY_PREFIX = `occupant_${ID_PREFIX}`;
-const FLOORS     = TAX.FLOORS;
+const TOTAL             = 100;
+const ID_PREFIX         = '01260000';
+const LEGACY_ID_PREFIX  = 'SAFE-2026-';
+const KEY_PREFIX        = `occupant_${ID_PREFIX}`;
+const LEGACY_KEY_PREFIX = `occupant_${LEGACY_ID_PREFIX}`;
+const FLOORS            = TAX.FLOORS;
 const pad = (n, w) => String(n).padStart(w, '0');
 
 function makeOccupant(n, claimRef) {           // n = 1 … 100
   return {
     name:           `Tester ${pad(n, 2)}`,
     student_id:     `${ID_PREFIX}${pad(n, 3)}`,
-    contact_number: `0900-000-${pad(n, 4)}`,
+    contact_number: `0900000${pad(n, 4)}`,
     role:           TAX.ROLES.Student,
     department:     TAX.DEPTS.CCS,
     floor:          FLOORS[Math.floor((n - 1) / (TOTAL / FLOORS.length))] || '2nd Floor',
@@ -153,9 +155,9 @@ db.configure('busyTimeout', 8000);            // the API server may be running �
 const run = (sql, p = []) => new Promise((ok, no) => db.run(sql, p, function (e) { e ? no(e) : ok(this); }));
 const all = (sql, p = []) => new Promise((ok, no) => db.all(sql, p, (e, r) => e ? no(e) : ok(r)));
 
-// Remove everything that belongs to the demo IDs: occupant, headcount, device links, access codes
+// Remove everything that belongs to the demo IDs (both new 01260000* and legacy SAFE-2026-*): occupant, headcount, device links, access codes
 async function wipeDemo() {
-  const occ = await all('SELECT key FROM settings WHERE key LIKE ?', [`${KEY_PREFIX}%`]);
+  const occ = await all('SELECT key FROM settings WHERE key LIKE ? OR key LIKE ?', [`${KEY_PREFIX}%`, `${LEGACY_KEY_PREFIX}%`]);
   const claims = await all("SELECT key, value FROM settings WHERE key LIKE 'claim_%'");
   let codes = 0;
   for (const r of occ) {
@@ -166,7 +168,11 @@ async function wipeDemo() {
   }
   for (const c of claims) {
     let v = null; try { v = JSON.parse(c.value); } catch (e) {}
-    if (v && String(v.occupant_id || '').startsWith(ID_PREFIX)) { await run('DELETE FROM settings WHERE key = ?', [c.key]); codes++; }
+    const oid = String((v && v.occupant_id) || '');
+    if (oid.startsWith(ID_PREFIX) || oid.startsWith(LEGACY_ID_PREFIX)) {
+      await run('DELETE FROM settings WHERE key = ?', [c.key]);
+      codes++;
+    }
   }
   return { occupants: occ.length, codes };
 }
@@ -179,7 +185,7 @@ async function wipeDemo() {
       await run('BEGIN');
       const n = await wipeDemo();
       await run('COMMIT');
-      console.log(`Removed ${n.occupants} demo occupant(s) and ${n.codes} access code(s) (IDs ${ID_PREFIX}*).`);
+      console.log(`Removed ${n.occupants} demo occupant(s) and ${n.codes} access code(s) (IDs ${ID_PREFIX}* / ${LEGACY_ID_PREFIX}*).`);
       return;
     }
 
@@ -224,7 +230,7 @@ async function wipeDemo() {
 
     if (has('--dry-run')) {
       console.table([...people.slice(0, 3), ...people.slice(-2)].map(p =>
-        ({ alias: p.name, id: p.student_id, floor: p.floor })));
+        ({ alias: p.name, id: p.student_id, contact: p.contact_number, floor: p.floor })));
       console.log(`(dry run) would create ${people.length} demo accounts with single-use codes — nothing written.`);
       return;
     }
@@ -244,7 +250,7 @@ async function wipeDemo() {
 
     const [{ n }] = await all("SELECT COUNT(*) AS n FROM settings WHERE key LIKE 'occupant_%'");
     if (old.occupants) console.log(`Replaced ${old.occupants} previous demo account(s); ${old.codes} old code(s) revoked.`);
-    console.log(`Seeded ${people.length} demo accounts (Tester 01 … Tester ${TOTAL}) with single-use access codes into ${DB_PATH}`);
+    console.log(`Seeded ${people.length} demo accounts (Tester 01 … Tester ${TOTAL}, IDs ${ID_PREFIX}001 … ${ID_PREFIX}${pad(TOTAL, 3)}) into ${DB_PATH}`);
     console.log(`  cards: ${CSV_PATH}`);
     console.log(`         ${HTML_PATH}  (open in a browser → Print)`);
     console.log(`  total registered occupants now: ${n}`);

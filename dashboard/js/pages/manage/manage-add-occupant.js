@@ -102,6 +102,16 @@ document.getElementById('add-role').addEventListener('change', () => { addFieldE
 document.getElementById('add-dept').addEventListener('change', () => { addFieldErr('add-dept', ''); syncAddOther(true); });
 document.getElementById('add-dept-other').addEventListener('input', () => addFieldErr('add-dept-other', ''));
 
+// ── Strict numeric input sanitizers for Student/Employee ID and Contact Number ──
+document.getElementById('add-id').addEventListener('input', function () {
+  const cleaned = this.value.replace(/\D/g, '').slice(0, 15);
+  if (this.value !== cleaned) this.value = cleaned;
+});
+document.getElementById('add-contact').addEventListener('input', function () {
+  const cleaned = this.value.replace(/^\+639/, '09').replace(/\D/g, '').slice(0, 11);
+  if (this.value !== cleaned) this.value = cleaned;
+});
+
 // ── Occupant type toggle (Regular / Visitor) ──
 let addKind = 'regular';
 /**
@@ -163,8 +173,8 @@ async function saveOccupantNow() {
   const floor   = document.getElementById('add-floor').value;
   if (addKind === 'visitor') return saveVisitorNow(name, contact, floor);
   if (!name || !id) { showToast('Full Name and ID are required', false); return false; }
-  if (/^VIS-/i.test(id)) { showToast('IDs starting with VIS- are reserved for visitor passes', false); return false; }
-  if (!/^[A-Za-z0-9-]{3,32}$/.test(id)) { showToast('ID may use letters, numbers and dashes only', false); return false; }
+  if (!/^[0-9]{3,15}$/.test(id)) { showToast('Student / Employee ID must contain numbers only', false); document.getElementById('add-id').focus(); return false; }
+  if (contact && !/^09\d{9}$/.test(contact)) { showToast('Contact number must be an 11-digit PH mobile number starting with 09', false); document.getElementById('add-contact').focus(); return false; }
   // Same rules as the PWA register form
   if (!OCC_ROLES[roleCode]) { addFieldErr('add-role', 'Select a role.'); document.getElementById('add-role').focus(); return false; }
   if (!(OCC_ROLE_DEPTS[roleCode] || []).includes(deptCode)) { addFieldErr('add-dept', 'Select a department.'); document.getElementById('add-dept').focus(); return false; }
@@ -197,6 +207,7 @@ async function saveOccupantNow() {
  */
 async function saveVisitorNow(name, contact, floor) {
   if (!name) { showToast('Enter the visitor name or a short description', false); document.getElementById('add-name').focus(); return false; }
+  if (contact && !/^09\d{9}$/.test(contact)) { showToast('Contact number must be an 11-digit PH mobile number starting with 09', false); document.getElementById('add-contact').focus(); return false; }
   if (!floor) { showToast('Select the visiting floor', false); document.getElementById('add-floor').focus(); return false; }
   const res = await fetch(`${API}/pwa/occupant`, {
     method: 'POST',
