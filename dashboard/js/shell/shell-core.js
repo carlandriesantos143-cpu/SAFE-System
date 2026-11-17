@@ -21,12 +21,12 @@
    */
   function ss(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
 
-  /** Clears the admin session keys and opens login.html without a history entry. */
+  /** Clears the admin session keys and opens /dashboard/login without a history entry. */
   function logout() {
     try {
       ['safe_token', 'safe_role', 'safe_user', 'safe_email'].forEach(function (k) { sessionStorage.removeItem(k); });
     } catch (e) {}
-    window.location.replace('login.html');
+    window.location.replace('/dashboard/login');
   }
   window.safeShellLogout = logout;
 

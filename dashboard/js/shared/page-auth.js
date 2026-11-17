@@ -7,7 +7,7 @@
  */
 (function(){
   var t = sessionStorage.getItem('safe_token');
-  if(!t) window.location.href = 'login.html';
+  if(!t) window.location.replace('/dashboard/login');
 })();
 // Patch fetch to always send token
 (function(){
@@ -23,7 +23,7 @@
 function doLogout(){
   sessionStorage.removeItem('safe_token');
   sessionStorage.removeItem('safe_user');
-  window.location.href = 'login.html';
+  window.location.replace('/dashboard/login');
 }
 
 const API = window.location.hostname === 'localhost'

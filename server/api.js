@@ -12,7 +12,7 @@
  * Entry routes (PWA-first):
  *   /                          302 → /safe-alert/   (occupants: the earthquake app is the front door)
  *   /admin, /admin/, /dashboard  302 → /dashboard/    (security guards, Safety Officers, IT)
- *   /dashboard/*               the admin dashboard (dashboard/ folder)
+ *   /dashboard/*               the admin dashboard (dashboard/ folder, extensionless clean URLs)
  *   /index.html, /login.html, /manage.html, /css/*, /js/* …  still served from dashboard/ (older bookmarks)
  *
  * Folder map:
@@ -56,6 +56,7 @@ async function api(req, res, route) {
 // ── Server ──────────────────────────────────────────────────────────────────
 http.createServer(async (req, res) => {
   const route = req.url.split('?')[0];
+  const qs = req.url.includes('?') ? '?' + req.url.split('?').slice(1).join('?') : '';
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -73,8 +74,20 @@ http.createServer(async (req, res) => {
   // ── Trailing slash & broken relative asset normalizer para sa .html files ──
   if (route.includes('.html/')) {
     const clean = route.replace(/\.html\/.*$/, (m) => m === '.html/' ? '.html' : m.replace('.html/', '/'));
-    const qs = req.url.includes('?') ? '?' + req.url.split('?').slice(1).join('?') : '';
-    return redirect(res, clean + qs);
+    const cleanUrl = (clean.startsWith('/dashboard/') && clean.endsWith('.html'))
+      ? clean.slice(0, -5)
+      : clean;
+    return redirect(res, cleanUrl + qs);
+  }
+
+  // ── Clean URL redirect: itago ang .html sa lahat ng /dashboard/*.html pages ──
+  if (route.startsWith('/dashboard/') && route.endsWith('.html')) {
+    return redirect(res, route.slice(0, -5) + qs);
+  }
+
+  // ── Trailing slash normalizer para sa extensionless /dashboard/<page>/ ──
+  if (route.startsWith('/dashboard/') && route !== '/dashboard/' && route.endsWith('/')) {
+    return redirect(res, route.replace(/\/+$/, '') + qs);
   }
 
   // ── Entry routes: occupants land on the PWA; staff use /admin ──

@@ -3,7 +3,7 @@
    BEFORE <body> is parsed or painted. This is what prevents the dashboard from flashing
    (FOUC) before the login redirect.
    The server 401/403 (token + requiredRole) is the REAL control; this only gates the UI.
-   1. No safe_token in sessionStorage  -> hide the page and replace() to login.html (no history entry).
+   1. No safe_token in sessionStorage  -> hide the page and replace() to /dashboard/login (no history entry).
    2. Role gate (rank based):  buildingadmin = 1 · superadmin = 2.
       - data-role="<role>" on any element      = MINIMUM role that may see it
         (data-role="superadmin" → Super Admin only; data-role="buildingadmin" → Safety Officer and up).
@@ -25,7 +25,7 @@
   // 1. Auth gate — synchronous, before first paint.
   if (!token) {
     hide();
-    window.location.replace('login.html');
+    window.location.replace('/dashboard/login');
     return;
   }
 
@@ -34,11 +34,11 @@
   window.addEventListener('pageshow', function (ev) {
     var t = null;
     try { t = sessionStorage.getItem('safe_token'); } catch (e) {}
-    if (ev.persisted && !t) { hide(); window.location.replace('login.html'); }
+    if (ev.persisted && !t) { hide(); window.location.replace('/dashboard/login'); }
   });
 
   var RANK = { buildingadmin: 1, superadmin: 2 };
-  // Legacy session with no role resolves to superadmin (login.html), so nothing changes for it.
+  // Legacy session with no role resolves to superadmin (login), so nothing changes for it.
   var mine = (!role) ? RANK.superadmin : (RANK[role] || 0);
   window.SAFE_ROLE = role || 'superadmin';
   window.SAFE_IS_SA = mine >= RANK.superadmin;
@@ -54,7 +54,7 @@
     try {
       var pr = document.body && document.body.getAttribute('data-page-role');
       if (pr && mine < need(pr)) {
-        window.location.replace('index.html');
+        window.location.replace('/dashboard/index');
         return; // stay hidden while navigating away
       }
       var nodes = document.querySelectorAll('[data-role]');

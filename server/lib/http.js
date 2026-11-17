@@ -28,6 +28,7 @@ function json(res, data, status=200, extraHeaders={}) {
 /**
  * Serves a file from inside a web root (dashboard/ or safe-alert/).
  * Blocks path traversal ("/../server/.env"), dotfiles and *.bak* files with 404.
+ * Supports extensionless Clean URLs by resolving pathless routes to their .html file.
  * @param {import('http').ServerResponse} res
  * @param {string} baseDir Absolute web-root directory.
  * @param {string} rel     Requested path relative to the web root (URL-encoded).
@@ -39,10 +40,11 @@ function serveStatic(res, baseDir, rel) {
   let decoded;
   try { decoded = decodeURIComponent(rel); } catch { res.writeHead(400); return res.end('Bad request'); }
   const base = path.resolve(baseDir);
-  const fp = path.resolve(base, '.' + path.sep + decoded);
+  let fp = path.resolve(base, '.' + path.sep + decoded);
   if (fp !== base && !fp.startsWith(base + path.sep)) { res.writeHead(404); return res.end('Not found'); }
   if (/(^|[\\/])\./.test(path.relative(base, fp))) { res.writeHead(404); return res.end('Not found'); }  // no dotfiles (.env, .bak-*)
   if (/\.bak[^\\/]*$/i.test(fp)) { res.writeHead(404); return res.end('Not found'); }                      // never serve backups
+  if (!path.extname(fp)) fp += '.html';                                                                     // Clean URL -> .html
   return serveFile(res, fp);
 }
 
